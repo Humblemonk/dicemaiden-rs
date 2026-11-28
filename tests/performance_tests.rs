@@ -247,11 +247,17 @@ fn test_full_dice_budget_stays_within_latency_budget() {
 /// allows. Each one must cost one pass over the pool: searching the kept list
 /// per die made `500d6 e1 e1 e1 e1 e1 e1 k31999 k31998 …` take 10s in release.
 ///
-/// Measured ~40ms in release after the fix; 1s catches the quadratic version
-/// (minutes in a debug build) without flaking on CI.
+/// Measured after the fix: ~25ms in release, ~850ms in a debug build (325
+/// stacked `d1`s, one pass each over 32,000 dice), and CI runners are slower
+/// still. The quadratic version took 10s in release and minutes in debug, so
+/// 1s in release and 10s in debug catch it without flaking on CI.
 #[test]
 fn test_stacked_keep_and_drop_stay_within_latency_budget() {
-    const BUDGET_MICROS: u128 = 1_000_000;
+    const BUDGET_MICROS: u128 = if cfg!(debug_assertions) {
+        10_000_000
+    } else {
+        1_000_000
+    };
     const MAX_INPUT_LENGTH: usize = 1000;
     // 32,000 dice: 500d6 doubled six times by `e1`
     const POOL: &str = "500d6 e1 e1 e1 e1 e1 e1";
