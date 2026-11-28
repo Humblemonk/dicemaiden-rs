@@ -18,10 +18,10 @@
 
 - D6 Legends with two or more dice (`8d6l`) now takes a success off when the wild die
   shows a 1, as `1d6l` and the syntax guide say.
-- Success, failure and botch counts on added dice now count: `6d10 + 2d10 t7`,
-  `2d6 + 1d3 hsn` and `6d10 t7 + 2d10 f1` all count every die.
-- Shadowrun: the glitch check now uses the pool the 1s were counted on, and matches the
-  hits shown after a bonus (`sr6 + 2`).
+- Success, failure and botch counts on added dice now count: `6d10 t7 + 2d10 f1`,
+  `6d10 t7 + 2d10 b1` and `6d10 t7 + 2d10 t8` all count every die.
+- Shadowrun: the glitch check counts added dice as part of the pool, so `sr6 + 2d6` and
+  `sr6 + 2d6 t5` glitch exactly as `sr8` does.
 - Godbound: `gb d8` rolls one d8. Before, it rolled a d20 and always dealt 0 damage.
   Damage with math or extra dice (`gbs 1d8 * 2`, `gb 1d10 + 1d6`, `gb 1d8 + d6`) no longer
   adds a hidden d20.

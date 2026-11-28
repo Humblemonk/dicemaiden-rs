@@ -2988,6 +2988,13 @@ p s 1d1
 6d1 t5 shadowrun6 + 2d6
 sr6 + 2
 sr6 + 2d6
+sr6 + 2d6 t5
+sr2 + 2d1 t5
+sr4 + 1d6 t5 + 1d6 t5
+sr6 e6
+sr3 e6
+sr5 ie6
+sr1 e6
 3 ms45
 3 +ms45
 3 1d1 mnm

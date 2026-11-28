@@ -1069,10 +1069,17 @@ fn apply_special_system_modifiers(
             Modifier::HeroSystem(hero_type) => {
                 apply_hero_system_calculation(result, rng, hero_type)?;
             }
-            Modifier::Shadowrun(_) => {
+            Modifier::Shadowrun(dice_count) => {
                 // Here, before math reaches the success count: a critical
                 // glitch is judged on the hits rolled, as it always was
-                apply_shadowrun_critical_glitch_check(result);
+                let written_pool = *dice_count as usize
+                    + dice
+                        .modifiers
+                        .iter()
+                        .filter_map(dice_operand)
+                        .map(|(operand, _)| operand.count as usize)
+                        .sum::<usize>();
+                apply_shadowrun_critical_glitch_check(result, written_pool);
                 has_special_system = true;
             }
             Modifier::CyberpunkRed => {
@@ -2158,16 +2165,24 @@ fn handle_d6_system_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResul
     Ok(result)
 }
 
-/// The pool is the dice the 1s are counted on, `+ 2d6` included. The `sr#`
-/// count alone left `sr6 + 2d6` comparing eight dice's 1s against half of six.
+/// The pool is the dice written: the `sr#` count plus every `+ 2d6` operand's
+/// count. The `sr#` count alone left `sr6 + 2d6` comparing eight dice's 1s
+/// against half of six. Dice an explosion adds (`sr6 e6`) don't grow the pool,
+/// as in 2.1.3, but their 1s count. The 1s include added dice that carry their
+/// own target (`sr6 + 2d6 t5`), which stay out of `kept_rolls`.
 /// The note says "hits rolled": it is judged before math, so `sr6 + 1` shows
 /// 1 success next to a critical glitch without contradicting it.
-fn apply_shadowrun_critical_glitch_check(result: &mut RollResult) {
-    let ones_count = result.kept_rolls.iter().filter(|&&roll| roll == 1).count();
+fn apply_shadowrun_critical_glitch_check(result: &mut RollResult, written_pool: usize) {
+    let ones_count = result
+        .kept_rolls
+        .iter()
+        .chain(&result.self_counted_operand_rolls)
+        .filter(|&&roll| roll == 1)
+        .count();
 
     // More than half the dice pool showing 1s is a glitch; with no successes
     // it is a critical glitch
-    let half_dice_pool = result.kept_rolls.len() / 2;
+    let half_dice_pool = written_pool / 2;
 
     if ones_count > half_dice_pool {
         // Critical glitch detected

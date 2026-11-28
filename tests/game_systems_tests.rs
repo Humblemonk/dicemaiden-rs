@@ -317,35 +317,54 @@ fn test_d6_legends_wild_die_one_costs_a_success() {
     }
 }
 
-/// The glitch note reads the pool the 1s are counted on (`+ 2d6` included), and
-/// a critical glitch is judged on the hits rolled (5s and 6s), before math
-/// moves the success count: `sr6 + 1` with no hits is still critical.
+/// The glitch pool is the dice written: the `sr#` count plus every `+ NdS`
+/// operand's count. Dice an explosion adds don't grow it (as in 2.1.3) but
+/// their 1s count, and so do the 1s of added dice that carry their own target
+/// (`sr6 + 2d6 t5` glitches exactly as `sr8`). A critical glitch is judged on
+/// the hits rolled (5s and 6s), before math moves the success count:
+/// `sr6 + 1` with no hits is still critical.
 #[test]
 fn test_shadowrun_glitch_matches_pool_and_hits() {
-    for expression in [
-        "sr6",
-        "sr2 + 4d6",
-        "sr6 + 2d6",
-        "sr6 + 2",
-        "sr6 + 1",
-        "sr6 - 1",
-        "sr3 * 2",
-    ] {
-        let results = roll_across_seeds(expression, 300);
+    // (expression, dice written, explodes)
+    let cases = vec![
+        ("sr6", 6, false),
+        ("sr2 + 4d6", 6, false),
+        ("sr6 + 2d6", 8, false),
+        ("sr6 + 2d6 t5", 8, false),
+        ("sr4 + 1d6 t5 + 1d6 t5", 6, false),
+        ("sr6 + 2", 6, false),
+        ("sr6 + 1", 6, false),
+        ("sr6 - 1", 6, false),
+        ("sr3 * 2", 3, false),
+        ("sr6 e6", 6, true),
+        ("sr3 e6", 3, true),
+        ("sr5 ie6", 5, true),
+    ];
+    for (expression, written_pool, explodes) in cases {
+        let results = roll_across_seeds(expression, 1000);
         let mut glitches = 0;
+        let mut explosions_changed_the_verdict = 0;
         for result in &results {
-            let ones = result.kept_rolls.iter().filter(|&&roll| roll == 1).count();
-            let glitched = ones > result.kept_rolls.len() / 2;
+            let pool: Vec<i32> = result
+                .kept_rolls
+                .iter()
+                .chain(&result.self_counted_operand_rolls)
+                .copied()
+                .collect();
+            let ones = pool.iter().filter(|&&roll| roll == 1).count();
+            let glitched = ones > written_pool / 2;
+            if glitched != (ones > pool.len() / 2) {
+                explosions_changed_the_verdict += 1;
+            }
             let note = result.notes.iter().find(|note| note.contains("GLITCH"));
             assert_eq!(
                 note.is_some(),
                 glitched,
-                "{expression}: {ones} ones in {:?}",
-                result.kept_rolls
+                "{expression}: {ones} ones in {pool:?}"
             );
             if let Some(note) = note {
                 glitches += 1;
-                let hits = result.kept_rolls.iter().filter(|&&roll| roll >= 5).count();
+                let hits = pool.iter().filter(|&&roll| roll >= 5).count();
                 assert_eq!(
                     note.contains("CRITICAL"),
                     hits == 0,
@@ -354,6 +373,11 @@ fn test_shadowrun_glitch_matches_pool_and_hits() {
             }
         }
         assert!(glitches > 0, "{expression}: no seed glitched");
+        assert_eq!(
+            explosions_changed_the_verdict > 0,
+            explodes,
+            "{expression}: no seed tells the written pool from the dice rolled"
+        );
     }
 }
 
