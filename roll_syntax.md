@@ -29,6 +29,7 @@ Systems without a dedicated alias are listed under [Other Popular Systems](#othe
 - `/roll 3d6 + 5` - Roll 3d6 and add 5
 - `/roll 4d6 k3` - Roll 4d6, keep highest 3
 - `/roll d%` or `/roll d100` - Roll percentile dice
+- Capitals work too: `/roll 1D20`, `/roll 4d6 K3` (labels and comments keep theirs)
 
 ### Core Modifiers
 - **Exploding**: `e6` (explode on 6), `e` (explode on max), `ie6` (explode indefinitely)
@@ -60,6 +61,12 @@ Modifiers apply in stages, not in the order you type them:
   A number in front of the dice goes on the success count: `4 + 4d10 + 1 t7` adds 1 to
   each die and 4 to the successes. With only `f#` or `b#` and no `t#`, a number in front
   can't be combined with math before them
+- Dice added with `+2d10` join the pool the roll's `t#` counts (`6d10 t7 + 2d10` counts
+  all 8 dice). Modifiers written after the added dice apply to those dice alone:
+  `7d6 t4 + 1d6 t4f1ie6` counts the last die on its own (the D6 Legends wild die), and its
+  successes and failures add to the roll's count
+- The roll's `f#` and `b#` also count added dice that don't have their own:
+  `6d10 t7 f1 + 2d10 t7` counts the 1s on all 8 dice, like `8d10 t7 f1`
 
 - `k3` and `d1` run after exploding, so they can keep or drop an exploded die;
   `adv#` / `dis#` discard beforehand, so they never can
@@ -248,6 +255,7 @@ Modifiers apply in stages, not in the order you type them:
 - `3hsk` → 3d6 hsk (killing damage; STUN = BODY × 1d6-1, minimum 1)
 - `2.5hsk` → 2d6 hsk + 1d3 (fractional killing damage)
 - `2hsk1` → 2d6 hsk + 1d3 (alternative fractional notation)
+- `2hsn1` → 2d6 hsn + 1d3 (the same notation for normal damage)
 - `3hsh` → 3d6 hsh (to-hit roll, roll-under)
 - `hsn`, `hsk` → 1d6 hsn, 1d6 hsk (single die versions)
 - `hsh` → 3d6 hsh (a to-hit roll is always 3d6)
@@ -256,7 +264,10 @@ Modifiers apply in stages, not in the order you type them:
 - `gb` → 1d20 gb (damage chart: 1-=0, 2-5=1, 6-9=2, 10+=4)
 - `gbs` → 1d20 gbs (straight damage, no chart)
 - `gb 3d8` → 3d8 gb (3d8 with damage chart)
+- `gb d8` → 1d8 gb (one die, as `d8` is anywhere else)
+- `3d8 k2 gb` → keep, explode and other modifiers go before `gb`
 - `gbs 2d10 +5` → 2d10 straight damage +5
+- `gb 1d8 + 2 + 1`, `gbs 1d8 * 2`, `gb 1d10 + 1d6`, `gb 1d8 + d6` → math and extra dice work as they do after `3d8 gb`
 
 ### Forged in the Dark
 - `fitd1` → 1d6 FitD (1 die action roll)
@@ -506,6 +517,7 @@ plain dice syntax — `1d6 + 4 - 2` — and `adv1` / `dis1` for a Boon or Bane o
 - `ms45 + 10` → Strength 45 with a Trained Skill (+10): roll under 55
 - `+ms45` → Roll twice, select better result using Mothership logic
 - `-ms45` → Roll twice, select worse result using Mothership logic
+- `3 ms45` → three checks; each shows the number rolled, and the Total counts the successes
 - **Crit System**: Doubles (11, 22, 33, ..., 99, 00) are critical rolls; 00 is always a Critical Success and 99 always a Critical Failure
 - **Selection Logic**: Advantage prioritizes Crit Success > Success > Failure > Crit Failure — a Critical Failure is an ordinary failure plus a Panic Check, so it is the worst outcome. Disadvantage reverses the order
 

@@ -8,7 +8,7 @@
 // Hangs anywhere in the syntax are hunted by the on-demand fuzz test; these
 // budgets guard the known worst cases on every run.
 
-use dicemaiden_rs::parse_and_roll;
+use dicemaiden_rs::{dice::budget::MAX_DICE_PER_REQUEST, parse_and_roll};
 use std::time::Instant;
 
 // ============================================================================
@@ -203,4 +203,98 @@ fn test_worst_case_rolls_stay_within_latency_budget() {
             "rolling '{expression}' ({description}) took {elapsed}us, budget is {BUDGET_MICROS}us"
         );
     }
+}
+
+/// The most work one request can do: the full dice budget
+/// (`MAX_DICE_PER_REQUEST`), reached through roll sets, dice operands and
+/// stacked explosions. Each must roll, not error (an error returns early and
+/// would time nothing), and the next die over the budget must be refused.
+///
+/// Measured ~50ms in a debug build and ~7ms in release, so 500ms catches a
+/// roll that loops or a budget that stopped counting without flaking on CI.
+/// Before the budget, `500d1` with 16 `e1`s took 3.4s in release.
+#[test]
+fn test_full_dice_budget_stays_within_latency_budget() {
+    const BUDGET_MICROS: u128 = 500_000;
+    assert_eq!(MAX_DICE_PER_REQUEST, 50_000, "update the cases below");
+
+    let cases = vec![
+        (
+            "20 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000",
+            "roll set of dice operands",
+        ),
+        (
+            "20 500d1000 e1 + 500d1000 + 500d1000 + 500d1000",
+            "roll set of explosions and operands",
+        ),
+        (
+            "5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; \
+             5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1",
+            "every semicolon part",
+        ),
+    ];
+
+    for (expression, description) in cases {
+        assert_rolls_within(expression, description, 3, BUDGET_MICROS);
+        assert!(
+            parse_and_roll(&format!("{expression} + 1d1")).is_err(),
+            "'{expression} + 1d1' must go over the dice budget"
+        );
+    }
+}
+
+/// Keep/drop modifiers stacked to the input limit on a pool the dice budget
+/// allows. Each one must cost one pass over the pool: searching the kept list
+/// per die made `500d6 e1 e1 e1 e1 e1 e1 k31999 k31998 …` take 10s in release.
+///
+/// Measured ~40ms in release after the fix; 1s catches the quadratic version
+/// (minutes in a debug build) without flaking on CI.
+#[test]
+fn test_stacked_keep_and_drop_stay_within_latency_budget() {
+    const BUDGET_MICROS: u128 = 1_000_000;
+    const MAX_INPUT_LENGTH: usize = 1000;
+    // 32,000 dice: 500d6 doubled six times by `e1`
+    const POOL: &str = "500d6 e1 e1 e1 e1 e1 e1";
+
+    // Append `token(n)` for n counting down from 31999 until the input is full
+    let fill = |token: &dyn Fn(usize) -> String| {
+        let mut expression = POOL.to_string();
+        for n in (1..32_000).rev() {
+            let next = token(n);
+            if expression.len() + next.len() > MAX_INPUT_LENGTH {
+                break;
+            }
+            expression.push_str(&next);
+        }
+        expression
+    };
+    let cases = vec![
+        (fill(&|n| format!(" k{n}")), "stacked keep highest"),
+        (fill(&|n| format!(" kl{n}")), "stacked keep lowest"),
+        (fill(&|n| format!(" km{n}")), "stacked keep middle"),
+        (fill(&|_| " d1".to_string()), "stacked drop"),
+        (format!("{POOL} d31998"), "drop all but two"),
+    ];
+
+    for (expression, description) in &cases {
+        assert!(
+            expression.len() <= MAX_INPUT_LENGTH,
+            "{description} is too long"
+        );
+        assert_rolls_within(expression, description, 1, BUDGET_MICROS);
+    }
+}
+
+/// Roll `expression`, which must succeed (an error returns early and would time
+/// nothing), and assert its best time over `runs` is within `budget_micros`.
+fn assert_rolls_within(expression: &str, description: &str, runs: usize, budget_micros: u128) {
+    assert!(
+        parse_and_roll(expression).is_ok(),
+        "'{expression}' ({description}) must roll"
+    );
+    let elapsed = best_parse_micros(expression, runs);
+    assert!(
+        elapsed <= budget_micros,
+        "rolling '{expression}' ({description}) took {elapsed}us, budget is {budget_micros}us"
+    );
 }

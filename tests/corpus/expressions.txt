@@ -2849,3 +2849,351 @@ ex10 irx6 ! Charm
 4d6 r1irx6
 10d10 rx10
 10d10 rx11
+gb 1d8 + 2 + 1
+gb 1d1 + 1 + 1
+gbs 1d1 + 1 + 1
+gb 1d1 - 1 - 1
+gbs 1d8 * 2
+gbs 1d1 * 2
+gb 1d1 * 2
+gb 1d1 / 2
+gbs 1d1 / 2
+gbs 2d10 + 5 + 1
+gb 1d10 + 1d6
+gb 1d1 + 1d1
+gbs 1d1 + 1d1
+gbs 1d1 - 1d1
+gb 3d1 * 1d1
+gbs 3d1 / 1d1
+gb 1d1 + 1d1 + 2
+gb 3d1+2+1
+gbs 3d1*2
+3 gb 1d1 * 2
+gb 1d1 / 0
+gbs 1d1 * 2147483647
+3 +d20+1d4
+3 +d20+5+1d4
+3 -d20-1d4
+3 +d%+1d4
+3 -d%-1d4
++d20+5+1d4
++d20+1d4+5
+-d20-1d4
++d20+1d4
++d%+1d4
+-d%-1d4
++d6+1d4
++d1+1d1
+-d1-1d1
++d1+1+1d1
++d1*2+1d1
+2 +d1+1d1
+20 +d1+1d1
+21 +d1+1d1
+3 -d1-1d1 ! Bless
+1d20 +d4 +5
+1d20 -d4 +5
+1d20 +d4 + 5
+2d6 +d6 *2
+1d1 +d1 +1
+1d1 -d1 +1
+1d1 +d1 *2
+1d1 +d1 /1
+2d1 +d1 -1
++d1 +d1 +1
+1D20
+D20
+D%
+2D6 + 3
+1D1 + 1
+4D1 K2
+4d1 KL2
+4d1 KM2
+4d1 D1
+4d1 E1
+4d1 IE1
+4d1 I1
+4d1 R1
+4d1 RX1
+4d1 IRX1
+4d1 T1
+4d1 TL1
+4d1 F1
+4d1 B1
+4d1 T1 F1
+4D1T1
+4D1K2E1
+4d1 T1DS1
+1d1 ADV1
+3D1 GBS
+(Atk) 1D1+5
+(Big Atk) 1D1 ! HELLO World
+P 1D1
+S 4D1 K2
+NR 1D1
+UL 4D1
+3 4D1 K2
+1D1 ! Hit; 2D1 ! Dmg
+1d1 + 1D1
+p 1d1
+p 1d1
+s 4d1
+nr 1d1
+ul 4d1
+p (Atk) 1d1
+p dndstats
+p 3 4d1
+3 4d1
+p 1d1; 1d1
+p s 1d1
+0hsn1
+1hsn1
+2hsn1
+3hsn1
+10hsn1
+2hsn2
+2hsh1
+3d1 t1 + 1d1 t1f1
+3d1 t1 + 1d1 t1f1 + 2
+3d1 t1 + 1d1 t1f1 ! wild die
+3 3d1 t1 + 1d1 t1f1
+3d1 t1 + 2d1 t1
+3d1 t1 + 2d1 tl1
+3d1 t1 + 2d1 t1ds1
+3d1 t1 + 2d1 tl1ds1
+3d1 t1 + 2d1 f1
+3d1 t1 + 2d1 b1
+4d1 t1 b1 + 1d1 b1
+3d1 t1 f1 c + 1d1 t1 f1 c
+3d1 t1 + 2d1 tn1
+3d1 tl1 + 1d1 t1f1
+3d1 t1ds1 + 1d1 t1
+2d1 tn1 + 1d1 t1
+6d1 t1 + 2d1 t2
+6d1 t1 + 2d1 t2 + 1d1
+6d1 + 2d1 t1
+6d1 + 2d1 tl1
+6d1 + 2d1 t1ds1
+6d1 + 2d1 f1
+6d1 + 2d1 b1
+2d1 + 1d1 tn1
+2d1 k1 + 1d1 t1
+2d1 gb + 1d1 t1
+2d1 + 1d1 hsn
+2d6 + 1d3 hsn
+6d1 t5 shadowrun6
+6d1 t5 shadowrun6 + 2
+6d1 t5 shadowrun6 + 2d1
+6d1 t5 shadowrun6 * 2
+6d1 t5 shadowrun6 + 2d6
+sr6 + 2
+sr6 + 2d6
+3 ms45
+3 +ms45
+3 1d1 mnm
+3 1d1 mnm + 20
+3 2d1 dheart ! volley
+2d1 dheart ! attack the ogre
+2d1 lf4 + 1d1
+2d1 lf4 + 2d1
+500d1 e1 e1 e1 e1 e1 e1
+500d1 e1 e1 e1 e1 e1 e1 e1
+500d1 e e e e e e e e e e e e e e e e e e e e
+500d6 e1 e1 e1 e1 e1 e1 e1
+20 500d1 + 500d1 + 500d1 + 500d1 + 500d1
+20 500d1 + 500d1 + 500d1 + 500d1 + 500d1 + 1d1
+20 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000
+20 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000
+20 500d1 e1 + 500d1 + 500d1 + 500d1
+20 500d1 e1 + 500d1 + 500d1 + 500d1 + 1d1
+5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1
+5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1 + 1d1
+20 500d1 ie + 500d1 + 500d1 + 500d1 + 400d1
+20 500d1 ie + 500d1 + 500d1 + 500d1 + 401d1
+20 500d1 r1 + 500d1 + 500d1 + 500d1 + 400d1
+20 500d1 r1 + 500d1 + 500d1 + 500d1 + 401d1
+20 500d1 ir1 + 500d1 + 500d1 + 500d1 + 400d1
+20 500d1 ir1 + 500d1 + 500d1 + 500d1 + 401d1
+20 500d1 i1 + 500d1 + 500d1 + 500d1
+20 500d1 i1 + 500d1 + 500d1 + 500d1 + 1d1
+gb d8
+gb d1
+gbs d1
+gbs d10
+gb d1 + 2
+gb d1 - 1
+gbs d1 * 2
+gbs d1 / 2
+gb d1 + 1d1
+gbs d1 + 1 + 1
+gb d0
+gb d8 ! fire
+(Hit) gb d1 ! fire
+p gb d1
+3 gb d1
+20 gbs d1
+gb d1 ; gbs d1
+GB D1
+gb 1d8 k1
+gb 1d1 k1
+gb d8 k1
+gb 1d8 + d6
+gbs 1d8 e8 * 2
+gbs 1d1 e1
+gb 1d8 + 1d6 t4
+gb 2d6 + 1d6 e6
+3 gb 1d1 k1
+2 +d20 e20
+4 -d20 kl1
+3 +d4 ie4
+5 -d6 e6
+2 +d1 e1
+WNG 4D1 !soak + 2
+WNG 4D1 ! SOAK hits
+0hsk1
+3d1 t1 + 2d1 f1 c
+6d10 t7 + 2d10 f1
+6d10 t7 + 2d10 b1
+3d10 t8 + 2d10 f1 c
+1d20 + 1d4 b1
+1d20 + 1d4 f1
+1d20 - 1d4 f1
+sr6 + 1
+sr6 - 1
+20d6 k19 k18 d1 kl10 km5
+6d1 k5 d1 kl3 km2
+3d1 t1 f1 + 2d1 f1
+4d1 b1 + 2d1 b1
+3d1 t1 b1 + 2d1 f1
+3d1 t1 f1 + 2d1 b1
+4d1 t1 f1 b1 + 2d1 f1 b1
+(Atk!) 1d1; (Dmg!) 1d1 ! fire
+s (Hit!) 1d1
+4d1 t2147483647
+4d1 t2147483648
+4d1 t4294967295
+4d1 tl2147483647
+4d1 tl2147483648
+4d1 tl4294967295
+4d1 f2147483647
+4d1 f2147483648
+4d1 f4294967295
+4d1 b2147483647
+4d1 b2147483648
+4d1 b4294967295
+4d1 t1 b4294967295
+4d1 e2147483647
+4d1 e2147483648
+4d1 e4294967295
+4d1 ie2147483647
+4d1 ie2147483648
+4d1 ie4294967295
+4d1 i2147483647
+4d1 i2147483648
+4d1 i4294967295
+4d1 r2147483647
+4d1 r2147483648
+4d1 r4294967295
+4d1 ir2147483647
+4d1 ir2147483648
+4d1 ir4294967295
+4d1 rg2147483647
+4d1 rg2147483648
+4d1 rg4294967295
+4d1 irg2147483647
+4d1 irg2147483648
+4d1 irg4294967295
+4d1 rx2147483648
+4d1 irx4294967295
+4d1 t1ds2147483647
+4d1 t1ds2147483648
+4d1 t2147483648ds4294967295
+4d1 tl1ds2147483648
+4d1 tl4294967295ds4294967295
+4d1 k4294967295
+4d1 kl4294967295
+4d1 km4294967295
+4d1 d4294967295
+4d10 t4294967295
+4d10 f2147483648
+4d1 t4294967295 + 1d1
+4d1 + 1d1 t4294967295
+wng dn2147483647 4d1
+wng dn2147483648 4d1
+wng dn4294967295 4d1
+5 + dh 4d10
+5 + dh 4d1
+5 - dh 4d1 + 2
+dh 4d1 + 5
+5 + dheart
+0hsh1
+1hsk1
++d20 e20
++d1 e1
+-d1 kl1
++d20 e20 k1
++d% e100
+-d% e100
+2 -d1 kl1
+SW8; 1D1
+p SW8; 1d1
+(Atk) 1D1 + 5; 1D1
+gb 3d1 ul
+gbs 2d1 + 2 p
+gb 3d1 nr
+gb d1 s
+gb 3d1 k1 ul
+alien3s1p ! pushed
+3 alien3s1p
+4d6 alien + 2d6 aliens2p
+alien1s1p
+alien20s1p
+alien3s1p; alien3s1
+3 fitd2
+3 fitd1
+3 2d1 fitd
+20 fitd2
+3 fitd2 ! group
+4d1 t1 b1 + 2d1 t1 b1
+4d1 t1 + 2d1 t1 b1
+4d1 t1 b1 + 2d1 b1 + 1d1 b1
+4d1 t1 + 2d1 b1
+1d20 + 1d6 b1 f1
+1d20 + 1d6 f1 b1
++d20 p
++d20 2d6
+gb 3d8 ul
+gb 3d8 k1 ul
+20 25d6 ! volley
+dndstats; dndstats
+3 1d1; 2 1d1
+2 1d1 + 5 ! atk; 2 1d1 + 3 ! dmg
+2 1d1; 1d1; 2 1d1
+p 2 1d1; 2 1d1
+(Atk) 2 1d1; (Dmg) 2 1d1
+s ms45
+ms45; ms45
+s 3 ms45
+6d1 t1 f1 + 2d1 t1
+6d1 t2 f1 + 2d1 t2
+4d1 t2 b1 + 2d1 t2
+4d1 t2 f1 b1 + 2d1 t2
+4d1 t2 f1 + 2d1 t2 + 2
+4d1 tl1 f1 + 2d1 tl1
+4d1 t2 f1 + 2d1 t2 f2
+6d10 t7 f1 + 2d10 t7
+6d10 t7 b1 + 2d10 t7
+4wod8 + 1d10 t8
+gb d8 + d6
+gbs 1d8 + d6
+gb 1d1 + d1
+gb d1 + d1
+gbs 1d1 - d1
+gb 2d1 + d1 + 2
+gb 1d1 * d1
+4wod8c + 1d10 t8
+4d10 f1 t8 c + 2d10 t8
+6d10 t7 f1 c + 2d10 t7
+4d1 f1 t1 c + 2d1 t1
+4wod8c + 2d10 t8 c
+4d10 f1 t8 c + 2d10 t8 f1 c

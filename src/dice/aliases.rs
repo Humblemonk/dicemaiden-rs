@@ -29,10 +29,21 @@ use std::collections::HashMap;
 
 // Every pattern is compiled once, on first use. Never compile one per call:
 // see the regex note in AGENTS.md.
+// Trailing math as `DH_REGEX` takes it: with only one `±N` in the pattern,
+// `gbs 1d8 * 2` fell back to bare `gbs` (1d20) with the 1d8 as an extra
+// operand, adding a hidden d20 to the damage. The count is optional: `gb d8`
+// is one die, as everywhere else (it rolled a d20 and read `d8` as "drop 8").
+// Added dice may omit the count too: `gb 1d8 + d6` rolls as `gb 1d8 + 1d6`.
 static GB_DICE_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(gbs?)\s+(\d+)d(\d+)(?:\s*([+-]\s*\d+))?$")
+    Regex::new(r"^(gbs?)\s+(\d*)d(\d+)((?:\s*[-+*/]\s*(?:\d*d\d+|\d+))*)$")
         .expect("Failed to compile GB_DICE_REGEX")
 });
+
+// Dice after `gb`/`gbs` that GB_DICE_REGEX can't read (`gb 1d8 k1`). Without a
+// refusal the parser expands the bare keyword to `1d20 gb` and adds the typed
+// dice to it, so the damage silently included a d20.
+static GB_UNREADABLE_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^(gbs?)\s+\d*d\d").expect("Failed to compile GB_UNREADABLE_REGEX"));
 
 static GB_SIMPLE_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^(gbs?)(?:\s*([+-]\s*\d+))?$").expect("Failed to compile GB_SIMPLE_REGEX")
@@ -471,11 +482,14 @@ fn expand_parameterized_alias(input: &str) -> Option<String> {
     // Godbound system - full dice expressions (gb 3d8, gbs 2d10, etc.)
     if let Some(captures) = GB_DICE_REGEX.captures(input) {
         let gb_type = &captures[1];
-        let count = &captures[2];
+        let count = match &captures[2] {
+            "" => "1",
+            count => count,
+        };
         let sides = &captures[3];
-        let modifier = captures.get(4).map(|m| m.as_str().trim()).unwrap_or("");
+        let math = trailing_math(captures.get(4));
 
-        return Some(format!("{count}d{sides} {gb_type}{modifier}"));
+        return Some(format!("{count}d{sides} {gb_type}{math}"));
     }
 
     // Godbound system - simple modifiers (gb+5, gbs-2, etc.)
@@ -631,15 +645,18 @@ fn expand_parameterized_alias(input: &str) -> Option<String> {
         let fraction = &captures[3];
 
         return Some(match (damage_type, fraction) {
-            ("k", "1") => {
-                // Killing damage with +0.5 dice: 2hsk1 = 2.5hsk. `hsk` goes on
-                // the main dice, as process_hero_system_dice places it;
-                // written after the 1d3 it was parsed as part of that operand,
-                // so BODY and STUN came from the half die alone.
-                format!("{dice_count}d6 hsk + 1d3")
+            ("k" | "n", "1") => {
+                // +0.5 dice: 2hsk1 = 2.5hsk and 2hsn1 = 2.5hsn, expanded the
+                // same way, so `0hsk1` is ½d6 killing (`1d3 hsk`) just as
+                // `0hsn1` is ½d6 normal. `hsk` goes on the main dice: written
+                // after the 1d3 it was parsed as part of that operand, so BODY
+                // and STUN came from the half die alone. 2hsn1 used to drop the
+                // half die and roll plain 2d6.
+                let kind = if damage_type == "k" { "hsk" } else { "hsn" };
+                return process_hero_system_dice(&format!("{dice_count}.5"), damage_type, kind);
             }
             ("n", _) => {
-                // Normal damage ignores fraction
+                // Other fractions have no meaning; kept as plain dice
                 format!("{dice_count}d6 hsn")
             }
             ("h", _) => {
@@ -1318,10 +1335,47 @@ pub fn expand_a5e_alias(input: &str) -> Option<String> {
     None
 }
 
+/// Why a roll can't be read as the alias it starts with, before the parser
+/// falls back to a different reading of it.
+pub fn alias_refusal(input: &str) -> Option<String> {
+    alien_push_refusal(input)
+        .or_else(|| mothership_target_refusal(input))
+        .or_else(|| godbound_refusal(input))
+}
+
+/// Godbound takes dice and math after its keyword; any other modifier there
+/// made the parser add a hidden d20 instead.
+fn godbound_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    if GB_DICE_REGEX.is_match(&input) {
+        return None;
+    }
+    let keyword = &GB_UNREADABLE_REGEX.captures(&input)?[1];
+    // A flag written last (`gb 3d8 ul`) goes first, not before `gb`. Only
+    // when the flag is the whole problem: `gb 3d8 k1 ul` moved to the front
+    // still fails on `k1`, so it gets the advice about modifiers instead.
+    let tokens: Vec<&str> = input.split_whitespace().collect();
+    if let Some(flag) = tokens
+        .iter()
+        .find(|t| super::parser::ROLL_FLAGS.contains(t))
+    {
+        let rest: Vec<&str> = tokens.iter().copied().filter(|t| t != flag).collect();
+        let rest = rest.join(" ");
+        if GB_DICE_REGEX.is_match(&rest) {
+            return Some(format!(
+                "Flags go at the start of the roll: `{flag} {rest}`"
+            ));
+        }
+    }
+    Some(format!(
+        "After `{keyword}` write only dice and math (`{keyword} 3d8 + 2`); put other modifiers before it (`3d8 k1 {keyword}`)"
+    ))
+}
+
 /// Why a push can't be rolled, for a push at the stress cap. Pushing adds a
 /// level, so `alien4s10p` became `alien4s11`, which failed with an error about
 /// a roll the user never typed.
-pub fn alien_push_refusal(input: &str) -> Option<String> {
+fn alien_push_refusal(input: &str) -> Option<String> {
     let captures = ALIEN_PUSH_REGEX.captures(input.trim())?;
     let stress: u32 = captures[2].parse().ok()?;
     (stress == ALIEN_MAX_STRESS).then(|| {
@@ -1331,41 +1385,38 @@ pub fn alien_push_refusal(input: &str) -> Option<String> {
     })
 }
 
+/// `alien4s2` → `4d6 alien + 2d6 aliens2`. A pushed roll's stress dice carry
+/// a `p` (`aliens2p`) so the roller knows not to offer another push.
+fn alien_stress_expression(base_dice: &str, stress_level: u32, pushed: bool) -> Option<String> {
+    let base_count: u32 = base_dice.parse().ok()?;
+    if base_count == 0 || base_count > 20 {
+        return None; // Invalid base dice count
+    }
+    if stress_level == 0 || stress_level > ALIEN_MAX_STRESS {
+        return None; // Invalid stress level
+    }
+    let push_marker = if pushed { "p" } else { "" };
+    Some(format!(
+        "{base_dice}d6 alien + {stress_level}d6 aliens{stress_level}{push_marker}"
+    ))
+}
+
 fn expand_alien_alias(input: &str) -> Option<String> {
-    // Check for push roll first (alien4s3p -> alien4s4)
+    // Check for push roll first (alien4s3p -> 4d6 alien + 4d6 aliens4p)
     if let Some(captures) = ALIEN_PUSH_REGEX.captures(input) {
-        let base_dice = &captures[1];
         let current_stress: u32 = captures[2].parse().ok()?;
         // At the cap the push isn't expanded; alien_push_refusal explains why
         if current_stress >= ALIEN_MAX_STRESS {
             return None;
         }
         let new_stress = current_stress.checked_add(1)?; // Push adds 1 stress
-
-        // Return the new stress level alias (which will be expanded again)
-        return Some(format!("alien{base_dice}s{new_stress}"));
+        return alien_stress_expression(&captures[1], new_stress, true);
     }
 
     // Check for stress dice (alien4s2 -> 4d6 alien + 2d6 aliens2)
     if let Some(captures) = ALIEN_STRESS_REGEX.captures(input) {
-        let base_dice = &captures[1];
-        let stress_dice = &captures[2];
-
-        // Validate inputs
-        let base_count: u32 = base_dice.parse().ok()?;
-        let stress_level: u32 = stress_dice.parse().ok()?;
-
-        // Validate ranges
-        if base_count == 0 || base_count > 20 {
-            return None; // Invalid base dice count
-        }
-        if stress_level == 0 || stress_level > ALIEN_MAX_STRESS {
-            return None; // Invalid stress level
-        }
-
-        return Some(format!(
-            "{base_dice}d6 alien + {stress_dice}d6 aliens{stress_dice}"
-        ));
+        let stress_level: u32 = captures[2].parse().ok()?;
+        return alien_stress_expression(&captures[1], stress_level, false);
     }
 
     // Check for basic alien roll (alien4 -> 4d6 alien)
@@ -1583,7 +1634,7 @@ fn mothership_folded_target(captures: &regex::Captures) -> Option<i64> {
 /// Why a Mothership roll can't be made, for a bonus that takes the target
 /// below 1. Its expansion (`ms-10`) parsed as a bare `ms`, so `ms20 - 30` was
 /// silently judged against the default 50.
-pub fn mothership_target_refusal(input: &str) -> Option<String> {
+fn mothership_target_refusal(input: &str) -> Option<String> {
     // Lowercased like expand_alias: `Ms20 - 30` (a phone's capital) skipped it
     let input = input.trim().to_lowercase();
     let captures = MS_REGEX.captures(&input)?;

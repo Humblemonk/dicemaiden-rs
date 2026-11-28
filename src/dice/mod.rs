@@ -38,6 +38,7 @@
 //! covered by tests — do not change or merge them.
 
 pub mod aliases;
+pub mod budget;
 pub mod parser;
 pub mod rng;
 pub mod roller;
@@ -210,7 +211,12 @@ pub enum Modifier {
     VampireMasquerade5(u32, u32),
     LaserFeelings(u32, u32, LaserFeelingsType), // (unused, always 0; target; roll_type)
     Alien,                                      // Basic alien roll (count 6s as successes)
-    AlienStress(u32), // Stress dice (count 6s, track 1s for panic, stress level)
+    // Stress dice (count 6s, track 1s for panic). `pushed` marks a roll the
+    // push alias made (`alien3s1p`), which must not offer a push again.
+    AlienStress {
+        level: u32,
+        pushed: bool,
+    },
     ForgedDark,
     ForgedDarkZero,
     Daggerheart,                   // Daggerheart player roll (2d12 Hope/Fear)
@@ -239,7 +245,7 @@ impl Modifier {
     pub fn counts_dice_without_math(&self) -> Option<&'static str> {
         match self {
             Modifier::WrathGlory(_, false, _) => Some("Wrath & Glory counts Icons"),
-            Modifier::Alien | Modifier::AlienStress(_) => Some("Alien counts sixes"),
+            Modifier::Alien | Modifier::AlienStress { .. } => Some("Alien counts sixes"),
             Modifier::ForgedDark | Modifier::ForgedDarkZero => {
                 Some("Forged in the Dark reads the highest die")
             }
@@ -284,6 +290,11 @@ pub struct RollResult {
     pub successes: Option<i32>,
     pub failures: Option<i32>,
     pub botches: Option<i32>,
+    /// A pass/fail test read by its die (Mothership): `successes` is 1 on a
+    /// pass so a roll set's Total counts passes, but the headline shows the die
+    /// as it does on a failure. Headlined as "**1** successes", a pass hid the
+    /// number the player compares to the stat.
+    pub headline_shows_die: bool,
     pub comment: Option<String>,
     pub label: Option<String>,
     pub notes: Vec<String>,
@@ -311,6 +322,10 @@ pub struct RollResult {
     // subtracted from the total. Kept out of `kept_rolls` so they are never
     // dropped, kept, or counted as successes.
     pub implosion_rolls: Vec<i32>,
+    // Dice of added rolls that counted their own target (`+ 1d10 t8`). Kept
+    // out of `kept_rolls` so the roll's target doesn't count them twice, but
+    // they are still part of the pool: cancel (`c`) reads their 10s and 1s.
+    pub self_counted_operand_rolls: Vec<i32>,
 }
 
 impl RollResult {
@@ -478,7 +493,9 @@ impl RollResult {
 
         if let Some(gb_damage) = self.godbound_damage {
             format!("**{gb_damage}** damage")
-        } else if let Some(successes) = self.successes {
+        } else if let Some(successes) = self.successes
+            && !self.headline_shows_die
+        {
             let mut result = format!("**{successes}** successes");
             if let Some(failures) = self.failures
                 && failures > 0
@@ -540,17 +557,6 @@ impl RollResult {
             output.push_str(&format!("\n*Note: {note}*"));
         }
     }
-
-    /// Create a simplified copy of the roll result with suppressed comment
-    pub fn create_simplified(&self) -> RollResult {
-        let mut simplified = self.clone();
-
-        // Set suppress_comment but REPLACE the comment
-        simplified.suppress_comment = true;
-        simplified.comment = Some("Simplified roll due to character limit".to_string());
-
-        simplified
-    }
 }
 
 impl fmt::Display for RollResult {
@@ -582,6 +588,8 @@ pub fn parse_and_roll(input: &str) -> Result<Vec<RollResult>> {
 /// itself and so cannot be made deterministic through notation.
 pub fn parse_and_roll_with_rng(input: &str, rng: &mut impl rand::Rng) -> Result<Vec<RollResult>> {
     let dice_expressions = crate::dice::parser::parse_dice_string(input)?;
+    // One budget for every roll-set copy and `;` part of the request
+    let _request = budget::RequestScope::enter();
     let mut results = Vec::new();
 
     for dice in dice_expressions {
@@ -619,6 +627,19 @@ fn roll_set_total(results: &[RollResult]) -> i64 {
         .sum()
 }
 
+/// A roll set's Total as shown. A set of pass/fail tests whose headlines show
+/// the die (`3 ms45`: 14, 53, 25) counts passes, so its Total says so
+/// ("2 successes"); a bare 2 under three die values read as a wrong sum.
+fn roll_set_total_text(results: &[RollResult]) -> String {
+    let total = roll_set_total(results);
+    if results.iter().all(|r| r.headline_shows_die) {
+        let noun = if total == 1 { "success" } else { "successes" };
+        format!("{total} {noun}")
+    } else {
+        total.to_string()
+    }
+}
+
 /// Format roll set results with totals and single comment display
 fn format_roll_set_results(results: &[RollResult]) -> String {
     let mut output = String::new();
@@ -638,7 +659,7 @@ fn format_roll_set_results(results: &[RollResult]) -> String {
         output.push_str(&display_result.to_string());
     }
 
-    output.push_str(&format!("\n**Total: {}**", roll_set_total(results)));
+    output.push_str(&format!("\n**Total: {}**", roll_set_total_text(results)));
 
     // Add the comment once for the entire set
     if let Some(comment) = set_comment {
@@ -648,12 +669,27 @@ fn format_roll_set_results(results: &[RollResult]) -> String {
     output
 }
 
-/// Helper function to calculate the appropriate value for a result (reducing duplication)
+/// The number a result adds to a roll set's Total.
+///
+/// A failed pass/fail test (Mothership, Mutants & Masterminds) sets `failures`
+/// but leaves `successes` empty, so its die total stands in the headline. It
+/// adds no successes: counted by its total, `3 ms45` added two successes to a
+/// failed roll of 93 and reported 95. Every success-counting roll sets
+/// `successes`, so the arm cannot catch one.
+///
+/// A Forged in the Dark roll is read by its outcome alone, so its dice sum
+/// means nothing (`3 fitd2` showed SUCCESS, PARTIAL, FAILURE and "Total: 26").
+/// Each set that reached any success tier the rules name (partial, full or
+/// critical) adds one, the same way a passed Mothership test does.
 fn calculate_result_value(result: &RollResult) -> i32 {
     if let Some(gb_damage) = result.godbound_damage {
         gb_damage
+    } else if let Some(outcome) = &result.fitd_outcome {
+        i32::from(outcome.ends_with("SUCCESS"))
     } else if let Some(successes) = result.successes {
         successes
+    } else if result.failures.is_some() {
+        0
     } else {
         result.total
     }
@@ -695,18 +731,37 @@ fn format_standard_multiple_results(results: &[RollResult]) -> String {
 static COMMENT_SUFFIX_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"\s*!\s*.*$").expect("Failed to compile COMMENT_SUFFIX_REGEX"));
 
-/// Extract the dice expression without the comment portion
+/// The flags (`p`, `s`, `nr`, `ul`, any case, any whitespace after) and the
+/// `(label)` that may open an expression. A `!` inside the label is part of it.
+static LEADING_FLAGS_AND_LABEL_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)^\s*(?:(?:p|s|nr|ul)\s+)*(?:\([^)]*\))?")
+        .expect("Failed to compile LEADING_FLAGS_AND_LABEL_REGEX")
+});
+
+/// Extract the dice expression without the comment portion (everything from
+/// the `!`). The comment starts after any leading flags and label: cut at the
+/// first `!` instead, `s (Hit!) 1d20` echoed as `s (Hit`.
 pub(crate) fn strip_comment_from_expression(expr: &str) -> String {
-    // Use regex to remove comment (everything after ! including the !)
-    COMMENT_SUFFIX_REGEX.replace(expr, "").trim().to_string()
+    let head = LEADING_FLAGS_AND_LABEL_REGEX
+        .find(expr)
+        .map_or(0, |prefix| prefix.end());
+    let (prefix, rest) = expr.split_at(head);
+    format!("{prefix}{}", COMMENT_SUFFIX_REGEX.replace(rest, ""))
+        .trim()
+        .to_string()
 }
 
-/// A roll set: several results, each labelled "Set N".
+/// A roll set: several results, each labelled "Set N", from one request. When
+/// every `;` part was a roll set (`dndstats; dndstats`, `2 1d20 + 5; 2 1d8`),
+/// the parts merged into one list with Set numbers starting over, no request
+/// per part, and one Total that added attacks to damage. Those are `;` rolls:
+/// each part shows its own request, as when the parts are mixed.
 pub(crate) fn is_roll_set(results: &[RollResult]) -> bool {
     results.len() > 1
-        && results
-            .iter()
-            .all(|r| r.label.as_ref().is_some_and(|l| l.starts_with("Set ")))
+        && results.iter().all(|r| {
+            r.original_expression.is_none()
+                && r.label.as_ref().is_some_and(|l| l.starts_with("Set "))
+        })
 }
 
 /// Semicolon-separated rolls: several results carrying their own expressions,
@@ -719,63 +774,99 @@ pub(crate) fn is_semicolon_separated(results: &[RollResult]) -> bool {
 
 pub(crate) const DISCORD_MESSAGE_LIMIT: usize = 2000;
 
+/// Why a reply shows less than the full roll.
+const SIMPLIFIED_NOTICE: &str = "Simplified roll due to character limit";
+
 /// Cut `content` to fit one Discord message, marking the cut with `...`. A send
 /// over the limit fails outright and the user sees "interaction failed", so
 /// every reply passes through this before it goes out.
-pub fn truncate_to_message_limit(mut content: String) -> String {
-    if content.len() > DISCORD_MESSAGE_LIMIT {
+pub fn truncate_to_message_limit(content: String) -> String {
+    truncate_to(content, DISCORD_MESSAGE_LIMIT)
+}
+
+/// Cut `content` to at most `limit` bytes, marking the cut with `...`.
+fn truncate_to(mut content: String, limit: usize) -> String {
+    if content.len() > limit {
         // Cut on a char boundary: `truncate` panics inside a multi-byte char (emoji)
-        content.truncate(content.floor_char_boundary(DISCORD_MESSAGE_LIMIT - 3));
+        content.truncate(content.floor_char_boundary(limit.saturating_sub(3)));
         content.push_str("...");
     }
     content
 }
 
+/// Roll output that fits a whole Discord message on its own.
 pub fn format_multiple_results_with_limit(results: &[RollResult]) -> String {
+    format_multiple_results_within(results, DISCORD_MESSAGE_LIMIT)
+}
+
+/// Roll output in at most `budget` bytes, falling back to ever more compact
+/// forms. `/roll` passes what is left of the message after its request line;
+/// budgeting the whole 2000 bytes here let output that fit on its own push the
+/// finished message over, and the reply lost every number.
+///
+/// Every compact form ends with a note saying it was simplified: without one,
+/// a `;` roll cut down to bare totals gave no sign that anything was left out.
+pub fn format_multiple_results_within(results: &[RollResult], budget: usize) -> String {
     let full_output = format_multiple_results(results);
 
-    if full_output.len() <= DISCORD_MESSAGE_LIMIT {
+    if full_output.len() <= budget {
         return full_output;
     }
 
-    // Level 1: Try simplified format
-    let simplified_results: Vec<RollResult> =
-        results.iter().map(|r| r.create_simplified()).collect();
+    let notice = format!("\n*Note: {SIMPLIFIED_NOTICE}*");
+    let room = budget.saturating_sub(notice.len());
+    let with_notice = |output: String| output + &notice;
+
+    // Level 1: each result's value without its dice, keeping the user's
+    // comment. Roll sets too: kept with their dice, this level was the full
+    // output plus a Reason, so it could never fit where the full output had
+    // not. The notice is added once, below; it used to replace the comment
+    // as well, so a roll set showed it twice (as its Reason and as a note).
+    let simplified_results: Vec<RollResult> = results
+        .iter()
+        .map(|r| RollResult {
+            simple: true,
+            ..r.clone()
+        })
+        .collect();
 
     let level1_output = if simplified_results.len() == 1 {
-        let mut simplified = simplified_results[0].clone();
-        simplified.simple = true;
-        simplified.to_string()
+        simplified_results[0].to_string()
+    } else if is_roll_set(&simplified_results) {
+        format_roll_set_results(&simplified_results)
+    } else if is_semicolon_separated(&simplified_results) {
+        // Each part keeps its request, so the values can be told apart
+        format_semicolon_separated_results(&simplified_results)
     } else {
-        if is_roll_set(&simplified_results) {
-            format_roll_set_results(&simplified_results)
-        } else {
-            format_results_with_separator(&simplified_results, |result| {
-                let mut simple_result = result.clone();
-                simple_result.simple = true;
-                simple_result.to_string()
-            })
-        }
+        format_standard_multiple_results(&simplified_results)
     };
 
-    if level1_output.len() <= DISCORD_MESSAGE_LIMIT {
-        return level1_output;
+    if level1_output.len() <= room {
+        return with_notice(level1_output);
+    }
+
+    if is_semicolon_separated(&simplified_results) {
+        // The values alone, when the requests don't fit
+        let values_only = format_standard_multiple_results(&simplified_results);
+        if values_only.len() <= room {
+            return with_notice(values_only);
+        }
     }
 
     // Level 2: Ultra-compact format (totals only)
     let level2_output = format_ultra_compact_results(results);
-    if level2_output.len() <= DISCORD_MESSAGE_LIMIT {
-        return level2_output;
+    if level2_output.len() <= room {
+        return with_notice(level2_output);
     }
 
     // Level 3: Summary format
     let level3_output = format_summary_results(results);
-    if level3_output.len() <= DISCORD_MESSAGE_LIMIT {
-        return level3_output;
+    if level3_output.len() <= room {
+        return with_notice(level3_output);
     }
 
     // Level 4: Emergency truncation
-    truncate_to_message_limit(level3_output)
+    truncate_to(level3_output, budget)
 }
 
 /// Format ultra-compact results (totals only, minimal text)
@@ -788,7 +879,9 @@ fn format_ultra_compact_results(results: &[RollResult]) -> String {
         let result = &results[0];
         if let Some(gb_damage) = result.godbound_damage {
             format!("**{gb_damage}** damage")
-        } else if let Some(successes) = result.successes {
+        } else if let Some(successes) = result.successes
+            && !result.headline_shows_die
+        {
             format!("**{successes}** successes")
         } else {
             format!("**{}**", result.total)
@@ -813,7 +906,7 @@ fn format_ultra_compact_results(results: &[RollResult]) -> String {
             format!(
                 "{}\n**Total: {}**",
                 formatted_results.join(", "),
-                roll_set_total(results)
+                roll_set_total_text(results)
             )
         } else {
             // Multiple separate rolls (semicolon-separated)
@@ -822,7 +915,9 @@ fn format_ultra_compact_results(results: &[RollResult]) -> String {
                 .map(|result| {
                     if let Some(gb_damage) = result.godbound_damage {
                         format!("**{gb_damage}** dmg")
-                    } else if let Some(successes) = result.successes {
+                    } else if let Some(successes) = result.successes
+                        && !result.headline_shows_die
+                    {
                         format!("**{successes}** succ")
                     } else {
                         format!("**{}**", result.total)
@@ -847,7 +942,7 @@ fn format_summary_results(results: &[RollResult]) -> String {
             format!(
                 "{} sets, Total: **{}**",
                 results.len(),
-                roll_set_total(results)
+                roll_set_total_text(results)
             )
         } else {
             format!("{} results", results.len())

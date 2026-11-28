@@ -17,7 +17,8 @@
 // Each finding prints its expression and roll seed, so it reproduces exactly.
 
 use dicemaiden_rs::{
-    commands::roll::error_reply, dice::rng::create_seeded_rng, format_multiple_results_with_limit,
+    commands::roll::{error_reply, roll_reply},
+    dice::rng::create_seeded_rng,
     parse_and_roll_with_rng,
 };
 use rand::{Rng, RngExt};
@@ -177,7 +178,7 @@ fn check(expression: &str, roll_seed: u64) -> Result<(String, Duration), (Kind, 
         let outcome = std::panic::catch_unwind(|| {
             match parse_and_roll_with_rng(&owned, &mut create_seeded_rng(roll_seed)) {
                 Ok(results) if results.is_empty() => Err((Kind::EmptyResult, String::new())),
-                Ok(results) => Ok(format_multiple_results_with_limit(&results)),
+                Ok(results) => Ok(roll_reply("Fuzzer", &owned, &results)),
                 Err(e) => Ok(error_reply("Fuzzer", &owned, &e.to_string())),
             }
         });

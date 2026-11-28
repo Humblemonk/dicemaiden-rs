@@ -55,3 +55,36 @@ async fn test_restart_replaces_its_process_stats_row() {
         "one row per shard range, so bot-info's totals count each process once"
     );
 }
+
+#[tokio::test]
+async fn test_lowered_shard_count_removes_stale_shard_rows() {
+    let db = temp_database("shard-rows").await;
+
+    // A deployment that ran 4 shards restarts with 2
+    for (shard, servers, mem) in [
+        (0, 2500, 60.0),
+        (1, 2500, 0.0),
+        (2, 2500, 0.0),
+        (3, 2500, 0.0),
+    ] {
+        db.update_shard_stats(shard, servers, mem).await.unwrap();
+    }
+    db.update_shard_stats(0, 5000, 61.0).await.unwrap();
+    db.update_shard_stats(1, 5000, 0.0).await.unwrap();
+
+    db.remove_shard_stats_outside(2).await.unwrap();
+
+    let mut rows: Vec<(i32, i32, f64)> = db
+        .get_all_shard_stats()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|s| (s.shard_id, s.server_count, s.memory_mb))
+        .collect();
+    rows.sort_by_key(|row| row.0);
+    assert_eq!(
+        rows,
+        vec![(0, 5000, 61.0), (1, 5000, 0.0)],
+        "bot-info sums every row, so shards 2 and 3 counted 5000 servers that left with them"
+    );
+}

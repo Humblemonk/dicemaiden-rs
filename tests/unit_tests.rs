@@ -5,11 +5,13 @@
 // - Mathematical operations and modifiers
 // - Core dice modifier behavior (exploding, keep/drop, rerolls)
 // - Error handling and input validation
+// - Sharding environment parsing (shard_env)
 
 use dicemaiden_rs::dice::{
     Modifier, format_multiple_results, parse_and_roll, parse_and_roll_with_rng, parser,
     rng::create_seeded_rng,
 };
+use dicemaiden_rs::shard_env::{ShardEnv, ShardStrategy};
 
 // ============================================================================
 // HELPER FUNCTIONS
@@ -842,5 +844,157 @@ fn test_explosion_count_accuracy() {
                 );
             }
         }
+    }
+}
+
+// ============================================================================
+// SHARDING ENVIRONMENT
+// ============================================================================
+
+/// Environment variables as `(name, value)` pairs.
+type EnvVars<'a> = &'a [(&'a str, &'a str)];
+
+/// Parse the sharding variables from `vars` alone, as if nothing else were set.
+fn shard_env(vars: EnvVars) -> anyhow::Result<ShardEnv> {
+    ShardEnv::from_lookup(|name| {
+        vars.iter()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| value.to_string())
+    })
+}
+
+#[test]
+fn test_shard_env_selects_each_mode() {
+    let cases: Vec<(EnvVars, ShardStrategy)> = vec![
+        (&[], ShardStrategy::Single),
+        (&[("USE_AUTOSHARDING", "true")], ShardStrategy::Autoshard),
+        (&[("USE_AUTOSHARDING", "TRUE ")], ShardStrategy::Autoshard),
+        // Autosharding takes precedence over every other variable
+        (
+            &[
+                ("USE_AUTOSHARDING", "true"),
+                ("SHARD_COUNT", "15"),
+                ("SHARD_START", "80"),
+                ("TOTAL_SHARDS", "256"),
+            ],
+            ShardStrategy::Autoshard,
+        ),
+        (&[("SHARD_COUNT", "16")], ShardStrategy::Manual(16)),
+        (&[("SHARD_COUNT", " 16 ")], ShardStrategy::Manual(16)),
+        (
+            &[("SHARD_COUNT", "16"), ("USE_AUTOSHARDING", "false")],
+            ShardStrategy::Manual(16),
+        ),
+        // Multi-process needs both; either alone is manual, as before
+        (
+            &[("SHARD_COUNT", "16"), ("SHARD_START", "80")],
+            ShardStrategy::Manual(16),
+        ),
+        (
+            &[("SHARD_COUNT", "16"), ("TOTAL_SHARDS", "256")],
+            ShardStrategy::Manual(16),
+        ),
+        (
+            &[
+                ("SHARD_COUNT", "15"),
+                ("SHARD_START", "80"),
+                ("TOTAL_SHARDS", "256"),
+            ],
+            ShardStrategy::MultiProcess {
+                shard_start: 80,
+                shard_count: 15,
+                total_shards: 256,
+            },
+        ),
+        // Empty values count as unset
+        (
+            &[
+                ("SHARD_COUNT", ""),
+                ("SHARD_START", " "),
+                ("USE_AUTOSHARDING", ""),
+            ],
+            ShardStrategy::Single,
+        ),
+        (
+            &[("SHARD_START", "80"), ("TOTAL_SHARDS", "256")],
+            ShardStrategy::Single,
+        ),
+    ];
+    for (vars, expected) in cases {
+        let env = shard_env(vars).unwrap_or_else(|e| panic!("{vars:?} failed: {e}"));
+        assert_eq!(env.strategy(), expected, "{vars:?}");
+        assert!(
+            env.warnings.is_empty(),
+            "{vars:?} warned: {:?}",
+            env.warnings
+        );
+    }
+}
+
+#[test]
+fn test_shard_env_refuses_values_that_do_not_parse() {
+    // Read as unset, each of these booted another shard layout
+    let cases: Vec<(EnvVars, &str)> = vec![
+        (&[("SHARD_COUNT", "1O")], "SHARD_COUNT=\"1O\""),
+        (&[("SHARD_COUNT", "-1")], "SHARD_COUNT"),
+        (&[("SHARD_COUNT", "16.0")], "SHARD_COUNT"),
+        (&[("SHARD_COUNT", "4294967296")], "SHARD_COUNT"),
+        (
+            &[
+                ("SHARD_COUNT", "15"),
+                ("SHARD_START", "2O8"),
+                ("TOTAL_SHARDS", "256"),
+            ],
+            "SHARD_START=\"2O8\"",
+        ),
+        (
+            &[
+                ("SHARD_COUNT", "15"),
+                ("SHARD_START", "208"),
+                ("TOTAL_SHARDS", "\"256\""),
+            ],
+            "TOTAL_SHARDS",
+        ),
+        // Without SHARD_COUNT the others are unused, but junk is still a typo
+        (&[("SHARD_START", "abc")], "SHARD_START"),
+    ];
+    for (vars, named) in cases {
+        let error = shard_env(vars).expect_err(&format!("{vars:?} should fail"));
+        assert!(
+            error.to_string().contains(named),
+            "{vars:?}: {error} should name {named}"
+        );
+    }
+}
+
+#[test]
+fn test_shard_env_warns_on_values_it_ignores() {
+    let cases: Vec<(EnvVars, ShardStrategy, &str)> = vec![
+        // Anything but true has always meant off; it must keep booting
+        (
+            &[("USE_AUTOSHARDING", "1")],
+            ShardStrategy::Single,
+            "USE_AUTOSHARDING",
+        ),
+        (
+            &[("USE_AUTOSHARDING", "yes"), ("SHARD_COUNT", "4")],
+            ShardStrategy::Manual(4),
+            "USE_AUTOSHARDING",
+        ),
+        // Autosharding ignores the shard variables, so junk there only warns
+        (
+            &[("USE_AUTOSHARDING", "true"), ("SHARD_START", "2O8")],
+            ShardStrategy::Autoshard,
+            "SHARD_START",
+        ),
+    ];
+    for (vars, expected, named) in cases {
+        let env = shard_env(vars).unwrap_or_else(|e| panic!("{vars:?} failed: {e}"));
+        assert_eq!(env.strategy(), expected, "{vars:?}");
+        assert!(
+            env.warnings.iter().any(|w| w.contains(named)),
+            "{vars:?} should warn about {named}: {:?}",
+            env.warnings
+        );
     }
 }

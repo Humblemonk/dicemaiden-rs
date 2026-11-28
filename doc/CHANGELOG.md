@@ -1,5 +1,57 @@
 # Changelog
 
+## [2.2.0] - 2026-11-27
+
+## Changed
+
+- One `/roll` can now use at most 50,000 dice, counting roll sets, `;` parts and
+  explosions. A bigger request gives an error instead of stalling the bot.
+- A threshold of 2,147,483,648 or more (`4d10 t4294967295`) now gives an error. Before, it
+  wrapped around and gave a wrong result.
+- Dice and modifiers can be typed in uppercase (`1D20`, `4d6 K3`, `P 1d20`).
+- A success target written only on added dice (`1d20 + 1d4 t7`) now gives an error that
+  shows how to write it. Before, the target was ignored.
+- Godbound: dice after `gb` or `gbs` that the shorthand can't read (`gb 1d8 k1`) now give
+  an error. Before, they rolled a hidden d20.
+
+## Fixed
+
+- D6 Legends with two or more dice (`8d6l`) now takes a success off when the wild die
+  shows a 1, as `1d6l` and the syntax guide say.
+- Success, failure and botch counts on added dice now count: `6d10 + 2d10 t7`,
+  `2d6 + 1d3 hsn` and `6d10 t7 + 2d10 f1` all count every die.
+- Shadowrun: the glitch check now uses the pool the 1s were counted on, and matches the
+  hits shown after a bonus (`sr6 + 2`).
+- Godbound: `gb d8` rolls one d8. Before, it rolled a d20 and always dealt 0 damage.
+  Damage with math or extra dice (`gbs 1d8 * 2`, `gb 1d10 + 1d6`, `gb 1d8 + d6`) no longer
+  adds a hidden d20.
+- Hero System: `2hsn1` rolls its half die, and `0hsk1` rolls ½d6 killing damage.
+- `+d20+5+1d4`, `1d20 +d4 +5` and `3 +d20+1d4` now roll as written.
+- `5 + dh 4d10` gives an error instead of rolling an extra d10.
+- A private roll (`p`) followed by a non-breaking space is now private.
+- Alien: a pushed roll no longer offers another push.
+- Mothership: a passed check now shows the number rolled, as a failed one does, instead of
+  "1 successes". A roll set's Total counts the passes ("Total: 2 successes").
+- Forged in the Dark and Mutants & Masterminds roll sets: the Total now counts successes
+  instead of adding up die values.
+- `;` rolls whose parts are all roll sets (`3 4d6 k3; 2 1d20`) now show each part with its
+  own request. Before, they merged into one list with a single Total that added the parts
+  together.
+- Daggerheart: your `! comment` is kept; the Hope/Fear result stays in the roll's note.
+- Lasers & Feelings: the note counts added dice.
+- Replies close to Discord's limit keep every total and keep your comment, and say
+  "Simplified roll due to character limit" when shortened.
+- `;` rolls echo each part as you typed it, and a label with `!` in it (`s (Hit!) 1d20`)
+  is echoed whole.
+- Markdown in your display name no longer breaks the reply, and right-to-left control
+  characters are removed from replies.
+- Clearer errors for advantage with modifiers (`+d20 e20`), Godbound flags typed at the
+  end (`gb 3d8 ul`), and failure or botch counts on added dice.
+- Bot hosts: a `SHARD_COUNT`, `SHARD_START` or `TOTAL_SHARDS` that can't be read now stops
+  the bot at startup and names the variable. Before, the bot quietly started in another
+  sharding mode, which Discord rejects. A malformed `.env` line is now logged (without
+  its contents), and stats for shards no longer in use are cleared.
+
 ## [2.1.4] - 2026-11-15
 
 ## Changed

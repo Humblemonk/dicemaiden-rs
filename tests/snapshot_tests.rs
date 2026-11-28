@@ -61,7 +61,7 @@ const STABILITY_TRIALS: usize = 25;
 /// exact result pinned. Checked before the snapshot is written, so it holds
 /// even during `UPDATE_SNAPSHOTS=1` — a regeneration run cannot quietly shrink
 /// the set of expressions being pinned exactly.
-const DETERMINISTIC_EXPRESSIONS: usize = 849;
+const DETERMINISTIC_EXPRESSIONS: usize = 1024;
 
 fn repo_path(relative: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(relative)
@@ -353,7 +353,8 @@ fn ignored_numbers_snapshot_is_unchanged() {
 
     // Skipped, because there the number is honored but can't show: after
     // `! comment` it is comment text, and `nr` hides results by design.
-    let hides_number = |e: &str| e.contains('!') || e.split_whitespace().any(|w| w == "nr");
+    let hides_number =
+        |e: &str| e.contains('!') || e.split_whitespace().any(|w| w.eq_ignore_ascii_case("nr"));
     for expression in corpus().iter().filter(|e| !hides_number(e)) {
         // Math runs left to right, so a later `*0` rightly cancels a leading
         // number. `*05` is not a zero: the 0 must end the operand.

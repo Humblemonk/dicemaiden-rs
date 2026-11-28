@@ -17,6 +17,9 @@
 //! Serenity's `start_shard_range` treats the range end as inclusive), sharing a single SQLite DB
 //! via the `process_stats` table.  Single-process mode uses `shard_stats`.
 //!
+//! A shard variable that is set but doesn't parse stops startup (see `shard_env`);
+//! with `USE_AUTOSHARDING=true` the other three are ignored and only warn.
+//!
 //! # Environment variables
 //!
 //! | Variable            | Required | Description                                      |
@@ -49,7 +52,9 @@
 use anyhow::{Context as _, Result};
 use dicemaiden_rs::{
     DatabaseContainer, GuildCountsContainer, ShardManagerContainer, commands, database,
-    dice::truncate_to_message_limit, guild_counts::GuildCounts,
+    dice::truncate_to_message_limit,
+    guild_counts::GuildCounts,
+    shard_env::{ShardEnv, ShardStrategy},
 };
 use serenity::{
     all::*, async_trait, gateway::ShardManager, http::Http, model::gateway::Ready, prelude::*,
@@ -245,7 +250,8 @@ fn user_mentions_only() -> serenity::builder::CreateAllowedMentions {
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    dotenvy::dotenv().ok();
+    // Kept until tracing is up, so a malformed line is reported, not swallowed
+    let dotenv_result = dotenvy::dotenv();
     use tracing_subscriber::EnvFilter;
 
     tracing_subscriber::fmt()
@@ -253,6 +259,25 @@ async fn main() -> Result<()> {
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .init();
+
+    // dotenvy stops at the first line it can't parse, so that line and every
+    // one after it are missing. Log none of the line: dotenvy hands back the
+    // value or the whole line, so any part of it may be the token.
+    match dotenv_result {
+        Ok(_) => {}
+        Err(e) if e.not_found() => {}
+        Err(dotenvy::Error::LineParse(..)) => {
+            error!("A line in .env could not be parsed: it and every line after it were not loaded")
+        }
+        Err(e) => error!("Failed to load .env: {e}"),
+    }
+
+    // Before the database and any Discord connection: a sharding value that
+    // was set but doesn't parse would boot the wrong shard layout
+    let shard_env = ShardEnv::from_env()?;
+    for warning in &shard_env.warnings {
+        warn!("{warning}");
+    }
 
     // Initialize database
     let db = Arc::new(database::Database::new().await?);
@@ -267,13 +292,8 @@ async fn main() -> Result<()> {
         .unwrap_or(1);
 
     // Configure the number of shards - use Discord's recommendation or manual override
-    let manual_shard_count = env::var("SHARD_COUNT")
-        .ok()
-        .and_then(|s| s.parse::<u32>().ok());
-
-    let use_autosharding = env::var("USE_AUTOSHARDING")
-        .map(|s| s.to_lowercase() == "true")
-        .unwrap_or(false);
+    let manual_shard_count = shard_env.shard_count;
+    let use_autosharding = shard_env.use_autosharding;
 
     info!("Shard configuration:");
     if let Some(manual_count) = manual_shard_count {
@@ -343,101 +363,96 @@ async fn main() -> Result<()> {
     let recommended_shards = gateway_shards.unwrap_or_else(|| manual_shard_count.unwrap_or(1));
 
     // Determine final shard strategy
-    let (shard_strategy, shard_count, shard_start, total_shards) = if use_autosharding {
-        // Autosharding boots exactly Discord's count, settled here once: start_autosharded
-        // would ask again, and an answer that differed from this one (or this call having
-        // failed) left the stats task and startup progress watching the wrong shards.
-        // Discord not answering is a startup error: exit so the supervisor retries.
-        let autoshard_count = match gateway_shards {
-            Some(shards) => shards,
-            None => {
-                http.get_bot_gateway()
-                    .await
-                    .context("Autosharding needs Discord's recommended shard count")?
-                    .shards
-            }
-        };
-        info!(
-            "Using autosharding with Discord's recommended {} shards",
-            autoshard_count
-        );
-        warn!(
-            "PERFORMANCE WARNING: {} shards = ~{} minute startup time due to Serenity limitation",
-            autoshard_count,
-            (autoshard_count * 5) / 60
-        );
-        warn!("Consider using manual shard count with multi-process for faster startup");
-        ("autoshard", autoshard_count, 0, autoshard_count)
-    } else if let Some(manual_count) = manual_shard_count {
-        // Check for multi-process environment variables
-        let shard_start_env = env::var("SHARD_START")
-            .ok()
-            .and_then(|s| s.parse::<u32>().ok());
-        let total_shards_env = env::var("TOTAL_SHARDS")
-            .ok()
-            .and_then(|s| s.parse::<u32>().ok());
-
-        match (shard_start_env, total_shards_env) {
-            (Some(start), Some(total)) => {
-                // Multi-process mode
-                let process_shard_count = manual_count;
-                info!("Multi-process mode detected:");
+    let (shard_strategy, shard_count, shard_start, total_shards) = match shard_env.strategy() {
+        ShardStrategy::Autoshard => {
+            // Autosharding boots exactly Discord's count, settled here once: start_autosharded
+            // would ask again, and an answer that differed from this one (or this call having
+            // failed) left the stats task and startup progress watching the wrong shards.
+            // Discord not answering is a startup error: exit so the supervisor retries.
+            let autoshard_count = match gateway_shards {
+                Some(shards) => shards,
+                None => {
+                    http.get_bot_gateway()
+                        .await
+                        .context("Autosharding needs Discord's recommended shard count")?
+                        .shards
+                }
+            };
+            info!(
+                "Using autosharding with Discord's recommended {} shards",
+                autoshard_count
+            );
+            warn!(
+                "PERFORMANCE WARNING: {} shards = ~{} minute startup time due to Serenity limitation",
+                autoshard_count,
+                (autoshard_count * 5) / 60
+            );
+            warn!("Consider using manual shard count with multi-process for faster startup");
+            ("autoshard", autoshard_count, 0, autoshard_count)
+        }
+        ShardStrategy::MultiProcess {
+            shard_start: start,
+            shard_count: process_shard_count,
+            total_shards: total,
+        } => {
+            // Multi-process mode
+            info!("Multi-process mode detected:");
+            info!(
+                "  This process handles shards {} to {} ({} shards)",
+                start,
+                start + process_shard_count,
+                process_shard_count + 1
+            );
+            info!("  Total shards across all processes: {}", total);
+            info!(
+                "  Estimated startup time: ~{} seconds",
+                process_shard_count * 5
+            );
+            ("multi_process", process_shard_count, start, total)
+        }
+        ShardStrategy::Manual(manual_count) => {
+            // Single process mode
+            if manual_count != recommended_shards {
+                let startup_time_minutes = (manual_count * 5) / 60;
                 info!(
-                    "  This process handles shards {} to {} ({} shards)",
-                    start,
-                    start + process_shard_count,
-                    process_shard_count + 1
+                    "Manual shard count ({}) differs from Discord's recommendation ({})",
+                    manual_count, recommended_shards
                 );
-                info!("  Total shards across all processes: {}", total);
-                info!(
-                    "  Estimated startup time: ~{} seconds",
-                    process_shard_count * 5
-                );
-                ("multi_process", process_shard_count, start, total)
-            }
-            _ => {
-                // Single process mode
-                if manual_count != recommended_shards {
-                    let startup_time_minutes = (manual_count * 5) / 60;
-                    info!(
-                        "Manual shard count ({}) differs from Discord's recommendation ({})",
-                        manual_count, recommended_shards
-                    );
-                    info!("Estimated startup time: ~{} minutes", startup_time_minutes);
-                    warn!("For faster startup, consider multi-process sharding:");
-                    warn!("  Set SHARD_START and TOTAL_SHARDS environment variables");
+                info!("Estimated startup time: ~{} minutes", startup_time_minutes);
+                warn!("For faster startup, consider multi-process sharding:");
+                warn!("  Set SHARD_START and TOTAL_SHARDS environment variables");
 
-                    if manual_count < recommended_shards {
-                        // Estimate based on typical large bot ratios; zero if manual_count is 0
-                        let guilds_per_shard = (2500 * recommended_shards)
-                            .checked_div(manual_count)
-                            .unwrap_or(0);
+                if manual_count < recommended_shards {
+                    // Estimate based on typical large bot ratios; zero if manual_count is 0
+                    let guilds_per_shard = (2500 * recommended_shards)
+                        .checked_div(manual_count)
+                        .unwrap_or(0);
 
-                        if guilds_per_shard > 2500 {
-                            warn!(
-                                "WARNING: {} shards may exceed Discord's 2,500 guilds per shard limit",
-                                manual_count
-                            );
-                            warn!("Estimated: ~{} guilds per shard", guilds_per_shard);
-                            warn!(
-                                "Consider using at least {} shards",
-                                recommended_shards * 2500 / 2500
-                            );
-                        } else {
-                            info!(
-                                "Estimated: ~{} guilds per shard (within Discord limits)",
-                                guilds_per_shard
-                            );
-                        }
+                    if guilds_per_shard > 2500 {
+                        warn!(
+                            "WARNING: {} shards may exceed Discord's 2,500 guilds per shard limit",
+                            manual_count
+                        );
+                        warn!("Estimated: ~{} guilds per shard", guilds_per_shard);
+                        warn!(
+                            "Consider using at least {} shards",
+                            recommended_shards * 2500 / 2500
+                        );
+                    } else {
+                        info!(
+                            "Estimated: ~{} guilds per shard (within Discord limits)",
+                            guilds_per_shard
+                        );
                     }
                 }
-                info!("Using manual shard count: {}", manual_count);
-                ("manual", manual_count, 0, manual_count)
             }
+            info!("Using manual shard count: {}", manual_count);
+            ("manual", manual_count, 0, manual_count)
         }
-    } else {
-        info!("No sharding configuration found, using single shard");
-        ("single", 1, 0, 1)
+        ShardStrategy::Single => {
+            info!("No sharding configuration found, using single shard");
+            ("single", 1, 0, 1)
+        }
     };
 
     // Use Discord's actual max_concurrency instead of environment variable
@@ -832,9 +847,10 @@ async fn collect_shard_stats_with_shutdown(
     if multi_process.is_some() {
         info!("Process ID: {}", process_id);
     }
-    // Rows from before the stable ID (`process_<start>_<pid>`) are removed
-    // after this process's first write, not at startup: removing them first
-    // left the range out of bot-info and topgg.sh until that write.
+    // Rows from before the stable ID (`process_<start>_<pid>`), or in
+    // single-process mode rows for shards this process no longer runs, are
+    // removed after this process's first write, not at startup: removing them
+    // first left the range out of bot-info and topgg.sh until that write.
     let mut stale_rows_removed = false;
 
     // The first tick fires at once, before the guild counts have loaded; it
@@ -958,6 +974,7 @@ async fn collect_shard_stats_with_shutdown(
             };
 
             // Process shards more efficiently
+            let mut wrote_any = false;
             for &shard_id in &connected_shards {
                 // Approximate guild distribution instead of expensive per-shard calculations
                 let shard_guild_count = if shard_id.0 == 0 {
@@ -975,6 +992,22 @@ async fn collect_shard_stats_with_shutdown(
                     .await
                 {
                     error!("Failed to update shard {} stats: {}", shard_id.0, e);
+                } else {
+                    wrote_any = true;
+                }
+            }
+
+            // expected_shards starts at 0 here, so shard 0's row (which holds
+            // the memory figure) always stays
+            if wrote_any && !stale_rows_removed {
+                match db
+                    .remove_shard_stats_outside(
+                        i32::try_from(expected_shards.end).unwrap_or(i32::MAX),
+                    )
+                    .await
+                {
+                    Ok(()) => stale_rows_removed = true,
+                    Err(e) => warn!("Failed to remove stale shard stats: {}", e),
                 }
             }
 
