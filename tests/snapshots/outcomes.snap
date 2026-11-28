@@ -450,7 +450,7 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d20 * 2	always-ok n=Some(1)
 1d20 + 10	always-ok n=Some(1)
 1d20 + 1d4	always-ok n=Some(1)
-1d20 + 1d6 t4f1ie6	always-ok n=Some(1)
+1d20 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `1d20` has no target to add them to. Write the target before the `+` to count every die (for example `1d20 t7 + 1d6`)"}
 1d20 + 2	always-ok n=Some(1)
 1d20 + 3	always-ok n=Some(1)
 1d20 + 5	always-ok n=Some(1)
@@ -572,7 +572,7 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d6 + + 5	always-err {"Invalid modifier '+' - contains operator"}
 1d6 + 1d3 killing (fractional notation)	always-err {"Invalid keep value in 'killing'"}
 1d6 + 1d6 + 1d6 + 1d6	always-ok n=Some(1)
-1d6 + 1d6 t4f1ie6 + 1d6 e6k1	always-ok n=Some(1)
+1d6 + 1d6 t4f1ie6 + 1d6 e6k1	always-err {"A target after `+ 1d6` counts only those dice, and `1d6` has no target to add them to. Write the target before the `+` to count every die (for example `1d6 t7 + 1d6`)"}
 1d6 + 4 - 2	always-ok n=Some(1)
 1d6 + 5	always-ok n=Some(1)
 1d6 adv1 + 4 - 2	always-ok n=Some(1)
@@ -604,7 +604,7 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d6+	always-err {"Invalid modifier '+' - contains operator"}
 1d6++5	always-err {"Invalid modifier '+' - contains operator"}
 1d6+2d6	always-ok n=Some(1)
-1d6+3d10 t7	always-ok n=Some(1)
+1d6+3d10 t7	always-err {"A target after `+ 3d10` counts only those dice, and `1d6` has no target to add them to. Write the target before the `+` to count every die (for example `1d6 t7 + 3d10`)"}
 1d6+5	always-ok n=Some(1)
 1d6/0	always-err {"Cannot divide by zero"}
 1d6;1d6	always-ok n=Some(2)
@@ -933,8 +933,8 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 2d1+5 t4f1	always-ok n=Some(1)
 2d10	always-ok n=Some(1)
 2d10 + 3d6 k2	always-ok n=Some(1)
-2d10 + 3d6 k2 Roll: [9, 8] + [6, 5] = 28	always-err {"Unknown modifier: Roll:"}
-2d10 + 3d6 k2 Roll: [9, 8] + [6, 5] ~~[3]~~ = 28	always-err {"Unknown modifier: Roll:"}
+2d10 + 3d6 k2 Roll: [9, 8] + [6, 5] = 28	always-err {"Invalid reroll value in 'roll:'"}
+2d10 + 3d6 k2 Roll: [9, 8] + [6, 5] ~~[3]~~ = 28	always-err {"Invalid reroll value in 'roll:'"}
 2d10 dis4	always-ok n=Some(1)
 2d10 e10	always-ok n=Some(1)
 2d10 f1 t7 c	always-ok n=Some(1)
@@ -1022,7 +1022,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 2d6 ie6 adv1 + 5	always-ok n=Some(1)
 2d6 ie6 adv1 k1	always-ok n=Some(1)
 2d6 ie6 d1	always-ok n=Some(1)
-2d6 k2 + 1d6 t4f1ie6	always-ok n=Some(1)
+2d6 k2 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `2d6` has no target to add them to. Write the target before the `+` to count every die (for example `2d6 t7 + 1d6`)"}
 2d6 k2 d0	always-err {"Cannot drop 0 dice"}
 2d6 k2 l	always-err {"Unrecognized modifier pattern: 'l' in 'l'"}
 2d6 lf4	always-ok n=Some(1)
@@ -1181,8 +1181,8 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 3d6	always-ok n=Some(1)
 3d6 !	always-ok n=Some(1)
 3d6 + 1d3 normal (if supported)	always-err {"Unknown modifier: normal"}
-3d6 Marvel Multiverse	always-err {"Unknown modifier: Marvel"}
-3d6 Marvel Multiverse result	always-err {"Unknown modifier: Marvel"}
+3d6 Marvel Multiverse	always-err {"Unknown modifier: marvel"}
+3d6 Marvel Multiverse result	always-err {"Unknown modifier: marvel"}
 3d6 adv0	always-ok n=Some(1)
 3d6 adv1	always-ok n=Some(1)
 3d6 adv1 dis1	always-ok n=Some(1)
@@ -1465,7 +1465,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 4d6 dis2 * 2	always-ok n=Some(1)
 4d6 e	always-ok n=Some(1)
 4d6 e6	always-ok n=Some(1)
-4d6 e6 + 1d6 t4f1ie6	always-ok n=Some(1)
+4d6 e6 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `4d6` has no target to add them to. Write the target before the `+` to count every die (for example `4d6 t7 + 1d6`)"}
 4d6 e6 ie6	always-ok n=Some(1)
 4d6 f1 b1	always-ok n=Some(1)
 4d6 fitd	always-ok n=Some(1)
@@ -1865,73 +1865,73 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 8yz + 1d6	always-ok n=Some(1)
 8yz - 2	always-ok n=Some(1)
 9d6 ww	always-ok n=Some(1)
-A5E ed2 should parse	always-err {"Invalid dice expression: A5E"}
-A5E ed3 should parse	always-err {"Invalid dice expression: A5E"}
-CRITICAL BUG: '1 d20+3' must fail - single roll sets not allowed	always-err {"Invalid dice expression: CRITICAL"}
-CRITICAL BUG: '21 d20+3' must fail - too many roll sets not allowed	always-err {"Invalid dice expression: CRITICAL"}
+A5E ed2 should parse	always-err {"Invalid dice expression: a5e"}
+A5E ed3 should parse	always-err {"Invalid dice expression: a5e"}
+CRITICAL BUG: '1 d20+3' must fail - single roll sets not allowed	always-err {"Invalid dice expression: critical"}
+CRITICAL BUG: '21 d20+3' must fail - too many roll sets not allowed	always-err {"Invalid dice expression: critical"}
 Conan 2d20 skill	always-err {"Unknown modifier: skill"}
-Cyberpunk Red damage only works with d6 dice	always-err {"Invalid dice expression: Cyberpunk"}
-Cyberpunk Red mechanics only work with 1d10	always-err {"Invalid dice expression: Cyberpunk"}
-Daggerheart GM d20 roll	always-err {"Invalid dice expression: Daggerheart"}
-Daggerheart GM roll (d20)	always-err {"Invalid dice expression: Daggerheart"}
-Dark Heresy 4d10 righteous fury	always-err {"Invalid dice expression: Dark"}
-Dark Heresy 6d10 righteous fury	always-err {"Invalid dice expression: Dark"}
-Default 1d6 combat	always-err {"Invalid dice expression: Default"}
-Default 2d20 skill	always-err {"Invalid dice expression: Default"}
-Dice expression (e.g., 2d6+3, 4d6 k3, 3d10 t7)	always-err {"Invalid dice expression: Dice"}
-Double digit d2*10 + d6	always-err {"Invalid dice expression: Double"}
-Double digit d3*10 + d4	always-err {"Invalid dice expression: Double"}
-Double digit d4*10 + d6	always-err {"Invalid dice expression: Double"}
-Double digit d6*10 + d6	always-err {"Invalid dice expression: Double"}
-Exalted 10d10	always-err {"Invalid dice expression: Exalted"}
-Exalted 10d10 t6ds8	always-err {"Invalid dice expression: Exalted"}
-Exalted 10d10 t7 t10	always-err {"Invalid dice expression: Exalted"}
-Exalted 12d10 t5 t10	always-err {"Invalid dice expression: Exalted"}
-Exalted 3d10 t6 t10	always-err {"Invalid dice expression: Exalted"}
-Exalted 5d10 t7 t10	always-err {"Invalid dice expression: Exalted"}
-Exalted 5d10 t8 t10	always-err {"Invalid dice expression: Exalted"}
-Exalted 5d10 t8ds9	always-err {"Invalid dice expression: Exalted"}
-Exalted 6d10 t9 t10	always-err {"Invalid dice expression: Exalted"}
-Exalted 7d10 t7ds8	always-err {"Invalid dice expression: Exalted"}
-Exalted 8d10 t7 t10	always-err {"Invalid dice expression: Exalted"}
-Explicit d100	always-err {"Invalid dice expression: Explicit"}
+Cyberpunk Red damage only works with d6 dice	always-err {"Invalid dice expression: cyberpunk"}
+Cyberpunk Red mechanics only work with 1d10	always-err {"Invalid dice expression: cyberpunk"}
+Daggerheart GM d20 roll	always-err {"Invalid dice expression: daggerheart"}
+Daggerheart GM roll (d20)	always-err {"Invalid dice expression: daggerheart"}
+Dark Heresy 4d10 righteous fury	always-err {"Invalid dice expression: dark"}
+Dark Heresy 6d10 righteous fury	always-err {"Invalid dice expression: dark"}
+Default 1d6 combat	always-err {"Invalid dice expression: default"}
+Default 2d20 skill	always-err {"Invalid dice expression: default"}
+Dice expression (e.g., 2d6+3, 4d6 k3, 3d10 t7)	always-err {"Invalid dice expression: dice"}
+Double digit d2*10 + d6	always-err {"Invalid dice expression: double"}
+Double digit d3*10 + d4	always-err {"Invalid dice expression: double"}
+Double digit d4*10 + d6	always-err {"Invalid dice expression: double"}
+Double digit d6*10 + d6	always-err {"Invalid dice expression: double"}
+Exalted 10d10	always-err {"Invalid dice expression: exalted"}
+Exalted 10d10 t6ds8	always-err {"Invalid dice expression: exalted"}
+Exalted 10d10 t7 t10	always-err {"Invalid dice expression: exalted"}
+Exalted 12d10 t5 t10	always-err {"Invalid dice expression: exalted"}
+Exalted 3d10 t6 t10	always-err {"Invalid dice expression: exalted"}
+Exalted 5d10 t7 t10	always-err {"Invalid dice expression: exalted"}
+Exalted 5d10 t8 t10	always-err {"Invalid dice expression: exalted"}
+Exalted 5d10 t8ds9	always-err {"Invalid dice expression: exalted"}
+Exalted 6d10 t9 t10	always-err {"Invalid dice expression: exalted"}
+Exalted 7d10 t7ds8	always-err {"Invalid dice expression: exalted"}
+Exalted 8d10 t7 t10	always-err {"Invalid dice expression: exalted"}
+Explicit d100	always-err {"Invalid dice expression: explicit"}
 FITD3	always-ok n=Some(1)
-Godbound 3d8 with penalty	always-err {"Invalid dice expression: Godbound"}
-Godbound straight 2d10 with bonus	always-err {"Invalid dice expression: Godbound"}
-Hero System to-hit roll (3d6 roll-under)	always-err {"Invalid dice expression: Hero"}
-Invalid keep value in 'k2d1'	always-err {"Invalid dice expression: Invalid"}
-Lasers & Feelings requires d6 dice	always-err {"Invalid dice expression: Lasers"}
-Maximum rolled on d4	always-err {"Invalid dice expression: Maximum"}
-Multiple d100	always-err {"Invalid dice expression: Multiple"}
-Plain d6 unchanged	always-err {"Invalid dice expression: Plain"}
+Godbound 3d8 with penalty	always-err {"Invalid dice expression: godbound"}
+Godbound straight 2d10 with bonus	always-err {"Invalid dice expression: godbound"}
+Hero System to-hit roll (3d6 roll-under)	always-err {"Invalid dice expression: hero"}
+Invalid keep value in 'k2d1'	always-err {"Invalid dice expression: invalid"}
+Lasers & Feelings requires d6 dice	always-err {"Invalid dice expression: lasers"}
+Maximum rolled on d4	always-err {"Invalid dice expression: maximum"}
+Multiple d100	always-err {"Invalid dice expression: multiple"}
+Plain d6 unchanged	always-err {"Invalid dice expression: plain"}
 Roll 4d6, cut 1 highest	always-err {"Unable to parse combined modifier: ',' at position: ','. Expected valid modifier pattern."}
 Roll 5d6, cut 2 highest	always-err {"Unable to parse combined modifier: ',' at position: ','. Expected valid modifier pattern."}
 Roll 6d6, cut 3 highest	always-err {"Unable to parse combined modifier: ',' at position: ','. Expected valid modifier pattern."}
-Savage Worlds d10 trait	always-err {"Invalid dice expression: Savage"}
-Savage Worlds d12 trait	always-err {"Invalid dice expression: Savage"}
-Savage Worlds d4 trait	always-err {"Invalid dice expression: Savage"}
-Savage Worlds d6 trait	always-err {"Invalid dice expression: Savage"}
-Savage Worlds d8 trait	always-err {"Invalid dice expression: Savage"}
+Savage Worlds d10 trait	always-err {"Invalid dice expression: savage"}
+Savage Worlds d12 trait	always-err {"Invalid dice expression: savage"}
+Savage Worlds d4 trait	always-err {"Invalid dice expression: savage"}
+Savage Worlds d6 trait	always-err {"Invalid dice expression: savage"}
+Savage Worlds d8 trait	always-err {"Invalid dice expression: savage"}
 Savage Worlds trait die must be d4, d6, d8, d10, or d12	always-err {"Unable to parse combined modifier: ',' at position: ','. Expected valid modifier pattern."}
-Should have 4 dice for 4wod8c	always-err {"Invalid dice expression: Should"}
-Storypath 4d10 t8 ie10	always-err {"Invalid dice expression: Storypath"}
-Storypath 6d10 t8 ie10	always-err {"Invalid dice expression: Storypath"}
-Storypath 8d10 t8 ie10	always-err {"Invalid dice expression: Storypath"}
-Sunsails 3d6 ie6 t4	always-err {"Invalid dice expression: Sunsails"}
-Sunsails 5d6 ie6 t4	always-err {"Invalid dice expression: Sunsails"}
-Sunsails 8d6 ie6 t4	always-err {"Invalid dice expression: Sunsails"}
-Test with drops '4d1 k2': {}	always-err {"Invalid dice expression: Test"}
-Warhammer 2d6 3+	always-err {"Invalid dice expression: Warhammer"}
-Warhammer 2d6 t5	always-err {"Invalid dice expression: Warhammer"}
-Warhammer 3d6 4+	always-err {"Invalid dice expression: Warhammer"}
-Warhammer 3d6 t4	always-err {"Invalid dice expression: Warhammer"}
-Warhammer 5d6 5+	always-err {"Invalid dice expression: Warhammer"}
-Warhammer 5d6 t3	always-err {"Invalid dice expression: Warhammer"}
-Witcher mechanics only work with 1d10	always-err {"Invalid dice expression: Witcher"}
-Wound Rating = 1d6 + attack Rating − defense Rating	always-err {"Invalid dice expression: Wound"}
-Year Zero 4d6 t6	always-err {"Invalid dice expression: Year"}
-Year Zero 6d6 t6	always-err {"Invalid dice expression: Year"}
-Year Zero 8d6 t6	always-err {"Invalid dice expression: Year"}
+Should have 4 dice for 4wod8c	always-err {"Invalid dice expression: should"}
+Storypath 4d10 t8 ie10	always-err {"Invalid dice expression: storypath"}
+Storypath 6d10 t8 ie10	always-err {"Invalid dice expression: storypath"}
+Storypath 8d10 t8 ie10	always-err {"Invalid dice expression: storypath"}
+Sunsails 3d6 ie6 t4	always-err {"Invalid dice expression: sunsails"}
+Sunsails 5d6 ie6 t4	always-err {"Invalid dice expression: sunsails"}
+Sunsails 8d6 ie6 t4	always-err {"Invalid dice expression: sunsails"}
+Test with drops '4d1 k2': {}	always-err {"Invalid dice expression: test"}
+Warhammer 2d6 3+	always-err {"Invalid dice expression: warhammer"}
+Warhammer 2d6 t5	always-err {"Invalid dice expression: warhammer"}
+Warhammer 3d6 4+	always-err {"Invalid dice expression: warhammer"}
+Warhammer 3d6 t4	always-err {"Invalid dice expression: warhammer"}
+Warhammer 5d6 5+	always-err {"Invalid dice expression: warhammer"}
+Warhammer 5d6 t3	always-err {"Invalid dice expression: warhammer"}
+Witcher mechanics only work with 1d10	always-err {"Invalid dice expression: witcher"}
+Wound Rating = 1d6 + attack Rating − defense Rating	always-err {"Invalid dice expression: wound"}
+Year Zero 4d6 t6	always-err {"Invalid dice expression: year"}
+Year Zero 6d6 t6	always-err {"Invalid dice expression: year"}
+Year Zero 8d6 t6	always-err {"Invalid dice expression: year"}
 ^fitd0$	always-err {"Invalid dice expression: ^fitd0$"}
 a5e	always-err {"Invalid dice expression: a5e"}
 a5e +0 ex2	always-ok n=Some(1)
@@ -2849,3 +2849,358 @@ ex10 irx6 ! Charm	always-ok n=Some(1)
 4d6 r1irx6	always-ok n=Some(1)
 10d10 rx10	always-ok n=Some(1)
 10d10 rx11	always-ok n=Some(1)
+gb 1d8 + 2 + 1	always-ok n=Some(1)
+gb 1d1 + 1 + 1	always-ok n=Some(1)
+gbs 1d1 + 1 + 1	always-ok n=Some(1)
+gb 1d1 - 1 - 1	always-ok n=Some(1)
+gbs 1d8 * 2	always-ok n=Some(1)
+gbs 1d1 * 2	always-ok n=Some(1)
+gb 1d1 * 2	always-ok n=Some(1)
+gb 1d1 / 2	always-ok n=Some(1)
+gbs 1d1 / 2	always-ok n=Some(1)
+gbs 2d10 + 5 + 1	always-ok n=Some(1)
+gb 1d10 + 1d6	always-ok n=Some(1)
+gb 1d1 + 1d1	always-ok n=Some(1)
+gbs 1d1 + 1d1	always-ok n=Some(1)
+gbs 1d1 - 1d1	always-ok n=Some(1)
+gb 3d1 * 1d1	always-ok n=Some(1)
+gbs 3d1 / 1d1	always-ok n=Some(1)
+gb 1d1 + 1d1 + 2	always-ok n=Some(1)
+gb 3d1+2+1	always-ok n=Some(1)
+gbs 3d1*2	always-ok n=Some(1)
+3 gb 1d1 * 2	always-ok n=Some(3)
+gb 1d1 / 0	always-err {"Cannot divide by zero"}
+gbs 1d1 * 2147483647	always-ok n=Some(1)
+3 +d20+1d4	always-ok n=Some(3)
+3 +d20+5+1d4	always-ok n=Some(3)
+3 -d20-1d4	always-ok n=Some(3)
+3 +d%+1d4	always-ok n=Some(3)
+3 -d%-1d4	always-ok n=Some(3)
++d20+5+1d4	always-ok n=Some(1)
++d20+1d4+5	always-ok n=Some(1)
+-d20-1d4	always-ok n=Some(1)
++d20+1d4	always-ok n=Some(1)
++d%+1d4	always-ok n=Some(1)
+-d%-1d4	always-ok n=Some(1)
++d6+1d4	always-ok n=Some(1)
++d1+1d1	always-ok n=Some(1)
+-d1-1d1	always-ok n=Some(1)
++d1+1+1d1	always-ok n=Some(1)
++d1*2+1d1	always-ok n=Some(1)
+2 +d1+1d1	always-ok n=Some(2)
+20 +d1+1d1	always-ok n=Some(20)
+21 +d1+1d1	always-err {"Set count must be between 2 and 20"}
+3 -d1-1d1 ! Bless	always-ok n=Some(3)
+1d20 +d4 +5	always-ok n=Some(1)
+1d20 -d4 +5	always-ok n=Some(1)
+1d20 +d4 + 5	always-ok n=Some(1)
+2d6 +d6 *2	always-ok n=Some(1)
+1d1 +d1 +1	always-ok n=Some(1)
+1d1 -d1 +1	always-ok n=Some(1)
+1d1 +d1 *2	always-ok n=Some(1)
+1d1 +d1 /1	always-ok n=Some(1)
+2d1 +d1 -1	always-ok n=Some(1)
++d1 +d1 +1	always-ok n=Some(1)
+1D20	always-ok n=Some(1)
+D20	always-ok n=Some(1)
+D%	always-ok n=Some(1)
+2D6 + 3	always-ok n=Some(1)
+1D1 + 1	always-ok n=Some(1)
+4D1 K2	always-ok n=Some(1)
+4d1 KL2	always-ok n=Some(1)
+4d1 KM2	always-ok n=Some(1)
+4d1 D1	always-ok n=Some(1)
+4d1 E1	always-ok n=Some(1)
+4d1 IE1	always-ok n=Some(1)
+4d1 I1	always-ok n=Some(1)
+4d1 R1	always-ok n=Some(1)
+4d1 RX1	always-ok n=Some(1)
+4d1 IRX1	always-ok n=Some(1)
+4d1 T1	always-ok n=Some(1)
+4d1 TL1	always-ok n=Some(1)
+4d1 F1	always-ok n=Some(1)
+4d1 B1	always-ok n=Some(1)
+4d1 T1 F1	always-ok n=Some(1)
+4D1T1	always-ok n=Some(1)
+4D1K2E1	always-ok n=Some(1)
+4d1 T1DS1	always-ok n=Some(1)
+1d1 ADV1	always-ok n=Some(1)
+3D1 GBS	always-ok n=Some(1)
+(Atk) 1D1+5	always-ok n=Some(1)
+(Big Atk) 1D1 ! HELLO World	always-ok n=Some(1)
+P 1D1	always-ok n=Some(1)
+S 4D1 K2	always-ok n=Some(1)
+NR 1D1	always-ok n=Some(1)
+UL 4D1	always-ok n=Some(1)
+3 4D1 K2	always-ok n=Some(3)
+1D1 ! Hit; 2D1 ! Dmg	always-ok n=Some(2)
+1d1 + 1D1	always-ok n=Some(1)
+p 1d1	always-ok n=Some(1)
+p 1d1	always-ok n=Some(1)
+s 4d1	always-ok n=Some(1)
+nr 1d1	always-ok n=Some(1)
+ul 4d1	always-ok n=Some(1)
+p (Atk) 1d1	always-ok n=Some(1)
+p dndstats	always-ok n=Some(6)
+p 3 4d1	always-ok n=Some(3)
+3 4d1	always-ok n=Some(3)
+p 1d1; 1d1	always-ok n=Some(2)
+p s 1d1	always-ok n=Some(1)
+0hsn1	always-ok n=Some(1)
+1hsn1	always-ok n=Some(1)
+2hsn1	always-ok n=Some(1)
+3hsn1	always-ok n=Some(1)
+10hsn1	always-ok n=Some(1)
+2hsn2	always-ok n=Some(1)
+2hsh1	always-ok n=Some(1)
+3d1 t1 + 1d1 t1f1	always-ok n=Some(1)
+3d1 t1 + 1d1 t1f1 + 2	always-ok n=Some(1)
+3d1 t1 + 1d1 t1f1 ! wild die	always-ok n=Some(1)
+3 3d1 t1 + 1d1 t1f1	always-ok n=Some(3)
+3d1 t1 + 2d1 t1	always-ok n=Some(1)
+3d1 t1 + 2d1 tl1	always-ok n=Some(1)
+3d1 t1 + 2d1 t1ds1	always-ok n=Some(1)
+3d1 t1 + 2d1 tl1ds1	always-ok n=Some(1)
+3d1 t1 + 2d1 f1	always-ok n=Some(1)
+3d1 t1 + 2d1 b1	always-ok n=Some(1)
+4d1 t1 b1 + 1d1 b1	always-ok n=Some(1)
+3d1 t1 f1 c + 1d1 t1 f1 c	always-ok n=Some(1)
+3d1 t1 + 2d1 tn1	always-ok n=Some(1)
+3d1 tl1 + 1d1 t1f1	always-ok n=Some(1)
+3d1 t1ds1 + 1d1 t1	always-ok n=Some(1)
+2d1 tn1 + 1d1 t1	always-ok n=Some(1)
+6d1 t1 + 2d1 t2	always-ok n=Some(1)
+6d1 t1 + 2d1 t2 + 1d1	always-ok n=Some(1)
+6d1 + 2d1 t1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. Write the target before the `+` to count every die (for example `6d1 t7 + 2d1`)"}
+6d1 + 2d1 tl1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. Write the target before the `+` to count every die (for example `6d1 t7 + 2d1`)"}
+6d1 + 2d1 t1ds1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. Write the target before the `+` to count every die (for example `6d1 t7 + 2d1`)"}
+6d1 + 2d1 f1	always-err {"A failure or botch count after `+ 2d1` counts only those dice, and `6d1` has no success count to take it from. Write it before the `+` to count every die (for example `6d1 f1 + 2d1`)"}
+6d1 + 2d1 b1	always-err {"A failure or botch count after `+ 2d1` counts only those dice, and `6d1` has no success count to take it from. Write it before the `+` to count every die (for example `6d1 b1 + 2d1`)"}
+2d1 + 1d1 tn1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. Write the target before the `+` to count every die (for example `2d1 t7 + 1d1`)"}
+2d1 k1 + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. Write the target before the `+` to count every die (for example `2d1 t7 + 1d1`)"}
+2d1 gb + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. Write the target before the `+` to count every die (for example `2d1 t7 + 1d1`)"}
+2d1 + 1d1 hsn	always-err {"A game-system modifier after `+ 1d1` applies to those dice alone, and `2d1` has no system to read the result. Write it before the `+` to apply it to the whole roll"}
+2d6 + 1d3 hsn	always-err {"A game-system modifier after `+ 1d3` applies to those dice alone, and `2d6` has no system to read the result. Write it before the `+` to apply it to the whole roll"}
+6d1 t5 shadowrun6	always-ok n=Some(1)
+6d1 t5 shadowrun6 + 2	always-ok n=Some(1)
+6d1 t5 shadowrun6 + 2d1	always-ok n=Some(1)
+6d1 t5 shadowrun6 * 2	always-ok n=Some(1)
+6d1 t5 shadowrun6 + 2d6	always-ok n=Some(1)
+sr6 + 2	always-ok n=Some(1)
+sr6 + 2d6	always-ok n=Some(1)
+sr6 + 2d6 t5	always-ok n=Some(1)
+sr2 + 2d1 t5	always-ok n=Some(1)
+sr4 + 1d6 t5 + 1d6 t5	always-ok n=Some(1)
+sr6 e6	always-ok n=Some(1)
+sr3 e6	always-ok n=Some(1)
+sr5 ie6	always-ok n=Some(1)
+sr1 e6	always-ok n=Some(1)
+3 ms45	always-ok n=Some(3)
+3 +ms45	always-ok n=Some(3)
+3 1d1 mnm	always-ok n=Some(3)
+3 1d1 mnm + 20	always-ok n=Some(3)
+3 2d1 dheart ! volley	always-ok n=Some(3)
+2d1 dheart ! attack the ogre	always-ok n=Some(1)
+2d1 lf4 + 1d1	always-ok n=Some(1)
+2d1 lf4 + 2d1	always-ok n=Some(1)
+500d1 e1 e1 e1 e1 e1 e1	always-ok n=Some(1)
+500d1 e1 e1 e1 e1 e1 e1 e1	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+500d1 e e e e e e e e e e e e e e e e e e e e	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+500d6 e1 e1 e1 e1 e1 e1 e1	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+20 500d1 + 500d1 + 500d1 + 500d1 + 500d1	always-ok n=Some(20)
+20 500d1 + 500d1 + 500d1 + 500d1 + 500d1 + 1d1	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+20 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000	always-ok n=Some(20)
+20 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000 + 500d1000	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+20 500d1 e1 + 500d1 + 500d1 + 500d1	always-ok n=Some(20)
+20 500d1 e1 + 500d1 + 500d1 + 500d1 + 1d1	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1	always-ok n=Some(20)
+5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1; 5 500d1 + 500d1 + 500d1 + 500d1 + 500d1 + 1d1	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+20 500d1 ie + 500d1 + 500d1 + 500d1 + 400d1	always-ok n=Some(20)
+20 500d1 ie + 500d1 + 500d1 + 500d1 + 401d1	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+20 500d1 r1 + 500d1 + 500d1 + 500d1 + 400d1	always-ok n=Some(20)
+20 500d1 r1 + 500d1 + 500d1 + 500d1 + 401d1	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+20 500d1 ir1 + 500d1 + 500d1 + 500d1 + 400d1	always-ok n=Some(20)
+20 500d1 ir1 + 500d1 + 500d1 + 500d1 + 401d1	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+20 500d1 i1 + 500d1 + 500d1 + 500d1	always-ok n=Some(20)
+20 500d1 i1 + 500d1 + 500d1 + 500d1 + 1d1	always-err {"Too many dice: one roll can use at most 50000 dice, counting roll sets, `;` parts and explosions"}
+gb d8	always-ok n=Some(1)
+gb d1	always-ok n=Some(1)
+gbs d1	always-ok n=Some(1)
+gbs d10	always-ok n=Some(1)
+gb d1 + 2	always-ok n=Some(1)
+gb d1 - 1	always-ok n=Some(1)
+gbs d1 * 2	always-ok n=Some(1)
+gbs d1 / 2	always-ok n=Some(1)
+gb d1 + 1d1	always-ok n=Some(1)
+gbs d1 + 1 + 1	always-ok n=Some(1)
+gb d0	always-err {"Dice must have at least 1 side"}
+gb d8 ! fire	always-ok n=Some(1)
+(Hit) gb d1 ! fire	always-ok n=Some(1)
+p gb d1	always-ok n=Some(1)
+3 gb d1	always-ok n=Some(3)
+20 gbs d1	always-ok n=Some(20)
+gb d1 ; gbs d1	always-ok n=Some(2)
+GB D1	always-ok n=Some(1)
+gb 1d8 k1	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
+gb 1d1 k1	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
+gb d8 k1	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
+gb 1d8 + d6	always-ok n=Some(1)
+gbs 1d8 e8 * 2	always-err {"After `gbs` write only dice and math (`gbs 3d8 + 2`); put other modifiers before it (`3d8 k1 gbs`)"}
+gbs 1d1 e1	always-err {"After `gbs` write only dice and math (`gbs 3d8 + 2`); put other modifiers before it (`3d8 k1 gbs`)"}
+gb 1d8 + 1d6 t4	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
+gb 2d6 + 1d6 e6	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
+3 gb 1d1 k1	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
+2 +d20 e20	always-err {"Advantage `+d20` can't take `e20` directly; write `2d20 k1` in place of `+d20`"}
+4 -d20 kl1	always-err {"Disadvantage `-d20` can't take `kl1` directly; write `2d20 kl1` in place of `-d20`"}
+3 +d4 ie4	always-err {"Advantage `+d4` can't take `ie4` directly; write `2d4 k1` in place of `+d4`"}
+5 -d6 e6	always-err {"Disadvantage `-d6` can't take `e6` directly; write `2d6 kl1` in place of `-d6`"}
+2 +d1 e1	always-err {"Advantage `+d1` can't take `e1` directly; write `2d1 k1` in place of `+d1`"}
+WNG 4D1 !soak + 2	always-ok n=Some(1)
+WNG 4D1 ! SOAK hits	always-ok n=Some(1)
+0hsk1	always-ok n=Some(1)
+3d1 t1 + 2d1 f1 c	always-ok n=Some(1)
+6d10 t7 + 2d10 f1	always-ok n=Some(1)
+6d10 t7 + 2d10 b1	always-ok n=Some(1)
+3d10 t8 + 2d10 f1 c	always-ok n=Some(1)
+1d20 + 1d4 b1	always-err {"A failure or botch count after `+ 1d4` counts only those dice, and `1d20` has no success count to take it from. Write it before the `+` to count every die (for example `1d20 b1 + 1d4`)"}
+1d20 + 1d4 f1	always-err {"A failure or botch count after `+ 1d4` counts only those dice, and `1d20` has no success count to take it from. Write it before the `+` to count every die (for example `1d20 f1 + 1d4`)"}
+1d20 - 1d4 f1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
+sr6 + 1	always-ok n=Some(1)
+sr6 - 1	always-ok n=Some(1)
+20d6 k19 k18 d1 kl10 km5	always-ok n=Some(1)
+6d1 k5 d1 kl3 km2	always-ok n=Some(1)
+3d1 t1 f1 + 2d1 f1	always-ok n=Some(1)
+4d1 b1 + 2d1 b1	always-ok n=Some(1)
+3d1 t1 b1 + 2d1 f1	always-ok n=Some(1)
+3d1 t1 f1 + 2d1 b1	always-ok n=Some(1)
+4d1 t1 f1 b1 + 2d1 f1 b1	always-ok n=Some(1)
+(Atk!) 1d1; (Dmg!) 1d1 ! fire	always-ok n=Some(2)
+s (Hit!) 1d1	always-ok n=Some(1)
+4d1 t2147483647	always-ok n=Some(1)
+4d1 t2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 t4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 tl2147483647	always-ok n=Some(1)
+4d1 tl2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 tl4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 f2147483647	always-ok n=Some(1)
+4d1 f2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 f4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 b2147483647	always-ok n=Some(1)
+4d1 b2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 b4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 t1 b4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 e2147483647	always-ok n=Some(1)
+4d1 e2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 e4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 ie2147483647	always-ok n=Some(1)
+4d1 ie2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 ie4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 i2147483647	always-ok n=Some(1)
+4d1 i2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 i4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 r2147483647	always-ok n=Some(1)
+4d1 r2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 r4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 ir2147483647	always-ok n=Some(1)
+4d1 ir2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 ir4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 rg2147483647	always-ok n=Some(1)
+4d1 rg2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 rg4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 irg2147483647	always-ok n=Some(1)
+4d1 irg2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 irg4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 rx2147483648	always-ok n=Some(1)
+4d1 irx4294967295	always-ok n=Some(1)
+4d1 t1ds2147483647	always-ok n=Some(1)
+4d1 t1ds2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 t2147483648ds4294967295	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 tl1ds2147483648	always-err {"Double success value (2147483648) must be <= target lower value (1)"}
+4d1 tl4294967295ds4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 k4294967295	always-ok n=Some(1)
+4d1 kl4294967295	always-ok n=Some(1)
+4d1 km4294967295	always-ok n=Some(1)
+4d1 d4294967295	always-ok n=Some(1)
+4d10 t4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d10 f2147483648	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+4d1 t4294967295 + 1d1	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+4d1 + 1d1 t4294967295	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+wng dn2147483647 4d1	always-ok n=Some(1)
+wng dn2147483648 4d1	always-err {"2147483648 is too large: a modifier's number can be at most 2147483647"}
+wng dn4294967295 4d1	always-err {"4294967295 is too large: a modifier's number can be at most 2147483647"}
+5 + dh 4d10	always-err {"Unexpected `+ dh` between `5` and the dice"}
+5 + dh 4d1	always-err {"Unexpected `+ dh` between `5` and the dice"}
+5 - dh 4d1 + 2	always-err {"Unexpected `- dh` between `5` and the dice"}
+dh 4d1 + 5	always-ok n=Some(1)
+5 + dheart	always-ok n=Some(1)
+0hsh1	always-err {"Cannot roll 0 dice"}
+1hsk1	always-ok n=Some(1)
++d20 e20	always-err {"Advantage `+d20` can't take `e20` directly; write `2d20 k1` in place of `+d20`"}
++d1 e1	always-err {"Advantage `+d1` can't take `e1` directly; write `2d1 k1` in place of `+d1`"}
+-d1 kl1	always-err {"Disadvantage `-d1` can't take `kl1` directly; write `2d1 kl1` in place of `-d1`"}
++d20 e20 k1	always-err {"Advantage `+d20` can't take `e20 k1` directly; write `2d20 k1` in place of `+d20`"}
++d% e100	always-err {"Advantage `+d%` can't take `e100` directly"}
+-d% e100	always-err {"Disadvantage `-d%` can't take `e100` directly"}
+2 -d1 kl1	always-err {"Disadvantage `-d1` can't take `kl1` directly; write `2d1 kl1` in place of `-d1`"}
+SW8; 1D1	always-ok n=Some(2)
+p SW8; 1d1	always-ok n=Some(2)
+(Atk) 1D1 + 5; 1D1	always-ok n=Some(2)
+gb 3d1 ul	always-err {"Flags go at the start of the roll: `ul gb 3d1`"}
+gbs 2d1 + 2 p	always-err {"Flags go at the start of the roll: `p gbs 2d1 + 2`"}
+gb 3d1 nr	always-err {"Flags go at the start of the roll: `nr gb 3d1`"}
+gb d1 s	always-err {"Flags go at the start of the roll: `s gb d1`"}
+gb 3d1 k1 ul	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
+alien3s1p ! pushed	always-ok n=Some(1)
+3 alien3s1p	always-ok n=Some(3)
+4d6 alien + 2d6 aliens2p	always-ok n=Some(1)
+alien1s1p	always-ok n=Some(1)
+alien20s1p	always-ok n=Some(1)
+alien3s1p; alien3s1	always-ok n=Some(2)
+3 fitd2	always-ok n=Some(3)
+3 fitd1	always-ok n=Some(3)
+3 2d1 fitd	always-ok n=Some(3)
+20 fitd2	always-ok n=Some(20)
+3 fitd2 ! group	always-ok n=Some(3)
+4d1 t1 b1 + 2d1 t1 b1	always-ok n=Some(1)
+4d1 t1 + 2d1 t1 b1	always-ok n=Some(1)
+4d1 t1 b1 + 2d1 b1 + 1d1 b1	always-ok n=Some(1)
+4d1 t1 + 2d1 b1	always-ok n=Some(1)
+1d20 + 1d6 b1 f1	always-err {"A failure or botch count after `+ 1d6` counts only those dice, and `1d20` has no success count to take it from. Write it before the `+` to count every die (for example `1d20 b1 f1 + 1d6`)"}
+1d20 + 1d6 f1 b1	always-err {"A failure or botch count after `+ 1d6` counts only those dice, and `1d20` has no success count to take it from. Write it before the `+` to count every die (for example `1d20 f1 b1 + 1d6`)"}
++d20 p	always-err {"Advantage `+d20` can't take `p` directly"}
++d20 2d6	always-err {"Advantage `+d20` can't take `2d6` directly; write `2d20 k1` in place of `+d20`"}
+gb 3d8 ul	always-err {"Flags go at the start of the roll: `ul gb 3d8`"}
+gb 3d8 k1 ul	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
+20 25d6 ! volley	always-ok n=Some(20)
+dndstats; dndstats	always-ok n=Some(12)
+3 1d1; 2 1d1	always-ok n=Some(5)
+2 1d1 + 5 ! atk; 2 1d1 + 3 ! dmg	always-ok n=Some(4)
+2 1d1; 1d1; 2 1d1	always-ok n=Some(5)
+p 2 1d1; 2 1d1	always-ok n=Some(4)
+(Atk) 2 1d1; (Dmg) 2 1d1	always-ok n=Some(4)
+s ms45	always-ok n=Some(1)
+ms45; ms45	always-ok n=Some(2)
+s 3 ms45	always-ok n=Some(3)
+6d1 t1 f1 + 2d1 t1	always-ok n=Some(1)
+6d1 t2 f1 + 2d1 t2	always-ok n=Some(1)
+4d1 t2 b1 + 2d1 t2	always-ok n=Some(1)
+4d1 t2 f1 b1 + 2d1 t2	always-ok n=Some(1)
+4d1 t2 f1 + 2d1 t2 + 2	always-ok n=Some(1)
+4d1 tl1 f1 + 2d1 tl1	always-ok n=Some(1)
+4d1 t2 f1 + 2d1 t2 f2	always-ok n=Some(1)
+6d10 t7 f1 + 2d10 t7	always-ok n=Some(1)
+6d10 t7 b1 + 2d10 t7	always-ok n=Some(1)
+4wod8 + 1d10 t8	always-ok n=Some(1)
+gb d8 + d6	always-ok n=Some(1)
+gbs 1d8 + d6	always-ok n=Some(1)
+gb 1d1 + d1	always-ok n=Some(1)
+gb d1 + d1	always-ok n=Some(1)
+gbs 1d1 - d1	always-ok n=Some(1)
+gb 2d1 + d1 + 2	always-ok n=Some(1)
+gb 1d1 * d1	always-ok n=Some(1)
+4wod8c + 1d10 t8	always-ok n=Some(1)
+4d10 f1 t8 c + 2d10 t8	always-ok n=Some(1)
+6d10 t7 f1 c + 2d10 t7	always-ok n=Some(1)
+4d1 f1 t1 c + 2d1 t1	always-ok n=Some(1)
+4wod8c + 2d10 t8 c	always-ok n=Some(1)
+4d10 f1 t8 c + 2d10 t8 f1 c	always-ok n=Some(1)

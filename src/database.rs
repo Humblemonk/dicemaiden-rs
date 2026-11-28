@@ -256,6 +256,18 @@ impl Database {
         Ok(())
     }
 
+    /// Delete `shard_stats` rows for shards outside `0..shard_end`: shards a
+    /// single-process deployment ran before its shard count went down. They
+    /// are never written again, and bot-info summed their last counts forever.
+    pub async fn remove_shard_stats_outside(&self, shard_end: i32) -> Result<()> {
+        sqlx::query("DELETE FROM shard_stats WHERE shard_id < 0 OR shard_id >= ?")
+            .bind(shard_end)
+            .execute(&self.pool)
+            .await?;
+
+        Ok(())
+    }
+
     /// Remove rows not written for 45 minutes: three missed 15-minute writes.
     /// A restarted process skips its first tick, so its row can be up to 30
     /// minutes old plus downtime before it writes again; at 30 minutes another

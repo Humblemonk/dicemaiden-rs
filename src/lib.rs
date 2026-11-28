@@ -12,6 +12,7 @@
 //! ├── commands/        Discord slash-command handlers (roll, help, purge)
 //! ├── database         SQLite statistics persistence
 //! ├── guild_counts     Server/member counts (replaces Serenity's guild cache)
+//! ├── shard_env        Sharding environment variables, checked before startup
 //! ├── dice/            Core dice engine
 //! │   ├── mod.rs       Types (DiceRoll, RollResult, Modifier, DiceGroup) and
 //! │   │                RollResult → Discord message formatting
@@ -37,6 +38,7 @@ pub mod database;
 pub mod dice;
 pub mod guild_counts;
 pub mod help_text;
+pub mod shard_env;
 
 use serenity::prelude::*;
 use std::sync::Arc;

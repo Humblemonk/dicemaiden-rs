@@ -57,6 +57,7 @@
 //! generator.  `roll_dice_with_rng` accepts the generator instead, which is
 //! what lets the test suite seed a roll and pin its exact result.
 
+use super::budget;
 use super::parser::{ModifierKind, modifier_kind};
 use super::rng::get_dice_rng;
 use super::{
@@ -102,6 +103,12 @@ pub fn roll_dice_with_rng(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
     if dice.count == 0 {
         return Err(anyhow!("Cannot roll 0 dice"));
     }
+    validate_operand_modifiers(&dice)?;
+
+    // Charged before dispatch so system handlers and dice operands (which
+    // recurse through here) count against the request too.
+    let _request = budget::RequestScope::enter();
+    budget::charge(u64::from(dice.count))?;
 
     let has_broken_empires = dice
         .modifiers
@@ -235,6 +242,7 @@ pub fn roll_dice_with_rng(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
             "Maximum {MAX_DICE_POOL} dice allowed (advantage/disadvantage adds {extra_dice} dice)"
         ));
     }
+    budget::charge(extra_dice)?;
 
     // Normal dice rolling flow for non-special systems
     // Initial dice rolls
@@ -275,10 +283,13 @@ pub fn roll_dice_with_rng(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
     if result.kept_rolls.is_empty() {
         result.kept_rolls = result.individual_rolls.clone();
     }
-    result.total = result.kept_rolls.iter().sum();
+    result.total = checked_sum(&result.kept_rolls)?;
 
     // 3b. Subtract imploded dice from the dice total, before any math modifiers
-    result.total -= result.implosion_rolls.iter().sum::<i32>();
+    result.total = result
+        .total
+        .checked_sub(checked_sum(&result.implosion_rolls)?)
+        .ok_or_else(result_too_large)?;
 
     // 4. Apply mathematical modifiers (add, subtract, multiply, divide)
     apply_mathematical_modifiers(&mut result, &dice, rng)?;
@@ -518,20 +529,212 @@ impl DiceOperator {
     }
 }
 
+/// The dice operand a math modifier carries (`+ 2d6`), if any.
+fn dice_operand(modifier: &Modifier) -> Option<(&DiceRoll, DiceOperator)> {
+    match modifier {
+        Modifier::AddDice(dice) => Some((dice, DiceOperator::Add)),
+        Modifier::SubtractDice(dice) => Some((dice, DiceOperator::Subtract)),
+        Modifier::MultiplyDice(dice) => Some((dice, DiceOperator::Multiply)),
+        Modifier::DivideDice(dice) => Some((dice, DiceOperator::Divide)),
+        _ => None,
+    }
+}
+
+/// An operand with its own target (`+ 1d6 t4f1`, the D6 Legends wild die)
+/// counts its own dice, and apply_dice_operand merges that count into the
+/// roll's. One with only `f#`/`b#` still joins the pool the roll's target
+/// counts (`6d10 t7 + 2d10 f1` counts all 8 dice); only its failures and
+/// botches are its own.
+fn counts_own_dice(operand: &DiceRoll) -> bool {
+    operand.modifiers.iter().any(Modifier::sets_success_count)
+}
+
+/// The `f#`/`b#` written on an operand, for the error that shows where to move it.
+/// Every one is named, so the example moves all of them (`b1 f1`), not the first.
+fn failure_or_botch_text(operand: &DiceRoll) -> String {
+    operand
+        .modifiers
+        .iter()
+        .filter_map(|modifier| match modifier {
+            Modifier::Failure(n) => Some(format!("f{n}")),
+            Modifier::Botch(n) => Some(n.map_or("b".to_string(), |n| format!("b{n}"))),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Success counting or a game system, other than the `number / dice` form,
+/// which is classed with them but only changes the arithmetic.
+fn is_system_modifier(modifier: &Modifier) -> bool {
+    modifier_kind(modifier) == ModifierKind::System
+        && !matches!(modifier, Modifier::NumberDividedByRoll(_))
+}
+
+/// The parser hands every modifier written after `+ NdS` to those dice. Their
+/// own result is only kept where the roll has somewhere to put it: a target or
+/// failure count merges into the roll's success count, and a game-system
+/// operand (Alien's stress dice) is read by the roll's own system. Anywhere
+/// else the modifier would be silently dropped (`6d10 + 2d10 t7` used to give a
+/// plain sum), so the roll is refused with the way to write it instead.
+fn validate_operand_modifiers(dice: &DiceRoll) -> Result<()> {
+    let roll_counts = dice.modifiers.iter().any(Modifier::is_target);
+    let roll_has_system = dice.modifiers.iter().any(is_system_modifier);
+    for (operand, operator) in dice.modifiers.iter().filter_map(dice_operand) {
+        let operand_text = format!("{}d{}", operand.count, operand.sides);
+        let roll_text = format!("{}d{}", dice.count, dice.sides);
+        let adds_to_count = roll_counts && matches!(operator, DiceOperator::Add);
+        let counts_failures = operand.modifiers.iter().any(Modifier::is_target);
+        if !adds_to_count && counts_failures && !counts_own_dice(operand) {
+            return Err(anyhow!(
+                "A failure or botch count after `{} {operand_text}` counts only those dice, and \
+                 `{roll_text}` has no success count to take it from. Write it before the `{}` to \
+                 count every die (for example `{roll_text} {} {} {operand_text}`)",
+                operator.symbol(),
+                operator.symbol(),
+                failure_or_botch_text(operand),
+                operator.symbol()
+            ));
+        }
+        if counts_own_dice(operand) && !adds_to_count {
+            return Err(anyhow!(
+                "A target after `{} {operand_text}` counts only those dice, and `{roll_text}` has \
+                 no target to add them to. Write the target before the `{}` to count every die \
+                 (for example `{roll_text} t7 + {operand_text}`)",
+                operator.symbol(),
+                operator.symbol()
+            ));
+        }
+        if !roll_has_system && operand.modifiers.iter().any(is_system_modifier) {
+            return Err(anyhow!(
+                "A game-system modifier after `{} {operand_text}` applies to those dice alone, \
+                 and `{roll_text}` has no system to read the result. Write it before the `{}` \
+                 to apply it to the whole roll",
+                operator.symbol(),
+                operator.symbol()
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Add the success, failure and botch counts of an operand that counts its own
+/// dice to the roll's. The roll's own targets run later and add to these, and
+/// finalize_success_failure_calculation subtracts every failure once, so the
+/// operand's successes go in before its failures were taken off.
+fn merge_operand_counts(result: &mut RollResult, operand: &RollResult) -> Result<()> {
+    let failures = operand.failures.unwrap_or(0);
+    let gross_successes = operand
+        .successes
+        .unwrap_or(0)
+        .checked_add(failures)
+        .and_then(|gross| gross.checked_add(result.successes.unwrap_or(0)))
+        .ok_or_else(result_too_large)?;
+    result.successes = Some(gross_successes);
+    merge_operand_failures(result, operand, &[]);
+    Ok(())
+}
+
+/// An operand that counts its own dice, with the roll's `f#`/`b#` added where
+/// it has none of its own. Its dice stay out of the pool the roll counts, so
+/// without them the roll's 1s skipped those dice: `6d10 t7 f1 + 2d10 t7` gave 3
+/// successes where 2.1.3, which counted one pool of 8, gave 1. Bonus dice are
+/// more dice in the same pool, and a 1 on one cancels a success like any other.
+/// An operand's own `f#`/`b#` (the D6 Legends wild die's `f1`) is left as written.
+/// Inserted after the operand's target, so math written around it keeps its place.
+///
+/// The roll's cancel (`c`) reads the operand's dice too (apply_cancel_modifier),
+/// so an operand's own `c` is dropped when the roll has one: kept, it cancelled
+/// its own pair and the roll's `c` cancelled the same pair again
+/// (`4wod8c + 2d10 t8 c` seed 21 gave 2 successes where `6wod8c` gives 1).
+fn with_roll_failure_counts(operand: &DiceRoll, roll_modifiers: &[Modifier]) -> DiceRoll {
+    let mut operand = operand.clone();
+    if !counts_own_dice(&operand) {
+        return operand;
+    }
+    if roll_modifiers.iter().any(|m| matches!(m, Modifier::Cancel)) {
+        operand.modifiers.retain(|m| !matches!(m, Modifier::Cancel));
+    }
+    let has_failures = operand
+        .modifiers
+        .iter()
+        .any(|m| matches!(m, Modifier::Failure(_)));
+    let has_botches = counts_botches(&operand.modifiers);
+    let inherited: Vec<Modifier> = roll_modifiers
+        .iter()
+        .filter(|m| match m {
+            Modifier::Failure(_) => !has_failures,
+            Modifier::Botch(_) => !has_botches,
+            _ => false,
+        })
+        .cloned()
+        .collect();
+    let after_target = operand
+        .modifiers
+        .iter()
+        .rposition(Modifier::sets_success_count)
+        .map_or(operand.modifiers.len(), |position| position + 1);
+    operand
+        .modifiers
+        .splice(after_target..after_target, inherited);
+    operand
+}
+
+/// Add an operand's failure and botch counts to the roll's; the failures come
+/// off the successes once, in finalize_success_failure_calculation. A count
+/// the roll makes itself (`f#`/`b#` in `counted_by_roll`) is skipped: the
+/// roll's own modifier already counts any operand dice in its pool, so adding
+/// the operand's count too would count the same 1s twice (`4wod8 + 2d10 f1`).
+fn merge_operand_failures(
+    result: &mut RollResult,
+    operand: &RollResult,
+    counted_by_roll: &[Modifier],
+) {
+    let roll_counts_failures = counted_by_roll
+        .iter()
+        .any(|m| matches!(m, Modifier::Failure(_)));
+    if let Some(failures) = operand.failures
+        && !roll_counts_failures
+    {
+        result.failures = Some(result.failures.unwrap_or(0) + failures);
+    }
+    if let Some(botches) = operand.botches
+        && !counts_botches(counted_by_roll)
+    {
+        result.botches = Some(result.botches.unwrap_or(0) + botches);
+    }
+}
+
+fn counts_botches(modifiers: &[Modifier]) -> bool {
+    modifiers.iter().any(|m| matches!(m, Modifier::Botch(_)))
+}
+
+/// The note a `b#` count writes. `is_botch_note` must keep matching it.
+fn botch_note(botch_count: i32, threshold: u32) -> String {
+    format!("{botch_count} dice botched (≤{threshold})")
+}
+
+fn is_botch_note(note: &str) -> bool {
+    note.contains(" dice botched (≤")
+}
+
 /// Roll the dice operand of a `+2d6`-style modifier, append it to
 /// `expression_parts`, and fold its dice into `result` so they show up in the
 /// output. `merge_notes` carries the operand's notes (Hero System, for
-/// instance) up into the parent roll.
+/// instance) up into the parent roll. `roll_modifiers` are the parent roll's
+/// own modifiers, so a failure or botch count it makes itself isn't doubled.
 fn apply_dice_operand(
     result: &mut RollResult,
     expression_parts: &mut Vec<String>,
     dice_spec: &DiceRoll,
     operator: DiceOperator,
     merge_notes: bool,
+    roll_modifiers: &[Modifier],
     rng: &mut impl Rng,
 ) -> Result<()> {
     // Same `rng` as the parent roll, so a seeded caller stays reproducible
-    let operand_result = roll_dice_with_rng(dice_spec.clone(), rng)?;
+    let operand_result =
+        roll_dice_with_rng(with_roll_failure_counts(dice_spec, roll_modifiers), rng)?;
 
     if matches!(operator, DiceOperator::Divide) && operand_result.total == 0 {
         return Err(anyhow!("Cannot divide by zero (dice result was 0)"));
@@ -541,15 +744,38 @@ fn apply_dice_operand(
     expression_parts.push(format!("{}", operand_result.total));
 
     if merge_notes {
-        result.notes.extend(operand_result.notes.clone());
+        // A roll with its own `b#` writes one note with the combined count, so
+        // an added roll's botch note would show a second, smaller count
+        // (`4d1 b1 + 2d1 b1` said "2 dice botched" and "6 dice botched")
+        let roll_counts_botches = counts_botches(roll_modifiers);
+        result.notes.extend(
+            operand_result
+                .notes
+                .iter()
+                .filter(|note| !(roll_counts_botches && is_botch_note(note)))
+                .cloned(),
+        );
     }
 
     // Both pools get the operand dice: `individual_rolls` for display, and
-    // `kept_rolls` so every total is computed from the same set of dice.
+    // `kept_rolls` so every total is computed from the same set of dice. An
+    // operand that counted its own dice stays out of `kept_rolls`, so the
+    // roll's targets don't count them a second time.
     result
         .individual_rolls
         .extend(operand_result.individual_rolls.clone());
-    result.kept_rolls.extend(operand_result.kept_rolls.clone());
+    if counts_own_dice(dice_spec) {
+        merge_operand_counts(result, &operand_result)?;
+        result.self_counted_operand_rolls.extend(
+            operand_result
+                .kept_rolls
+                .iter()
+                .chain(&operand_result.self_counted_operand_rolls),
+        );
+    } else {
+        result.kept_rolls.extend(operand_result.kept_rolls.clone());
+        merge_operand_failures(result, &operand_result, roll_modifiers);
+    }
 
     add_dice_group(result, dice_spec, &operand_result, operator.group_label());
     Ok(())
@@ -582,53 +808,21 @@ fn apply_modifier_expression(
     let mut expression_parts = vec![format!("{}", result.total)];
 
     for modifier in modifiers {
-        match modifier {
-            Modifier::AddDice(dice_to_add) => {
-                apply_dice_operand(
-                    result,
-                    &mut expression_parts,
-                    dice_to_add,
-                    DiceOperator::Add,
-                    rules.merge_added_dice_notes,
-                    rng,
-                )?;
-            }
-            Modifier::SubtractDice(dice_to_subtract) => {
-                apply_dice_operand(
-                    result,
-                    &mut expression_parts,
-                    dice_to_subtract,
-                    DiceOperator::Subtract,
-                    false,
-                    rng,
-                )?;
-            }
-            Modifier::MultiplyDice(dice_to_multiply) => {
-                apply_dice_operand(
-                    result,
-                    &mut expression_parts,
-                    dice_to_multiply,
-                    DiceOperator::Multiply,
-                    false,
-                    rng,
-                )?;
-            }
-            Modifier::DivideDice(dice_to_divide) => {
-                apply_dice_operand(
-                    result,
-                    &mut expression_parts,
-                    dice_to_divide,
-                    DiceOperator::Divide,
-                    false,
-                    rng,
-                )?;
-            }
-            _ => {
-                if let Some(op) = ArithmeticOp::from_modifier(modifier)? {
-                    expression_parts.push(op.symbol().to_string());
-                    expression_parts.push(format!("{}", op.operand()));
-                }
-            }
+        if let Some((operand, operator)) = dice_operand(modifier) {
+            // Only an added roll's notes join the parent's
+            let merge_notes = matches!(operator, DiceOperator::Add) && rules.merge_added_dice_notes;
+            apply_dice_operand(
+                result,
+                &mut expression_parts,
+                operand,
+                operator,
+                merge_notes,
+                modifiers,
+                rng,
+            )?;
+        } else if let Some(op) = ArithmeticOp::from_modifier(modifier)? {
+            expression_parts.push(op.symbol().to_string());
+            expression_parts.push(format!("{}", op.operand()));
         }
     }
 
@@ -803,8 +997,8 @@ fn apply_special_system_modifiers(
                 apply_alien_base_modifier(result)?;
                 has_special_system = true;
             }
-            Modifier::AlienStress(stress_level) => {
-                apply_alien_stress_modifier(result, *stress_level, rng)?;
+            Modifier::AlienStress { level, pushed } => {
+                apply_alien_stress_modifier(result, *level, *pushed, rng)?;
                 has_special_system = true;
             }
             // TargetWithDoubleSuccess must come BEFORE existing Target case
@@ -850,11 +1044,9 @@ fn apply_special_system_modifiers(
                 )?;
                 let botch_count = result.botches.unwrap_or(0);
                 if botch_count > 0 {
-                    result.notes.push(format!(
-                        "{} dice botched (≤{})",
-                        botch_count,
-                        threshold.unwrap_or(1)
-                    ));
+                    result
+                        .notes
+                        .push(botch_note(botch_count, threshold.unwrap_or(1)));
                 }
             }
             Modifier::Cancel => {
@@ -878,7 +1070,16 @@ fn apply_special_system_modifiers(
                 apply_hero_system_calculation(result, rng, hero_type)?;
             }
             Modifier::Shadowrun(dice_count) => {
-                apply_shadowrun_critical_glitch_check(result, *dice_count)?;
+                // Here, before math reaches the success count: a critical
+                // glitch is judged on the hits rolled, as it always was
+                let written_pool = *dice_count as usize
+                    + dice
+                        .modifiers
+                        .iter()
+                        .filter_map(dice_operand)
+                        .map(|(operand, _)| operand.count as usize)
+                        .sum::<usize>();
+                apply_shadowrun_critical_glitch_check(result, written_pool);
                 has_special_system = true;
             }
             Modifier::CyberpunkRed => {
@@ -915,9 +1116,7 @@ fn apply_special_system_modifiers(
                 return Ok(());
             }
             Modifier::LaserFeelings(_, target, roll_type) => {
-                // Extract dice count from the actual dice expression
-                let dice_count = dice.count;
-                apply_laser_feelings_mechanics(result, *target, roll_type, dice_count)?;
+                apply_laser_feelings_mechanics(result, *target, roll_type)?;
                 has_special_system = true;
             }
             Modifier::WildWords(cut_count) => {
@@ -1033,7 +1232,8 @@ where
             result.successes = Some(result.successes.unwrap_or(0) + count);
         }
         "botches" => {
-            result.botches = Some(count);
+            // Adds to the count an operand merged in (merge_operand_counts)
+            result.botches = Some(result.botches.unwrap_or(0) + count);
         }
         _ => {}
     }
@@ -1282,38 +1482,32 @@ fn explode_dice(
     let explode_on = threshold.unwrap_or(dice_sides);
     let mut explosion_count = 0;
 
-    if indefinite {
-        // Indefinite explosions: keep exploding new dice that meet threshold
-        let max_explosions = 100;
-        let mut i = 0;
-        while i < result.individual_rolls.len() && explosion_count < max_explosions {
-            if result.individual_rolls[i] >= explode_on as i32 {
-                let new_roll = rng.random_range(1..=dice_sides as i32);
-                result.individual_rolls.push(new_roll);
-                explosion_count += 1;
-            }
-            i += 1;
-        }
-
-        if explosion_count >= max_explosions {
-            result
-                .notes
-                .push("Maximum explosions reached (100)".to_string());
-        }
+    // Indefinite explosions (`ie`) keep scanning the dice they add, capped at
+    // 100 explosions. A plain `e` scans only the dice present when it starts,
+    // with no cap: each die explodes once per `e`, but a later `e` also
+    // explodes the dice earlier ones added, so stacked `e`s double the pool.
+    // The request's dice budget is what stops that.
+    const MAX_INDEFINITE_EXPLOSIONS: usize = 100;
+    let (scan_limit, max_explosions) = if indefinite {
+        (usize::MAX, MAX_INDEFINITE_EXPLOSIONS)
     } else {
-        // Non-indefinite explosions: process ALL original dice that meet threshold
-        // Store the original number of dice to avoid exploding newly added dice
-        let original_dice_count = result.individual_rolls.len();
-
-        for i in 0..original_dice_count {
-            if result.individual_rolls[i] >= explode_on as i32 {
-                let new_roll = rng.random_range(1..=dice_sides as i32);
-                result.individual_rolls.push(new_roll);
-                explosion_count += 1;
-            }
+        (result.individual_rolls.len(), usize::MAX)
+    };
+    let mut i = 0;
+    while i < result.individual_rolls.len().min(scan_limit) && explosion_count < max_explosions {
+        if result.individual_rolls[i] >= explode_on as i32 {
+            budget::charge(1)?;
+            let new_roll = rng.random_range(1..=dice_sides as i32);
+            result.individual_rolls.push(new_roll);
+            explosion_count += 1;
         }
-        // Note: No maximum explosion limit for non-indefinite since we're only
-        // processing original dice once
+        i += 1;
+    }
+
+    if indefinite && explosion_count >= MAX_INDEFINITE_EXPLOSIONS {
+        result
+            .notes
+            .push("Maximum explosions reached (100)".to_string());
     }
 
     if explosion_count > 0 {
@@ -1382,9 +1576,12 @@ fn implode_dice(
     let implode_on = threshold.unwrap_or(1);
     let considered = original_dice_count.min(result.individual_rolls.len());
 
-    let imploded: Vec<i32> = result.individual_rolls[..considered]
+    let triggered = result.individual_rolls[..considered]
         .iter()
         .filter(|&&roll| roll <= implode_on as i32)
+        .count();
+    budget::charge(triggered as u64)?;
+    let imploded: Vec<i32> = (0..triggered)
         .map(|_| rng.random_range(1..=dice_sides as i32))
         .collect();
 
@@ -1429,56 +1626,70 @@ fn drop_dice(result: &mut RollResult, count: usize) -> Result<()> {
             available_dice
         };
 
-        let mut rolls = result.individual_rolls.clone();
-        rolls.sort();
-
-        // Drop the lowest dice using helper function
-        drop_lowest_dice(result, &mut rolls, to_drop);
+        drop_lowest_dice(result, to_drop);
         return Ok(());
     }
 
-    let mut rolls = result.individual_rolls.clone();
-    rolls.sort();
-    let rolls_len = rolls.len();
-
-    // Drop lowest dice using helper function
-    let count_to_drop = count.min(rolls_len);
-    drop_lowest_dice(result, &mut rolls, count_to_drop);
+    drop_lowest_dice(result, count);
 
     Ok(())
 }
 
 // Mirror of drop_dice for the highest dice, used by disadvantage
 fn drop_highest_dice(result: &mut RollResult, count: usize) {
-    let mut sorted_rolls = result.individual_rolls.clone();
-    sorted_rolls.sort_by(|a, b| b.cmp(a)); // Highest first
-
-    for _ in 0..count.min(sorted_rolls.len()) {
-        if let Some(pos) = result
-            .individual_rolls
-            .iter()
-            .position(|&roll| roll == sorted_rolls[0])
-        {
-            let dropped = result.individual_rolls.remove(pos);
-            result.dropped_rolls.push(dropped);
-            sorted_rolls.remove(0);
-        }
-    }
+    drop_first_ranked_dice(result, count, |&(i, roll)| (std::cmp::Reverse(roll), i));
 }
 
-// Helper function to drop lowest dice, reducing duplication
-fn drop_lowest_dice(result: &mut RollResult, sorted_rolls: &mut Vec<i32>, count: usize) {
-    for _ in 0..count {
-        if let Some(pos) = result
-            .individual_rolls
-            .iter()
-            .position(|&x| x == sorted_rolls[0])
-        {
-            let dropped = result.individual_rolls.remove(pos);
-            result.dropped_rolls.push(dropped);
-            sorted_rolls.remove(0);
-        }
+fn drop_lowest_dice(result: &mut RollResult, count: usize) {
+    drop_first_ranked_dice(result, count, |&(i, roll)| (roll, i));
+}
+
+/// The `count` dice that come first by `key`, in no particular order. The key
+/// ends with the die's position, so of equal dice the earliest is chosen. A
+/// partial select, not a sort: keeps and drops stack ~300 deep on a
+/// 50,000-die pool, and a full sort per `d1` took over a second in debug.
+fn first_ranked_dice<K: Ord>(
+    result: &RollResult,
+    count: usize,
+    key: impl Fn(&(usize, i32)) -> K,
+) -> Vec<(usize, i32)> {
+    let mut ranked = indexed_rolls(result);
+    if count < ranked.len() {
+        ranked.select_nth_unstable_by_key(count, key);
+        ranked.truncate(count);
     }
+    ranked
+}
+
+/// Drop the `count` dice that come first by `key`, listing them in
+/// `dropped_rolls` in that order and keeping the rest in roll order. One pass:
+/// removing them one by one shifted the pool per die, 85 ms for `d31998`.
+fn drop_first_ranked_dice<K: Ord>(
+    result: &mut RollResult,
+    count: usize,
+    key: impl Fn(&(usize, i32)) -> K,
+) {
+    let mut dropped = first_ranked_dice(result, count, &key);
+    dropped.sort_unstable_by_key(key);
+    result
+        .dropped_rolls
+        .extend(dropped.iter().map(|&(_, roll)| roll));
+    let mut drop = index_mask(
+        result.individual_rolls.len(),
+        dropped.iter().map(|&(i, _)| i),
+    );
+    result
+        .individual_rolls
+        .retain(|_| !drop.next().unwrap_or(false));
+}
+
+/// `true` at each of `indices`, as an iterator over every position up to `len`.
+fn index_mask(len: usize, indices: impl IntoIterator<Item = usize>) -> std::vec::IntoIter<bool> {
+    let mut mask = vec![false; len];
+    for i in indices {
+        mask[i] = true;
+    }
+    mask.into_iter()
 }
 
 // Keep the `count` highest (or lowest) dice and drop the rest
@@ -1492,17 +1703,14 @@ fn keep_dice(result: &mut RollResult, count: usize, keep_low: bool) -> Result<()
         return Err(anyhow!("Cannot keep 0 dice"));
     }
 
-    let mut indexed_rolls = indexed_rolls(result);
-
-    // Sort by value
-    if keep_low {
-        indexed_rolls.sort_by_key(|&(_, roll)| roll);
+    // Keep the specified number of dice (the earliest of equal dice first),
+    // drop the rest
+    let kept = if keep_low {
+        first_ranked_dice(result, count, |&(i, roll)| (roll, i))
     } else {
-        indexed_rolls.sort_by_key(|&(_, roll)| -roll);
-    }
-
-    // Keep the specified number of dice, drop the rest
-    let kept_indices: Vec<usize> = indexed_rolls.iter().take(count).map(|&(i, _)| i).collect();
+        first_ranked_dice(result, count, |&(i, roll)| (std::cmp::Reverse(roll), i))
+    };
+    let kept_indices: Vec<usize> = kept.iter().map(|&(i, _)| i).collect();
 
     partition_kept_dice(result, &kept_indices);
     Ok(())
@@ -1520,11 +1728,14 @@ fn indexed_rolls(result: &RollResult) -> Vec<(usize, i32)> {
 }
 
 /// Keep the dice at `kept_indices` in roll order and move the rest to
-/// `dropped_rolls`, where they render struck through.
+/// `dropped_rolls`, where they render struck through. A mask, not a search of
+/// `kept_indices` per die: keeps stack ~300 deep in one request, and pool ×
+/// kept per keep made `500d6 e1 e1 e1 e1 e1 e1 k31999 k31998 …` cost 10 s.
 fn partition_kept_dice(result: &mut RollResult, kept_indices: &[usize]) {
-    let mut new_rolls = Vec::new();
-    for (i, &roll) in result.individual_rolls.iter().enumerate() {
-        if kept_indices.contains(&i) {
+    let kept = index_mask(result.individual_rolls.len(), kept_indices.iter().copied());
+    let mut new_rolls = Vec::with_capacity(kept_indices.len());
+    for (&roll, keep) in result.individual_rolls.iter().zip(kept) {
+        if keep {
             new_rolls.push(roll);
         } else {
             result.dropped_rolls.push(roll);
@@ -1600,6 +1811,7 @@ fn reroll_dice(
             && rerolls_for_this_die < max_rerolls_per_die
             && total_rerolls < max_total_rerolls
         {
+            budget::charge(1)?;
             result.individual_rolls[i] = rng.random_range(1..=dice_sides as i32);
             rerolls_for_this_die += 1;
             total_rerolls += 1;
@@ -1953,28 +2165,37 @@ fn handle_d6_system_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResul
     Ok(result)
 }
 
-fn apply_shadowrun_critical_glitch_check(result: &mut RollResult, dice_count: u32) -> Result<()> {
-    // Count the number of 1s in the kept rolls
-    let ones_count = result.kept_rolls.iter().filter(|&&roll| roll == 1).count();
+/// The pool is the dice written: the `sr#` count plus every `+ 2d6` operand's
+/// count. The `sr#` count alone left `sr6 + 2d6` comparing eight dice's 1s
+/// against half of six. Dice an explosion adds (`sr6 e6`) don't grow the pool,
+/// as in 2.1.3, but their 1s count. The 1s include added dice that carry their
+/// own target (`sr6 + 2d6 t5`), which stay out of `kept_rolls`.
+/// The note says "hits rolled": it is judged before math, so `sr6 + 1` shows
+/// 1 success next to a critical glitch without contradicting it.
+fn apply_shadowrun_critical_glitch_check(result: &mut RollResult, written_pool: usize) {
+    let ones_count = result
+        .kept_rolls
+        .iter()
+        .chain(&result.self_counted_operand_rolls)
+        .filter(|&&roll| roll == 1)
+        .count();
 
     // More than half the dice pool showing 1s is a glitch; with no successes
     // it is a critical glitch
-    let half_dice_pool = (dice_count as f64 / 2.0).floor() as usize;
+    let half_dice_pool = written_pool / 2;
 
     if ones_count > half_dice_pool {
         // Critical glitch detected
         if let Some(successes) = result.successes {
             if successes == 0 {
-                result.notes.push("💀 **CRITICAL GLITCH!** More than half the dice pool rolled 1s with no successes - catastrophic failure!".to_string());
+                result.notes.push("💀 **CRITICAL GLITCH!** More than half the dice pool rolled 1s with no hits rolled - catastrophic failure!".to_string());
             } else {
-                result.notes.push("⚠️ **GLITCH!** More than half the dice pool rolled 1s but successes were achieved - complications arise!".to_string());
+                result.notes.push("⚠️ **GLITCH!** More than half the dice pool rolled 1s but hits were rolled - complications arise!".to_string());
             }
         } else {
             result.notes.push("💀 **CRITICAL GLITCH!** More than half the dice pool rolled 1s - catastrophic failure!".to_string());
         }
     }
-
-    Ok(())
 }
 
 /// Collapse a Marvel edge/trouble batch into one note, so a large pool does not
@@ -3088,9 +3309,17 @@ fn apply_cancel_modifier(result: &mut RollResult) -> Result<()> {
         return Ok(());
     }
 
-    // Count 10s and 1s in the kept rolls
-    let tens_count = result.kept_rolls.iter().filter(|&&roll| roll == 10).count() as i32;
-    let ones_count = result.kept_rolls.iter().filter(|&&roll| roll == 1).count() as i32;
+    // Count 10s and 1s across the whole pool. Added dice that counted their own
+    // target are in it too: left out, `4wod8c + 1d10 t8` let a 1 on the added
+    // die stand against a 10 that `5wod8c` would have cancelled it with.
+    let pool = || {
+        result
+            .kept_rolls
+            .iter()
+            .chain(&result.self_counted_operand_rolls)
+    };
+    let tens_count = pool().filter(|&&roll| roll == 10).count() as i32;
+    let ones_count = pool().filter(|&&roll| roll == 1).count() as i32;
 
     let current_failures = result.failures.unwrap_or(0);
 
@@ -3361,7 +3590,6 @@ fn apply_laser_feelings_mechanics(
     result: &mut RollResult,
     target: u32,
     roll_type: &LaserFeelingsType,
-    dice_count: u32,
 ) -> Result<()> {
     if result.individual_rolls.is_empty() {
         return Err(anyhow!("No dice rolled for Lasers & Feelings"));
@@ -3409,6 +3637,10 @@ fn apply_laser_feelings_mechanics(
     // Clear any existing total since this is a success-counting system
     result.total = 0;
 
+    // The dice rolled, not the alias's pool: `2lf4 + 1d6` (the bot's own
+    // advice for a bonus) rolls 3d6, and the note said "2d6". Dropped dice
+    // were rolled too (`3lf3f k2` rolls 3d6).
+    let dice_count = result.individual_rolls.len() + result.dropped_rolls.len();
     result.notes.push(format!(
         "Lasers & Feelings: {dice_count}d6 target {target} ({roll_type})"
     ));
@@ -3431,9 +3663,12 @@ fn apply_alien_base_modifier(result: &mut RollResult) -> Result<()> {
     Ok(())
 }
 
+/// `pushed` is set on the roll the push alias made: it was already pushed, so
+/// neither push note (offering one, or saying the 1s forbid one) applies.
 fn apply_alien_stress_modifier(
     result: &mut RollResult,
     stress_level: u32,
+    pushed: bool,
     rng: &mut impl Rng,
 ) -> Result<()> {
     // Count 6s as successes for stress dice
@@ -3465,10 +3700,12 @@ fn apply_alien_stress_modifier(
         ));
 
         // Add flavor note about push restriction
-        result
-            .notes
-            .push("⚠️  **Cannot push this roll** (rolled 1s on stress dice)".to_string());
-    } else if stress_level < ALIEN_MAX_STRESS {
+        if !pushed {
+            result
+                .notes
+                .push("⚠️  **Cannot push this roll** (rolled 1s on stress dice)".to_string());
+        }
+    } else if !pushed && stress_level < ALIEN_MAX_STRESS {
         // At the cap a push is refused (aliases::alien_push_refusal), so the
         // note offered a push that would then fail
         result
@@ -3622,13 +3859,12 @@ fn apply_daggerheart_mechanics(result: &mut RollResult) -> Result<()> {
         format!("roll is {total} with Fear")
     };
 
-    // Add detailed notes showing individual dice values
+    // The verdict goes in a note, never the comment: written there it replaced
+    // the user's `! text`, and in a roll set Set 1's verdict became the Reason
+    // shown for the whole set. Notes print under each set.
     result.notes.push(format!(
         "**Daggerheart Roll**: Hope: {hope_die}, Fear: {fear_die} → {daggerheart_result}"
     ));
-
-    // Store the result as a comment for display
-    result.comment = Some(daggerheart_result);
 
     Ok(())
 }
@@ -3824,7 +4060,7 @@ pub fn handle_mutants_masterminds_roll(dice: DiceRoll, rng: &mut impl Rng) -> Re
     );
 
     // Calculate base total
-    result.total = result.kept_rolls.iter().sum();
+    result.total = checked_sum(&result.kept_rolls)?;
 
     // Apply mathematical modifiers (add, subtract, multiply, divide)
     apply_modifier_expression(&mut result, &dice.modifiers, STANDARD_MATH_RULES, rng)?;
@@ -4316,6 +4552,7 @@ fn handle_mothership_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
         total: selected_roll,
         successes: if is_success { Some(1) } else { None },
         failures: if !is_success { Some(1) } else { None },
+        headline_shows_die: true,
         ..RollResult::from_dice(&dice)
     };
 

@@ -133,6 +133,8 @@ JSCPD clones. Build from the shared helpers and write only what is specific to t
 - `build_roll_set`, `try_parse_roll_set` — roll sets and their parsing
 - `checked_add(..).ok_or_else(result_too_large)?` — any arithmetic on `result.total` after the
   user's math is in it; a plain `+=` wraps in release (`1d6 + 2147483646 ess3`)
+- `budget::charge(n)?` — before any draw that grows a pool without a fixed bound; one request
+  may draw 50,000 dice (stacked `e` doubled the pool per `e` and took down the process)
 
 `CONTRIBUTING.md` § Shared helpers is the canonical list; update it if a helper changes.
 Behavioral variants belong in a parameter, never a twin function (see `RerollDirection`,

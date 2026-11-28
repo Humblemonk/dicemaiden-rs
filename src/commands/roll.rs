@@ -14,7 +14,7 @@
 //!   └─ dice::parse_and_roll(input)
 //!         ├─ parser::parse_dice_string  →  Vec<DiceRoll>
 //!         └─ roller::roll_dice_with_rng (×N) → Vec<RollResult>
-//!              └─ format_multiple_results_with_limit  →  String
+//!              └─ roll_reply (format_multiple_results_within)  →  String
 //!                   └─ CommandResponse { content, ephemeral }
 //! ```
 
@@ -156,47 +156,10 @@ pub async fn run(ctx: &Context, command: &CommandInteraction) -> Result<CommandR
     // Parse and roll dice
     match dice::parse_and_roll(dice_expr) {
         Ok(results) => {
-            let formatted = dice::format_multiple_results_with_limit(&results);
             let clean_expr = strip_label_and_comment_from_expression(dice_expr);
+            let content = roll_reply(&display_name, &clean_expr, &results);
 
-            // Check if any roll was marked as private
-            let is_private = results.iter().any(|r| r.private);
-
-            // For private rolls, the request is shown without the user's name
-            let request = if is_private {
-                format!("🎲 **Private Roll** `{clean_expr}`")
-            } else {
-                format!("🎲 **{display_name}** Request: `{clean_expr}`")
-            };
-
-            let content = if is_private || results.len() <= 1 {
-                format!("{request} {formatted}")
-            } else if dice::is_semicolon_separated(&results) {
-                // For semicolon-separated rolls, the formatted string already contains individual requests
-                format!("🎲 **{display_name}** {formatted}")
-            } else {
-                format!("{request}\n{formatted}")
-            };
-
-            // Check if final content exceeds Discord limit
-            let content = if content.len() > dice::DISCORD_MESSAGE_LIMIT {
-                // Final fallback - just show the simplified result
-                let simplified_result = if results.len() == 1 {
-                    let mut simplified = results[0].create_simplified();
-                    simplified.simple = true; // Show only result, no dice breakdown
-                    simplified.to_string()
-                } else {
-                    format!(
-                        "**{}** total results Reason: `Simplified roll due to character limit`",
-                        results.len()
-                    )
-                };
-                format!("{request} {simplified_result}")
-            } else {
-                content
-            };
-
-            if is_private {
+            if results.iter().any(|r| r.private) {
                 Ok(CommandResponse::private(content))
             } else {
                 Ok(CommandResponse::public(content))
@@ -216,18 +179,92 @@ pub async fn run(ctx: &Context, command: &CommandInteraction) -> Result<CommandR
     }
 }
 
+/// The reply for a successful roll: the request line, then the results in
+/// whatever room it leaves. Fitted to the whole message instead, output that
+/// only just fit on its own went over once the request was added, and the reply
+/// fell back to a bare count of results with no totals.
+pub fn roll_reply(display_name: &str, clean_expr: &str, results: &[dice::RollResult]) -> String {
+    let is_private = results.iter().any(|r| r.private);
+    let display_name = escape_markdown(display_name);
+
+    // A private roll's request is shown without the user's name; semicolon
+    // rolls carry a request per part, so they get only the name.
+    let prefix = if is_private {
+        format!("🎲 **Private Roll** `{clean_expr}` ")
+    } else if results.len() <= 1 {
+        format!("🎲 **{display_name}** Request: `{clean_expr}` ")
+    } else if dice::is_semicolon_separated(results) {
+        format!("🎲 **{display_name}** ")
+    } else {
+        format!("🎲 **{display_name}** Request: `{clean_expr}`\n")
+    };
+
+    let budget = dice::DISCORD_MESSAGE_LIMIT.saturating_sub(prefix.len());
+    let formatted = dice::format_multiple_results_within(results, budget);
+    strip_bidi_controls(&dice::truncate_to_message_limit(prefix + &formatted))
+}
+
 /// The reply for a roll that failed, cut to fit one Discord message. Errors such
 /// as "Unknown modifier" quote the input back, so a long expression echoed twice
 /// went over the limit, the send failed, and the user saw "interaction failed".
 /// The request is dropped first (always, for "Input too long", to avoid spam);
 /// only then is the error text cut.
 pub fn error_reply(display_name: &str, clean_expr: &str, error: &str) -> String {
+    let display_name = escape_markdown(display_name);
+    // Named, not stripped: an error that quotes only the control character
+    // (`1d20 \u{202E}+ 5`) read "Unknown modifier: " with nothing after it
+    let error = name_bidi_controls(error);
     let with_request = format!("🎲 **{display_name}** used `{clean_expr}` - ❌ **Error**: {error}");
     if !error.contains("Input too long") && with_request.len() <= dice::DISCORD_MESSAGE_LIMIT {
-        return with_request;
+        return strip_bidi_controls(&with_request);
     }
 
-    dice::truncate_to_message_limit(format!("🎲 **{display_name}** ❌ **Error**: {error}"))
+    strip_bidi_controls(&dice::truncate_to_message_limit(format!(
+        "🎲 **{display_name}** ❌ **Error**: {error}"
+    )))
+}
+
+/// `text` with Discord markdown escaped, for a display name set inside the
+/// reply's bold: `__Bob__` underlined the rest of the line, a `*` or backtick
+/// ended the bold early, and `[text](url)` made a masked link.
+fn escape_markdown(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for c in text.chars() {
+        if matches!(c, '\\' | '*' | '_' | '~' | '`' | '|' | '[' | ']') {
+            escaped.push('\\');
+        }
+        escaped.push(c);
+    }
+    escaped
+}
+
+/// `text` without bidirectional control characters. The reply echoes the
+/// user's request, label, comment and name, and a right-to-left override among
+/// them reversed the rest of the reply. Only the echo changes: the dice were
+/// already parsed from the original input.
+fn strip_bidi_controls(text: &str) -> String {
+    text.chars().filter(|&c| !is_bidi_control(c)).collect()
+}
+
+/// `text` with each bidirectional control character written as its code
+/// point (`U+202E`), so an error that quotes one still says what it found.
+fn name_bidi_controls(text: &str) -> String {
+    let mut named = String::with_capacity(text.len());
+    for c in text.chars() {
+        if is_bidi_control(c) {
+            named.push_str(&format!("U+{:04X}", u32::from(c)));
+        } else {
+            named.push(c);
+        }
+    }
+    named
+}
+
+fn is_bidi_control(c: char) -> bool {
+    matches!(
+        c,
+        '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'
+    )
 }
 
 /// Megabytes as `MB`, or `GB` from 1024 MB up. The three copies this replaced
@@ -432,7 +469,7 @@ static LEADING_LABEL_REGEX: Lazy<Regex> =
 /// - "(roll to hit) 1d20+2" -> "1d20+2"
 /// - "2d6 ! fire damage" -> "2d6"
 /// - "(attack) 1d20+5 ! with sword" -> "1d20+5"
-fn strip_label_and_comment_from_expression(expr: &str) -> String {
+pub fn strip_label_and_comment_from_expression(expr: &str) -> String {
     // Remove labels in parentheses at the beginning: (label) dice_expression
     let cleaned = LEADING_LABEL_REGEX.replace(expr, "");
 

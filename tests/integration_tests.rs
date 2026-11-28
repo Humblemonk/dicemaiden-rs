@@ -12,7 +12,7 @@
 // cannot see, such as truncation and how features combine in the output.
 
 use dicemaiden_rs::{
-    commands::roll::error_reply,
+    commands::roll::{error_reply, roll_reply, strip_label_and_comment_from_expression},
     dice::{parser, rng::create_seeded_rng},
     format_multiple_results, format_multiple_results_with_limit, help_text, parse_and_roll,
     parse_and_roll_with_rng,
@@ -221,6 +221,272 @@ fn test_message_length_limits() {
             !formatted.ends_with("..."),
             "'{expression}' output should end with a notice, not a bare ellipsis"
         );
+    }
+}
+
+#[test]
+fn test_roll_reply_keeps_totals_near_the_limit() {
+    // Results that fit 2000 bytes on their own but not with the request line
+    // in front collapsed to "**N** total results", with no numbers at all.
+    // The finished reply must fit and still show every result's total.
+    let wide_name = "é".repeat(32); // Discord's longest nickname, two bytes a char
+    let markdown_name = "*".repeat(32); // doubles once escaped
+    let long_request = "1d6 + ".repeat(150);
+
+    // (expression, display name, request echoed in the reply)
+    let cases = vec![
+        ("20 23d6", "Tester", "20 23d6"),
+        ("20 23d6", wide_name.as_str(), "20 23d6"),
+        ("20 23d6", "Tester", long_request.as_str()),
+        ("p 20 23d6", "Tester", "p 20 23d6"),
+        (
+            "154d6; 154d6; 154d6; 154d6",
+            "Tester",
+            "154d6; 154d6; 154d6; 154d6",
+        ),
+        (
+            "300d10; 1d20 + 5; 300d10",
+            "SixteenByteName!",
+            "300d10; 1d20 + 5; 300d10",
+        ),
+        (
+            "p 300d10; 1d20 + 5; 300d10",
+            wide_name.as_str(),
+            "p 300d10; 1d20 + 5; 300d10",
+        ),
+        ("20 23d6", markdown_name.as_str(), "20 23d6"),
+        (
+            "154d6; 154d6; 154d6; 154d6",
+            markdown_name.as_str(),
+            "154d6; 154d6; 154d6; 154d6",
+        ),
+    ];
+
+    for (expression, name, request) in cases {
+        for seed in 1..=20 {
+            let results = parse_and_roll_with_rng(expression, &mut create_seeded_rng(seed))
+                .unwrap_or_else(|e| panic!("'{expression}' should roll: {e}"));
+            let reply = roll_reply(name, request, &results);
+
+            assert!(
+                reply.len() <= 2000,
+                "'{expression}' (seed {seed}) reply is {} bytes: {reply}",
+                reply.len()
+            );
+            for result in &results {
+                assert!(
+                    reply.contains(&format!("**{}**", result.total)),
+                    "'{expression}' (seed {seed}) lost the total {}: {reply}",
+                    result.total
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn test_simplified_reply_says_so_and_keeps_semicolon_requests() {
+    // A reply cut down to fit says so, exactly once, and keeps the user's
+    // comment; a `;` roll keeps each part's request when there is room. Cut to
+    // bare totals it gave no sign of either, and a roll set then said so twice
+    // (as its Reason, replacing the comment, and as a note).
+    // (expression, requests each part must still show, comment kept)
+    let cases = vec![
+        ("300d10; 300d10; 300d10; 1d20", vec!["300d10", "1d20"], None),
+        ("154d6; 154d6; 154d6; 154d6", vec!["154d6"], None),
+        ("20 23d6", vec![], None),
+        ("20 25d6", vec![], None),
+        ("20 25d6 ! volley", vec![], Some("volley")),
+        ("4 154d6 ! big", vec![], Some("big")),
+        ("500d100", vec![], None),
+        ("500d100 ! fireball", vec![], Some("fireball")),
+    ];
+
+    for (expression, requests, comment) in cases {
+        for seed in 0..=5 {
+            let results = parse_and_roll_with_rng(expression, &mut create_seeded_rng(seed))
+                .unwrap_or_else(|e| panic!("'{expression}' should roll: {e}"));
+            let reply = roll_reply("Tester", expression, &results);
+
+            assert!(reply.len() <= 2000, "'{expression}' (seed {seed}): {reply}");
+            assert!(
+                reply.ends_with("*Note: Simplified roll due to character limit*"),
+                "'{expression}' (seed {seed}) should say it was simplified: {reply}"
+            );
+            assert_eq!(
+                reply
+                    .matches("Simplified roll due to character limit")
+                    .count(),
+                1,
+                "'{expression}' (seed {seed}) should say it once: {reply}"
+            );
+            if let Some(comment) = comment {
+                assert!(
+                    reply.contains(&format!("Reason: `{comment}`")),
+                    "'{expression}' (seed {seed}) lost the comment: {reply}"
+                );
+            }
+            for request in &requests {
+                assert!(
+                    reply.contains(&format!("Request: `{request}`")),
+                    "'{expression}' (seed {seed}) lost the request `{request}`: {reply}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn test_request_echo_keeps_a_bang_inside_the_label() {
+    // The comment starts after any flags and label: cut at the first `!`,
+    // `s (Hit!) 1d20` echoed as `s (Hit`.
+    let cases = vec![
+        ("s (Hit!) 1d20", "s (Hit!) 1d20"),
+        ("p (Crit!) 1d20 + 5 ! sword", "p (Crit!) 1d20 + 5"),
+        ("P NR (Go!) 2d6", "P NR (Go!) 2d6"),
+        ("(Crit!) 1d20 + 5", "1d20 + 5"),
+        ("(Atk) 1d20 ! wow!", "1d20"),
+        ("1d20 ! (not a label!)", "1d20"),
+        ("2d6", "2d6"),
+    ];
+
+    for (expression, expected) in cases {
+        assert_eq!(
+            strip_label_and_comment_from_expression(expression),
+            expected,
+            "request echo for '{expression}'"
+        );
+    }
+
+    // Each part of a `;` roll echoes its own request the same way
+    let results = parse_and_roll("(Atk!) 1d1; (Dmg!) 1d1 ! fire").unwrap();
+    let formatted = format_multiple_results(&results);
+    for request in ["Request: `(Atk!) 1d1`", "Request: `(Dmg!) 1d1`"] {
+        assert!(
+            formatted.contains(request),
+            "missing {request}: {formatted}"
+        );
+    }
+}
+
+#[test]
+fn test_reply_escapes_markdown_in_the_display_name() {
+    // A name sits inside the reply's bold: unescaped, `__Bob__` underlined the
+    // line, `*` or a backtick ended the bold, and `[a](url)` made a link.
+    let cases = vec![
+        ("__Bob__", r"\_\_Bob\_\_"),
+        ("*x*", r"\*x\*"),
+        ("`tick`", r"\`tick\`"),
+        ("~~gone~~", r"\~\~gone\~\~"),
+        ("||spoiler||", r"\|\|spoiler\|\|"),
+        ("[a](http://e.x)", r"\[a\](http://e.x)"),
+        (r"back\slash", r"back\\slash"),
+        ("Plain Name", "Plain Name"),
+    ];
+
+    let results = parse_and_roll("1d1").unwrap();
+    for (name, escaped) in cases {
+        let expected_bold = format!("🎲 **{escaped}** ");
+        let replies = [
+            roll_reply(name, "1d1", &results),
+            error_reply(name, "1d1 zz", "Unknown modifier: zz"),
+        ];
+        for reply in replies {
+            assert!(
+                reply.starts_with(&expected_bold),
+                "name {name:?} should show as {escaped:?}: {reply}"
+            );
+        }
+    }
+}
+
+#[test]
+fn test_reply_strips_bidi_controls_from_everything_echoed() {
+    // A right-to-left override in the request, label, comment or name reversed
+    // the rest of the reply. The dice parse the same; only the echo drops them.
+    let bidi = [
+        '\u{061C}', '\u{200E}', '\u{200F}', '\u{202A}', '\u{202B}', '\u{202C}', '\u{202D}',
+        '\u{202E}', '\u{2066}', '\u{2067}', '\u{2068}', '\u{2069}',
+    ];
+
+    for c in bidi {
+        let name = format!("Bob{c}");
+        let rolled = format!("({c}Atk) 1d1 + 1 ! {c}comment");
+        let failed = format!("1d1 {c}zz");
+
+        let results = parse_and_roll(&rolled)
+            .unwrap_or_else(|e| panic!("{c:?} in a label/comment should still roll: {e}"));
+        let replies = [
+            roll_reply(
+                &name,
+                &strip_label_and_comment_from_expression(&rolled),
+                &results,
+            ),
+            error_reply(&name, &failed, &format!("Unknown modifier: {c}zz")),
+        ];
+        for reply in replies {
+            assert!(!reply.contains(c), "reply should not echo {c:?}: {reply:?}");
+            assert!(reply.contains("**Bob**"), "name lost its text: {reply:?}");
+        }
+    }
+}
+
+#[test]
+fn test_error_reply_names_a_quoted_bidi_control() {
+    // Stripped from the reply, the only thing an error quoted was gone:
+    // `1d20 \u{202E}+ 5` read "Unknown modifier: " with nothing after it
+    let expression = "1d20 \u{202E}+ 5";
+    let error = parse_and_roll(expression).expect_err("a bidi control is not a modifier");
+    let reply = error_reply("Bob", expression, &error.to_string());
+
+    assert!(!reply.contains('\u{202E}'), "{reply:?}");
+    assert!(reply.ends_with("Unknown modifier: U+202E"), "{reply:?}");
+}
+
+#[test]
+fn test_error_hints_suggest_rolls_that_work() {
+    // An error's suggestion must itself roll: `+d20 p` suggested `2d20 k1 p`,
+    // and following `gb 3d8 k1 ul`'s advice gave the next error. A hint of the
+    // form "write `X` in place of `Y`" is applied to the input; every other
+    // backticked roll in the message must roll as written.
+    let failing = [
+        "+d20 e20",
+        "-d20 kl1",
+        "2 +d20 e20",
+        "4 -d20 kl1",
+        "3 +d4 ie4",
+        "5 -d6 e6",
+        "+d20 2d6",
+        "+d20 p",
+        "gb 3d8 ul",
+        "gb 3d8 k1 ul",
+        "gb 1d8 k1",
+        "gbs 1d8 e8 * 2",
+        "gb d8 k1",
+    ];
+
+    for input in failing {
+        let error = parse_and_roll(input)
+            .expect_err(&format!("'{input}' should still error"))
+            .to_string();
+        let quoted: Vec<&str> = error.split('`').skip(1).step_by(2).collect();
+        let suggestions: Vec<String> = if error.contains(" in place of ") {
+            let [.., written_out, replaced] = quoted[..] else {
+                panic!("'{input}': hint without both forms: {error}");
+            };
+            vec![input.replacen(replaced, written_out, 1)]
+        } else {
+            quoted
+                .iter()
+                .filter(|q| q.contains(' ') && q.contains('d'))
+                .map(|q| q.to_string())
+                .collect()
+        };
+        for suggestion in suggestions {
+            parse_and_roll(&suggestion).unwrap_or_else(|e| {
+                panic!("'{input}' suggests `{suggestion}`, which fails: {e} (hint: {error})")
+            });
+        }
     }
 }
 

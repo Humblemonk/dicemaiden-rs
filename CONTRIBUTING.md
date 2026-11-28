@@ -172,6 +172,7 @@ Each of these exists because the same block had been pasted between 2 and 10 tim
 | A d10 crit/fumble explosion tail (Cyberpunk Red, Witcher) | `finalize_d10_explosion(..)` |
 | Building `Set 1..N` copies, or roll-set parsing | `build_roll_set(..)` / `try_parse_roll_set(..)` |
 | `result.total += x` once the user's math is applied | `result.total.checked_add(x).ok_or_else(result_too_large)?` — `+=` wraps silently in a release build |
+| A loop that adds dice to a pool (explosions, implosions, rerolls) without a fixed bound | `budget::charge(n)?` before each draw: the request-wide 50,000-dice budget (`dice/budget.rs`). `roll_dice_with_rng` already charges the written count |
 
 If a new system needs *almost* the same behavior as an existing helper, add a parameter rather than a second copy of the function — see `RerollDirection` (`r` vs `rg`) and `MathModifierRules` (standard vs post-division), each of which replaced a near-identical twin function. Document why the two paths differ; that difference is usually load-bearing.
 

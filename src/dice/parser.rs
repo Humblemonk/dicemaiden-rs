@@ -240,9 +240,7 @@ fn try_parse_roll_set(input: &str, metadata: Option<&DiceRoll>) -> Result<Option
     // A set's own parse errors are swallowed below (it falls back to other
     // readings), so refusals surface here: `3 ms20 - 30` said "Invalid dice
     // expression: 3".
-    if let Some(refusal) = super::aliases::alien_push_refusal(bare)
-        .or_else(|| super::aliases::mothership_target_refusal(bare))
-    {
+    if let Some(refusal) = super::aliases::alias_refusal(bare) {
         return Err(anyhow!(refusal));
     }
     if let Some(expanded) = super::aliases::expand_alias(bare)
@@ -267,16 +265,14 @@ fn try_parse_roll_set(input: &str, metadata: Option<&DiceRoll>) -> Result<Option
         return Err(anyhow!("Set count must be between 2 and 20"));
     }
 
-    match parse_single_dice_expression(&expand_roll_set_expression(expression)) {
-        Ok(mut dice) => {
-            if let Some(meta) = metadata {
-                transfer_dice_metadata(meta, &mut dice);
-            }
-            Ok(Some(build_roll_set(&dice, count)))
-        }
-        // Not parseable as a set member; fall through to single-expression parsing
-        Err(_) => Ok(None),
+    // A set member that fails to parse is an error, not a cue to read the
+    // input another way: falling through turned `3 +d20+1d4` into one roll
+    // with the set count added as `+ 3`.
+    let mut dice = parse_single_dice_expression(&expand_roll_set_expression(expression))?;
+    if let Some(meta) = metadata {
+        transfer_dice_metadata(meta, &mut dice);
     }
+    Ok(Some(build_roll_set(&dice, count)))
 }
 
 pub fn parse_dice_string(input: &str) -> Result<Vec<DiceRoll>> {
@@ -479,7 +475,7 @@ pub(crate) fn modifier_kind(modifier: &Modifier) -> ModifierKind {
         | Modifier::VampireMasquerade5(..)
         | Modifier::LaserFeelings(..)
         | Modifier::Alien
-        | Modifier::AlienStress(_)
+        | Modifier::AlienStress { .. }
         | Modifier::ForgedDark
         | Modifier::ForgedDarkZero
         | Modifier::Daggerheart
@@ -497,6 +493,32 @@ fn is_plain_dice_modifier(modifier: &Modifier) -> bool {
     modifier_kind(modifier) != ModifierKind::System
 }
 
+/// `input` with its dice text lowercased, so `1D20`, `4d6 K3` and a phone's
+/// `P 1d20` read as typed in lowercase. Labels (`(Big Hit)`) and comments
+/// (`! Fire`, up to the next `;`) keep their case. ASCII only: no other letter
+/// means anything in dice syntax, and full Unicode lowercasing can change the
+/// length of the text.
+fn lowercase_dice_text(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut in_label = false;
+    let mut in_comment = false;
+    for ch in input.chars() {
+        match ch {
+            '(' if !in_comment => in_label = true,
+            ')' if in_label => in_label = false,
+            '!' if !in_label => in_comment = true,
+            ';' if in_comment => in_comment = false,
+            _ => {}
+        }
+        out.push(if in_label || in_comment {
+            ch
+        } else {
+            ch.to_ascii_lowercase()
+        });
+    }
+    out
+}
+
 fn parse_rolls(input: &str) -> Result<Vec<DiceRoll>> {
     let input = input.trim();
 
@@ -508,6 +530,10 @@ fn parse_rolls(input: &str) -> Result<Vec<DiceRoll>> {
             MAX_INPUT_LENGTH
         ));
     }
+
+    let as_typed = input;
+    let lowercased = lowercase_dice_text(input);
+    let input = lowercased.as_str();
 
     // Check for aliases that expand to roll sets
     if let Some(expanded) = super::aliases::expand_alias(input) {
@@ -524,9 +550,11 @@ fn parse_rolls(input: &str) -> Result<Vec<DiceRoll>> {
         return Ok(vec![parse_single_dice_expression(&expanded)?]);
     }
 
-    // Check for multi-roll (semicolon separated)
+    // Check for multi-roll (semicolon separated). Each part is lowercased as
+    // it is parsed; passing the text as typed keeps each part's request echo
+    // (`SW8; 1D20`) the way the user wrote it, as a single roll's is.
     if input.contains(';') {
-        return parse_semicolon_separated_rolls(input);
+        return parse_semicolon_separated_rolls(as_typed);
     }
 
     // PRIORITY 1: Check for roll sets FIRST, but validate expression first
@@ -729,9 +757,7 @@ fn parse_single_dice_expression(input: &str) -> Result<DiceRoll> {
         return Ok(expanded_dice);
     }
 
-    if let Some(refusal) = super::aliases::alien_push_refusal(remaining)
-        .or_else(|| super::aliases::mothership_target_refusal(remaining))
-    {
+    if let Some(refusal) = super::aliases::alias_refusal(remaining) {
         return Err(anyhow!(refusal));
     }
 
@@ -785,9 +811,19 @@ fn parse_single_dice_expression(input: &str) -> Result<DiceRoll> {
 
     // Check if this is an expression that starts with a number (like "4 + 4d10" or "5 - 2d1")
     if parts.len() > 2 && parts[0].parse::<i32>().is_ok() && !parts[0].contains('d') {
-        // Find the first dice expression in the parts
+        // Find the first dice expression in the parts. A keyword that takes
+        // the dice after it (`dh 4d10`) isn't the dice even though it holds a
+        // `d`: skipping it leaves it in front of the dice, refused below the
+        // same way `5 + gb 3d8` is, instead of rolling `dh` as an extra 1d10.
         let mut dice_index = None;
         for (i, part) in parts.iter().enumerate() {
+            let keyword_before_dice = !is_dice_expression(part)
+                && parts
+                    .get(i + 1)
+                    .is_some_and(|next| is_dice_expression(next));
+            if keyword_before_dice {
+                continue;
+            }
             if part.contains('d') || is_dice_expression(part) {
                 dice_index = Some(i);
                 break;
@@ -994,9 +1030,15 @@ fn parse_expression_to_parts(input: &str) -> Result<Vec<String>> {
                 }
             }
             '+' | '-' | '*' | '/' => {
-                // Only treat + or - as part of dice expression if it's at the start AND followed by 'd'
-                // AND we're in a complex multi-operator expression
+                // Treat + or - as part of an advantage token (`+d20`) only where
+                // an operand is expected: at the start or after an operator.
+                // After an operand it is addition: `1d20 +d4 +5` glued `+d4`
+                // into one token and failed.
+                let operand_expected = parts
+                    .last()
+                    .is_none_or(|last: &String| matches!(last.as_str(), "+" | "-" | "*" | "/"));
                 if current_token.is_empty()
+                    && operand_expected
                     && (ch == '+' || ch == '-')
                     && chars.peek() == Some(&'d')
                 {
@@ -1006,6 +1048,17 @@ fn parse_expression_to_parts(input: &str) -> Result<Vec<String>> {
                         // This is likely "+d20 + something" so treat +d20 as one token
                         current_token.push(ch);
                         continue;
+                    }
+                    // `+d20 e20` with no math: split here, the bare sign used
+                    // to fail as "Invalid dice expression: +"
+                    if parts.is_empty()
+                        && let Some((dice, rest)) = remaining_chars.split_once(' ')
+                        && !rest.trim().is_empty()
+                    {
+                        return Err(advantage_before_modifiers(
+                            &format!("{ch}{dice}"),
+                            rest.trim(),
+                        ));
                     }
                 }
 
@@ -1186,6 +1239,29 @@ fn fold_leading_numbers(before_dice: &[String]) -> Result<i32> {
     Ok(value)
 }
 
+/// `+d20 e20`: advantage followed straight by a modifier. Point at the dice
+/// written out in place of the `+d20` token (`2d20 k1`), so the hint also
+/// fits inside a roll set (`2 +d20 e20` → `2 2d20 k1 e20`). It is offered
+/// only when the written-out form really parses with what followed: `p` is a
+/// flag and `2d6` is not a modifier, so `+d20 p` gets no example rather than
+/// one that fails too. Percentile advantage expands to math, so it gets none.
+fn advantage_before_modifiers(advantage: &str, modifiers: &str) -> anyhow::Error {
+    let kind = if advantage.starts_with('-') {
+        "Disadvantage"
+    } else {
+        "Advantage"
+    };
+    let written_out = super::aliases::expand_alias(advantage)
+        .filter(|dice| !dice.contains(['*', '+']))
+        .filter(|dice| parse_dice_string(&format!("{dice} {modifiers}")).is_ok());
+    match written_out {
+        Some(dice) => anyhow!(
+            "{kind} `{advantage}` can't take `{modifiers}` directly; write `{dice}` in place of `{advantage}`"
+        ),
+        None => anyhow!("{kind} `{advantage}` can't take `{modifiers}` directly"),
+    }
+}
+
 fn unexpected_before_dice(before_dice: &[String]) -> anyhow::Error {
     anyhow!(
         "Unexpected `{}` between `{}` and the dice",
@@ -1231,8 +1307,14 @@ fn parse_combined_expression(input: &str) -> Result<Vec<String>> {
     let mut parts = Vec::new();
     let mut current_token = String::new();
 
-    for ch in input.chars() {
+    // A leading `+d`/`-d` is advantage (`+d20`), not an operator: splitting
+    // the sign off made `+d20+5+1d4` an error and `3 +d20+1d4` one roll plus 3.
+    let advantage_sign =
+        ADVANTAGE_REGEX.is_match(input) && input[1..].contains(['+', '-', '*', '/']);
+
+    for (i, ch) in input.chars().enumerate() {
         match ch {
+            '+' | '-' if i == 0 && advantage_sign => current_token.push(ch),
             '+' | '-' | '*' | '/' => {
                 // Mathematical operators - finish current token and add operator
                 if !current_token.is_empty() {
@@ -1499,29 +1581,30 @@ fn split_combined_modifiers(input: &str) -> Result<Vec<String>> {
 /// flag: the same rule that marks a roll private. A roll that fails to parse
 /// has no results to read the flag from, so its error uses this instead.
 pub fn is_private_expression(input: &str) -> bool {
-    input.split(';').any(|part| {
+    lowercase_dice_text(input).split(';').any(|part| {
         let mut flags = create_default_dice_roll();
         parse_flags(&mut flags, part);
         flags.private
     })
 }
 
-fn parse_flags<'a>(dice: &mut DiceRoll, mut remaining: &'a str) -> &'a str {
-    let flags = ["p", "s", "nr", "ul"];
+/// The flags a roll may start with: private, simple, no results, unsorted.
+pub(crate) const ROLL_FLAGS: [&str; 4] = ["p", "s", "nr", "ul"];
 
+fn parse_flags<'a>(dice: &mut DiceRoll, mut remaining: &'a str) -> &'a str {
     let mut changed = true;
     while changed {
         changed = false;
         remaining = remaining.trim_start();
 
-        for &flag in &flags {
+        for flag in ROLL_FLAGS {
             if remaining.starts_with(flag) {
-                // Check if it's a complete flag (followed by space or end of string)
+                // A complete flag is followed by whitespace or the end. Any
+                // Unicode whitespace counts, as it does everywhere else in the
+                // parser: `p` then a no-break space (macOS Option+Space, French
+                // keyboards) posted the "private" roll publicly.
                 let after_flag = &remaining[flag.len()..];
-                if after_flag.is_empty()
-                    || after_flag.starts_with(' ')
-                    || after_flag.starts_with('\t')
-                {
+                if after_flag.is_empty() || after_flag.starts_with(char::is_whitespace) {
                     match flag {
                         "p" => dice.private = true,
                         "s" => dice.simple = true,
@@ -2094,7 +2177,50 @@ fn parse_two_d20_test(captures: &regex::Captures<'_>) -> Result<Modifier> {
     })
 }
 
+/// Parse one modifier token, then refuse a threshold too big for the roller.
 fn parse_single_modifier(part: &str) -> Result<Modifier> {
+    let modifier = parse_modifier_token(part)?;
+    // The value alone: an alias's token (`wngw1dn…`) isn't what the user typed
+    if let Some(value) = oversized_threshold(&modifier) {
+        return Err(anyhow!(
+            "{value} is too large: a modifier's number can be at most {}",
+            i32::MAX
+        ));
+    }
+    Ok(modifier)
+}
+
+/// A threshold the roller compares against a die as an `i32`, when it doesn't
+/// fit one. Narrowing wrapped it negative, so `4d10 t4294967295` counted every
+/// die a success. Counts (`k`, `kl`, `km`, `d`, `adv`, `dis`) are used as
+/// `usize`/`i64` and stay as they are. Exact rerolls (`rx`, `irx`) are left
+/// out too: a wrapped value is negative, which no die shows, so they already
+/// rerolled nothing, which is right for a face no die has.
+fn oversized_threshold(modifier: &Modifier) -> Option<u32> {
+    let (first, second) = match modifier {
+        Modifier::Target(n)
+        | Modifier::TargetLower(n)
+        | Modifier::Failure(n)
+        | Modifier::Botch(Some(n))
+        | Modifier::Explode(Some(n))
+        | Modifier::ExplodeIndefinite(Some(n))
+        | Modifier::Implode(Some(n))
+        | Modifier::Reroll(n)
+        | Modifier::RerollIndefinite(n)
+        | Modifier::RerollGreater(n)
+        | Modifier::RerollGreaterIndefinite(n)
+        | Modifier::WrathGlory(Some(n), ..) => (*n, None),
+        Modifier::TargetWithDoubleSuccess(target, double)
+        | Modifier::TargetLowerWithDoubleSuccess(target, double) => (*target, Some(*double)),
+        _ => return None,
+    };
+    [Some(first), second]
+        .into_iter()
+        .flatten()
+        .find(|&n| i32::try_from(n).is_err())
+}
+
+fn parse_modifier_token(part: &str) -> Result<Modifier> {
     // Reject standalone 'l' - it should only appear in d6l aliases
     if part == "l" {
         return Err(anyhow!("Unrecognized modifier pattern: 'l' in 'l'"));
@@ -2129,7 +2255,13 @@ fn parse_single_modifier(part: &str) -> Result<Modifier> {
     }
 
     if let Some(stripped) = part.strip_prefix("aliens") {
-        let stress_level: u32 = stripped
+        // A trailing `p` marks the stress dice of a pushed roll (`alien3s1p`
+        // expands to `... aliens2p`), so the roll doesn't offer a second push
+        let (digits, pushed) = match stripped.strip_suffix('p') {
+            Some(digits) => (digits, true),
+            None => (stripped, false),
+        };
+        let stress_level: u32 = digits
             .parse()
             .map_err(|_| anyhow!("Invalid stress level in Alien stress modifier '{}'", part))?;
 
@@ -2140,7 +2272,10 @@ fn parse_single_modifier(part: &str) -> Result<Modifier> {
             return Err(anyhow!("Alien stress level cannot exceed 10"));
         }
 
-        return Ok(Modifier::AlienStress(stress_level));
+        return Ok(Modifier::AlienStress {
+            level: stress_level,
+            pushed,
+        });
     }
 
     // Forged in the Dark modifiers

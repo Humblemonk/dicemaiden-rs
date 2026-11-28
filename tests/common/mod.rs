@@ -6,10 +6,11 @@
 /// probe built that way silently skips every flagged or labelled roll.
 pub fn with_leading(expression: &str, lead: &str) -> String {
     let mut rest = expression.trim_start();
-    while let Some(flag) = ["p ", "s ", "nr ", "ul "]
-        .iter()
-        .find(|flag| rest.starts_with(**flag))
-    {
+    // Flags are case-insensitive, like the rest of the dice text (`P 1d20`)
+    while let Some(flag) = ["p ", "s ", "nr ", "ul "].iter().find(|flag| {
+        rest.get(..flag.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(flag))
+    }) {
         rest = rest[flag.len()..].trim_start();
     }
     if rest.starts_with('(')

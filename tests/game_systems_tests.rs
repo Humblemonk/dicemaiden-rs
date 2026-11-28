@@ -286,6 +286,101 @@ fn test_alias_expansions() {
 // SPECIFIC SYSTEM MECHANICS
 // ============================================================================
 
+/// The wild die rides in as `+ 1d6 t4f1ie6`: it counts 4-6 like the rest,
+/// explodes on 6, and each 1 on it costs a success (roll_syntax.md). Before,
+/// pools of 2+ dice dropped the wild die's own count, so its 1 never did.
+#[test]
+fn test_d6_legends_wild_die_one_costs_a_success() {
+    for alias in ["2d6l", "3d6l", "8d6l", "12d6l"] {
+        let results = roll_across_seeds(alias, 300);
+        let mut wild_ones_seen = 0;
+        for result in &results {
+            let count = |rolls: &[i32], wanted: fn(&i32) -> bool| {
+                rolls.iter().filter(|roll| wanted(roll)).count() as i32
+            };
+            let regular = &result.dice_groups[0].rolls;
+            let wild = &result.dice_groups[1].rolls;
+            let wild_ones = count(wild, |&roll| roll == 1);
+            wild_ones_seen += wild_ones;
+            let expected =
+                count(regular, |&roll| roll >= 4) + count(wild, |&roll| roll >= 4) - wild_ones;
+            assert_eq!(
+                result.successes,
+                Some(expected),
+                "{alias}: regular {regular:?}, wild {wild:?}"
+            );
+        }
+        assert!(
+            wild_ones_seen > 0,
+            "{alias}: no seed rolled a 1 on the wild die"
+        );
+    }
+}
+
+/// The glitch pool is the dice written: the `sr#` count plus every `+ NdS`
+/// operand's count. Dice an explosion adds don't grow it (as in 2.1.3) but
+/// their 1s count, and so do the 1s of added dice that carry their own target
+/// (`sr6 + 2d6 t5` glitches exactly as `sr8`). A critical glitch is judged on
+/// the hits rolled (5s and 6s), before math moves the success count:
+/// `sr6 + 1` with no hits is still critical.
+#[test]
+fn test_shadowrun_glitch_matches_pool_and_hits() {
+    // (expression, dice written, explodes)
+    let cases = vec![
+        ("sr6", 6, false),
+        ("sr2 + 4d6", 6, false),
+        ("sr6 + 2d6", 8, false),
+        ("sr6 + 2d6 t5", 8, false),
+        ("sr4 + 1d6 t5 + 1d6 t5", 6, false),
+        ("sr6 + 2", 6, false),
+        ("sr6 + 1", 6, false),
+        ("sr6 - 1", 6, false),
+        ("sr3 * 2", 3, false),
+        ("sr6 e6", 6, true),
+        ("sr3 e6", 3, true),
+        ("sr5 ie6", 5, true),
+    ];
+    for (expression, written_pool, explodes) in cases {
+        let results = roll_across_seeds(expression, 1000);
+        let mut glitches = 0;
+        let mut explosions_changed_the_verdict = 0;
+        for result in &results {
+            let pool: Vec<i32> = result
+                .kept_rolls
+                .iter()
+                .chain(&result.self_counted_operand_rolls)
+                .copied()
+                .collect();
+            let ones = pool.iter().filter(|&&roll| roll == 1).count();
+            let glitched = ones > written_pool / 2;
+            if glitched != (ones > pool.len() / 2) {
+                explosions_changed_the_verdict += 1;
+            }
+            let note = result.notes.iter().find(|note| note.contains("GLITCH"));
+            assert_eq!(
+                note.is_some(),
+                glitched,
+                "{expression}: {ones} ones in {pool:?}"
+            );
+            if let Some(note) = note {
+                glitches += 1;
+                let hits = pool.iter().filter(|&&roll| roll >= 5).count();
+                assert_eq!(
+                    note.contains("CRITICAL"),
+                    hits == 0,
+                    "{expression}: {hits} hits but note {note:?}"
+                );
+            }
+        }
+        assert!(glitches > 0, "{expression}: no seed glitched");
+        assert_eq!(
+            explosions_changed_the_verdict > 0,
+            explodes,
+            "{expression}: no seed tells the written pool from the dice rolled"
+        );
+    }
+}
+
 #[test]
 fn test_savage_worlds_mechanics() {
     // Test Savage Worlds specific behavior
@@ -2875,54 +2970,38 @@ fn test_alien_rpg_stress_rolls() {
 
 #[test]
 fn test_alien_rpg_push_mechanics() {
-    // Test push mechanic (alien4s2p should become alien4s3)
+    // A push adds one stress level, and its stress dice carry the pushed mark
+    // (`aliens3p`), so the roll never offers a push again or says the 1s forbid one
     let push_tests = vec![
-        ("alien4s2p", "alien4s3", "Push adds 1 stress level"),
-        ("alien3s1p", "alien3s2", "Push from stress 1 to 2"),
-        ("alien5s4p", "alien5s5", "Push from stress 4 to 5"),
+        ("alien4s2p", "4d6 alien + 3d6 aliens3p"),
+        ("alien3s1p", "3d6 alien + 2d6 aliens2p"),
+        ("alien5s4p", "5d6 alien + 5d6 aliens5p"),
+        ("alien4s9p", "4d6 alien + 10d6 aliens10p"),
     ];
+    let mentions_push = |result: &RollResult| {
+        result
+            .notes
+            .iter()
+            .any(|note| note.to_lowercase().contains("push"))
+    };
 
-    for (push_alias, expected_alias, description) in push_tests {
-        // Test that push alias expands to higher stress level
-        let push_expanded = aliases::expand_alias(push_alias);
-        let expected_expanded = aliases::expand_alias(expected_alias);
+    for (push_alias, expected_expansion) in push_tests {
+        assert_alias_matches_expansion(push_alias, expected_expansion);
+        for result in roll_across_seeds(push_alias, 200) {
+            assert!(
+                !mentions_push(&result),
+                "'{push_alias}' was already pushed, so no note should mention a push: {:?}",
+                result.notes
+            );
+        }
+    }
 
-        // Both should expand properly
+    // An unpushed roll below the stress cap still says whether it can be pushed
+    for result in roll_across_seeds("alien4s3", 200) {
         assert!(
-            push_expanded.is_some(),
-            "Push alias '{}' should expand",
-            push_alias
-        );
-        assert!(
-            expected_expanded.is_some(),
-            "Expected alias '{}' should expand",
-            expected_alias
-        );
-
-        // The push should expand to the expected alias, then that gets expanded to dice
-        let push_first_expansion = push_expanded.unwrap();
-        assert_eq!(
-            push_first_expansion, expected_alias,
-            "Push alias '{}' should first expand to '{}': {}",
-            push_alias, expected_alias, description
-        );
-
-        // Test that the final expanded form works
-        let final_expansion = aliases::expand_alias(&push_first_expansion);
-        assert_eq!(
-            final_expansion, expected_expanded,
-            "Push alias final expansion should match expected for '{}'",
-            push_alias
-        );
-
-        // Test that the push roll works
-        let result = parse_and_roll(push_alias);
-        assert!(
-            result.is_ok(),
-            "Push roll '{}' should work: {} - Error: {:?}",
-            push_alias,
-            description,
-            result.err()
+            mentions_push(&result),
+            "'alien4s3' should offer a push or say why it can't: {:?}",
+            result.notes
         );
     }
 }
@@ -3415,6 +3494,50 @@ fn test_wod_cancel_mechanics() {
                 pairs > 0,
                 "cancel note: {context}"
             );
+        }
+    }
+
+    assert!(reached_cancel, "the sweep should reach a 10 cancelling a 1");
+}
+
+#[test]
+fn test_added_dice_with_a_target_join_the_pool() {
+    // Bonus dice are more dice in the same pool: writing the target again on
+    // them (`+ 2d10 t7`) must count exactly what the single pool counts, the
+    // roll's f#, b# and `c` included. (added dice, the same pool in one roll)
+    let cases = [
+        ("6d10 t7 f1 + 2d10 t7", "8d10 t7 f1"),
+        ("6d10 t7 b1 + 2d10 t7", "8d10 t7 b1"),
+        ("4wod8 + 1d10 t8", "5wod8"),
+        ("4wod8c + 1d10 t8", "5wod8c"),
+        ("4d10 f1 t8 c + 2d10 t8", "6d10 f1 t8 c"),
+        // Bonus dice that repeat the whole modifier string cancel once, with the pool
+        ("4wod8c + 2d10 t8 c", "6wod8c"),
+        ("4d10 f1 t8 c + 2d10 t8 f1 c", "6d10 f1 t8 c"),
+    ];
+    let mut reached_cancel = false;
+
+    for (added, single_pool) in cases {
+        for seed in 0..300 {
+            let roll = roll_at_seed(added, seed);
+            let pool = roll_at_seed(single_pool, seed);
+            let context = format!(
+                "'{added}' rolled {:?} at seed {seed}, '{single_pool}' {:?}",
+                roll.individual_rolls, pool.kept_rolls
+            );
+            assert_eq!(
+                (roll.successes, roll.failures, roll.botches),
+                (pool.successes, pool.failures, pool.botches),
+                "{context}"
+            );
+            let cancel_notes =
+                |r: &RollResult| r.notes.iter().filter(|n| n.contains("CANCELLED")).count();
+            assert_eq!(
+                cancel_notes(&roll),
+                cancel_notes(&pool),
+                "cancel notes: {context}"
+            );
+            reached_cancel |= cancel_notes(&roll) > 0;
         }
     }
 

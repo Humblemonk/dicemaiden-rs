@@ -113,3 +113,7 @@ wfrp67 - 30	trailing
 wfrp100 + 40	trailing
 wfrp10 - 30	trailing
 wfrp100 + 500	trailing
+4d1 F1	leading
+4d1 F1	trailing
+4d1 f2147483647	leading
+4d1 f2147483647	trailing
