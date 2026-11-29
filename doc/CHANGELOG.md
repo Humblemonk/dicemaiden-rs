@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1] - 2026-11-28
+
+## Changed
+
+- **No change to dice syntax, roll results, or output.** This release is internal
+  maintenance only.
+
 ## [2.2.0] - 2026-11-27
 
 ## Changed
