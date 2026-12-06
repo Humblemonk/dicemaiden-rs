@@ -3204,3 +3204,18 @@ gb 1d1 * d1	always-ok n=Some(1)
 4d1 f1 t1 c + 2d1 t1	always-ok n=Some(1)
 4wod8c + 2d10 t8 c	always-ok n=Some(1)
 4d10 f1 t8 c + 2d10 t8 f1 c	always-ok n=Some(1)
+0 - 2147483647 - 1 / 1d1 i1 i1	always-err {"Result is too large"}
+0 - 2147483647 / 1d1 i1 i1	always-ok n=Some(1)
+6 / 1d1 i1 i1	always-ok n=Some(1)
+3d1 gb gb	always-err {"Use one Godbound modifier, `gb` or `gbs`"}
+3d1 gbs gb	always-err {"Use one Godbound modifier, `gb` or `gbs`"}
+3d1 gb gbs	always-err {"Use one Godbound modifier, `gb` or `gbs`"}
+gb 3d8 gb	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
+4d1 fudge fudge	always-err {"Use one Fudge modifier, like `4df`"}
+4df df	always-err {"Use one Fudge modifier, like `4df`"}
+2d1 plot plot	always-err {"Use one plot die modifier, like `3dp`"}
+3dp plot	always-err {"Use one plot die modifier, like `3dp`"}
+1d1 gb + 3d1 gb	always-ok n=Some(1)
+1d1 gb + 3d1 gb gb	always-err {"Use one Godbound modifier, `gb` or `gbs`"}
+4d1 fudge + 4d1 fudge df	always-err {"Use one Fudge modifier, like `4df`"}
+1d1 plot + 2d1 plot plot	always-err {"Use one plot die modifier, like `3dp`"}

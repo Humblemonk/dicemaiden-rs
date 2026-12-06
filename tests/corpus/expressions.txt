@@ -3204,3 +3204,18 @@ gb 1d1 * d1
 4d1 f1 t1 c + 2d1 t1
 4wod8c + 2d10 t8 c
 4d10 f1 t8 c + 2d10 t8 f1 c
+0 - 2147483647 - 1 / 1d1 i1 i1
+0 - 2147483647 / 1d1 i1 i1
+6 / 1d1 i1 i1
+3d1 gb gb
+3d1 gbs gb
+3d1 gb gbs
+gb 3d8 gb
+4d1 fudge fudge
+4df df
+2d1 plot plot
+3dp plot
+1d1 gb + 3d1 gb
+1d1 gb + 3d1 gb gb
+4d1 fudge + 4d1 fudge df
+1d1 plot + 2d1 plot plot

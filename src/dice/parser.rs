@@ -280,7 +280,7 @@ pub fn parse_dice_string(input: &str) -> Result<Vec<DiceRoll>> {
     for roll in &rolls {
         validate_number_divided_by_roll(roll)?;
         validate_dice_math_on_success_pool(roll)?;
-        validate_single_marvel_modifier(roll)?;
+        validate_single_use_modifiers(roll)?;
         validate_no_math_on_dice_count(roll)?;
     }
     Ok(rolls)
@@ -344,19 +344,51 @@ fn wrath_glory_mode(roll: &str, comment: Option<&str>) -> Option<&'static str> {
         .find(|mode| *mode == keyword)
 }
 
-/// The roller reads one Marvel Multiverse modifier, so a second raw token was
-/// ignored: `3d6 mme2 mmt1` dropped the trouble. Only raw `mm`/`mme`/`mmt`
-/// tokens can repeat; the documented `mm 2e 1t` already combines into one.
-fn validate_single_marvel_modifier(roll: &DiceRoll) -> Result<()> {
-    let marvel_modifiers = roll
-        .modifiers
-        .iter()
-        .filter(|m| matches!(m, Modifier::MarvelMultiverse(..)))
-        .count();
-    if marvel_modifiers > 1 {
-        return Err(anyhow!(
-            "Use one Marvel Multiverse modifier, like `mm 2e 1t`"
-        ));
+/// Modifiers a roll may carry only once, each with the error for a second one.
+///
+/// - Marvel Multiverse: the roller reads one modifier, so a second raw token
+///   was ignored: `3d6 mme2 mmt1` dropped the trouble. Only raw `mm`/`mme`/`mmt`
+///   tokens can repeat; the documented `mm 2e 1t` already combines into one.
+/// - Godbound, Fudge and plot dice: the roller converts the whole pool once
+///   per token, so stacking them to the input limit on a 32,000-die pool cost
+///   0.1-0.6s of CPU for one roll (`gb` also wrote a ~90 MB note listing every
+///   die per token), and a second Fudge or plot conversion re-adjusted the total.
+static SINGLE_USE_MODIFIERS: &[(IsModifierKind, &str)] = &[
+    (
+        |m| matches!(m, Modifier::MarvelMultiverse(..)),
+        "Use one Marvel Multiverse modifier, like `mm 2e 1t`",
+    ),
+    (
+        |m| matches!(m, Modifier::Godbound(_)),
+        "Use one Godbound modifier, `gb` or `gbs`",
+    ),
+    (
+        |m| matches!(m, Modifier::Fudge),
+        "Use one Fudge modifier, like `4df`",
+    ),
+    (
+        |m| matches!(m, Modifier::PlotDie),
+        "Use one plot die modifier, like `3dp`",
+    ),
+];
+
+type IsModifierKind = fn(&Modifier) -> bool;
+
+fn validate_single_use_modifiers(roll: &DiceRoll) -> Result<()> {
+    for (is_kind, error) in SINGLE_USE_MODIFIERS {
+        if roll.modifiers.iter().filter(|m| is_kind(m)).count() > 1 {
+            return Err(anyhow!(*error));
+        }
+    }
+    // A dice operand is rolled with its own modifiers: `1d8 gb + 500d1 gb gb`
+    for modifier in &roll.modifiers {
+        if let Modifier::AddDice(operand)
+        | Modifier::SubtractDice(operand)
+        | Modifier::MultiplyDice(operand)
+        | Modifier::DivideDice(operand) = modifier
+        {
+            validate_single_use_modifiers(operand)?;
+        }
     }
     Ok(())
 }

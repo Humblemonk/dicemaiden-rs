@@ -484,7 +484,10 @@ fn apply_mathematical_modifiers(
         if result.total == 0 {
             return Err(anyhow!("Cannot divide by zero (dice result was 0)"));
         }
-        result.total = number / result.total;
+        // `i32::MIN / -1` overflows, and that panics in release too
+        result.total = number
+            .checked_div(result.total)
+            .ok_or_else(result_too_large)?;
 
         let remaining_modifiers = &dice.modifiers[1..];
         if !remaining_modifiers.is_empty() {

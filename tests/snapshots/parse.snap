@@ -3204,3 +3204,18 @@ gb 1d1 * d1	OK	[1d1 mods=[Godbound(false), MultiplyDice(DiceRoll { count: 1, sid
 4d1 f1 t1 c + 2d1 t1	OK	[4d1 mods=[Failure(1), Target(1), Cancel, AddDice(DiceRoll { count: 2, sides: 1, modifiers: [Target(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 4wod8c + 2d10 t8 c	OK	[4d10 mods=[Failure(1), Target(8), Cancel, AddDice(DiceRoll { count: 2, sides: 10, modifiers: [Target(8), Cancel], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 4d10 f1 t8 c + 2d10 t8 f1 c	OK	[4d10 mods=[Failure(1), Target(8), Cancel, AddDice(DiceRoll { count: 2, sides: 10, modifiers: [Target(8), Failure(1), Cancel], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+0 - 2147483647 - 1 / 1d1 i1 i1	OK	[1d1 mods=[NumberDividedByRoll(-2147483648), Implode(Some(1)), Implode(Some(1))] label=None comment=None flags=----]
+0 - 2147483647 / 1d1 i1 i1	OK	[1d1 mods=[NumberDividedByRoll(-2147483647), Implode(Some(1)), Implode(Some(1))] label=None comment=None flags=----]
+6 / 1d1 i1 i1	OK	[1d1 mods=[NumberDividedByRoll(6), Implode(Some(1)), Implode(Some(1))] label=None comment=None flags=----]
+3d1 gb gb	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gbs gb	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gb gbs	ERR	Use one Godbound modifier, `gb` or `gbs`
+gb 3d8 gb	ERR	After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)
+4d1 fudge fudge	ERR	Use one Fudge modifier, like `4df`
+4df df	ERR	Use one Fudge modifier, like `4df`
+2d1 plot plot	ERR	Use one plot die modifier, like `3dp`
+3dp plot	ERR	Use one plot die modifier, like `3dp`
+1d1 gb + 3d1 gb	OK	[1d1 mods=[Godbound(false), AddDice(DiceRoll { count: 3, sides: 1, modifiers: [Godbound(false)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+1d1 gb + 3d1 gb gb	ERR	Use one Godbound modifier, `gb` or `gbs`
+4d1 fudge + 4d1 fudge df	ERR	Use one Fudge modifier, like `4df`
+1d1 plot + 2d1 plot plot	ERR	Use one plot die modifier, like `3dp`
