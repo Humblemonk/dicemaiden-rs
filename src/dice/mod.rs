@@ -772,7 +772,9 @@ pub(crate) fn is_semicolon_separated(results: &[RollResult]) -> bool {
         && results.iter().any(|r| r.original_expression.is_some())
 }
 
-pub(crate) const DISCORD_MESSAGE_LIMIT: usize = 2000;
+/// Discord's message limit, counted by [`message_length`]. Public so the tests
+/// check replies against this limit and counting rule, not copies of them.
+pub const DISCORD_MESSAGE_LIMIT: usize = 2000;
 
 /// Why a reply shows less than the full roll.
 const SIMPLIFIED_NOTICE: &str = "Simplified roll due to character limit";
@@ -803,9 +805,14 @@ impl TextUnit {
     }
 }
 
+/// The length of `content` as Discord counts it toward the message limit.
+pub fn message_length(content: &str) -> usize {
+    TextUnit::Utf16.of_str(content)
+}
+
 /// Whether `content` fits one Discord message as Discord counts it.
 pub fn fits_message_limit(content: &str) -> bool {
-    TextUnit::Utf16.of_str(content) <= DISCORD_MESSAGE_LIMIT
+    message_length(content) <= DISCORD_MESSAGE_LIMIT
 }
 
 /// Cut `content` to fit one Discord message, marking the cut with `...`. A send

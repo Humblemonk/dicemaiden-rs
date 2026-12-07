@@ -18,7 +18,7 @@
 
 use dicemaiden_rs::{
     commands::roll::{error_reply, roll_reply},
-    dice::rng::create_seeded_rng,
+    dice::{DISCORD_MESSAGE_LIMIT, message_length, rng::create_seeded_rng},
     parse_and_roll_with_rng,
 };
 use rand::{Rng, RngExt};
@@ -26,10 +26,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-/// Counted as Discord counts it, in UTF-16 code units. A roll reply must also
-/// fit it in bytes: the roll formatters budget in bytes, so the reply backstop
-/// (which counts UTF-16 units) never has to cut roll output.
-const DISCORD_MESSAGE_LIMIT: usize = 2000;
+// Every reply must fit DISCORD_MESSAGE_LIMIT as Discord counts it. A roll reply
+// must also fit it in bytes: the roll formatters budget in bytes, so the reply
+// backstop (which counts as Discord does) never has to cut roll output.
 /// A roll slower than this in a debug build is reported. Debug runs the dice
 /// code roughly 10-30x slower than the release binary.
 const SLOW: Duration = Duration::from_millis(250);
@@ -285,7 +284,7 @@ fn fuzz_parse_and_roll() {
         let failure = match check(&expression, roll_seed) {
             Ok((reply, elapsed, is_roll)) => {
                 slowest.push((elapsed, expression.clone()));
-                let units = reply.encode_utf16().count();
+                let units = message_length(&reply);
                 if units > DISCORD_MESSAGE_LIMIT {
                     Some((Kind::OverLimit, format!("{units} UTF-16 units")))
                 } else if is_roll && reply.len() > DISCORD_MESSAGE_LIMIT {

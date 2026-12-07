@@ -13,7 +13,10 @@
 
 use dicemaiden_rs::{
     commands::roll::{error_reply, roll_reply, strip_label_and_comment_from_expression},
-    dice::{parser, rng::create_seeded_rng, truncate_to_message_limit},
+    dice::{
+        DISCORD_MESSAGE_LIMIT, message_length, parser, rng::create_seeded_rng,
+        truncate_to_message_limit,
+    },
     format_multiple_results, format_multiple_results_with_limit, help_text, parse_and_roll,
     parse_and_roll_with_rng,
 };
@@ -173,14 +176,6 @@ fn test_roll_set_validation_all_paths() {
 // DISCORD FORMATTING AND LIMITS
 // ============================================================================
 
-/// Discord's message limit, counted as Discord counts it: in UTF-16 code units,
-/// so an emoji costs two and an arrow one, whatever their UTF-8 bytes.
-const DISCORD_MESSAGE_LIMIT: usize = 2000;
-
-fn discord_length(text: &str) -> usize {
-    text.encode_utf16().count()
-}
-
 #[test]
 fn test_message_limit_backstop_counts_utf16_units() {
     // Every reply passes through truncate_to_message_limit. Counted in bytes, it
@@ -206,12 +201,12 @@ fn test_message_limit_backstop_counts_utf16_units() {
     ];
 
     for (input, expected) in cases {
-        let label = format!("{} units, {} bytes", discord_length(&input), input.len());
+        let label = format!("{} units, {} bytes", message_length(&input), input.len());
         let reply = truncate_to_message_limit(input);
         assert!(
-            discord_length(&reply) <= DISCORD_MESSAGE_LIMIT,
+            message_length(&reply) <= DISCORD_MESSAGE_LIMIT,
             "{label}: reply is {} units",
-            discord_length(&reply)
+            message_length(&reply)
         );
         assert_eq!(reply, expected, "{label}");
     }
@@ -568,7 +563,7 @@ fn test_help_topics_within_discord_message_limit() {
         let text = help_text::generate_topic_help(topic)
             .unwrap_or_else(|| panic!("HELP_TOPICS lists '{topic}' but it has no help text"));
 
-        let units = discord_length(&text);
+        let units = message_length(&text);
         assert!(
             units <= DISCORD_MESSAGE_LIMIT,
             "/help {topic} is {units} UTF-16 units, over Discord's 2000 limit — \
@@ -886,9 +881,9 @@ fn test_error_reply_fits_discord_limit() {
     for (expr, error, expected) in cases {
         let reply = error_reply("Tester", expr, error);
         assert!(
-            discord_length(&reply) <= DISCORD_MESSAGE_LIMIT,
+            message_length(&reply) <= DISCORD_MESSAGE_LIMIT,
             "reply for '{expr}' is {} UTF-16 units, over Discord's limit",
-            discord_length(&reply)
+            message_length(&reply)
         );
         match expected {
             Some(exact) => assert_eq!(reply, exact, "reply for '{expr}'"),
