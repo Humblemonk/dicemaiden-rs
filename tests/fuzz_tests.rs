@@ -26,7 +26,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-/// Counted as Discord counts it, in UTF-16 code units.
+/// Counted as Discord counts it, in UTF-16 code units. A roll reply must also
+/// fit it in bytes: the roll formatters budget in bytes, so the reply backstop
+/// (which counts UTF-16 units) never has to cut roll output.
 const DISCORD_MESSAGE_LIMIT: usize = 2000;
 /// A roll slower than this in a debug build is reported. Debug runs the dice
 /// code roughly 10-30x slower than the release binary.
@@ -171,7 +173,10 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 
 /// Roll and format `expression` on its own thread, so a hang can be timed out.
 /// Returns the reply text, or what went wrong.
-fn check(expression: &str, roll_seed: u64) -> Result<(String, Duration), (Kind, String)> {
+/// A reply, how long it took, and whether it is roll output (not an error).
+type Checked = (String, Duration, bool);
+
+fn check(expression: &str, roll_seed: u64) -> Result<Checked, (Kind, String)> {
     let (send, receive) = mpsc::channel();
     let owned = expression.to_string();
     std::thread::spawn(move || {
@@ -179,12 +184,12 @@ fn check(expression: &str, roll_seed: u64) -> Result<(String, Duration), (Kind, 
         let outcome = std::panic::catch_unwind(|| {
             match parse_and_roll_with_rng(&owned, &mut create_seeded_rng(roll_seed)) {
                 Ok(results) if results.is_empty() => Err((Kind::EmptyResult, String::new())),
-                Ok(results) => Ok(roll_reply("Fuzzer", &owned, &results)),
-                Err(e) => Ok(error_reply("Fuzzer", &owned, &e.to_string())),
+                Ok(results) => Ok((roll_reply("Fuzzer", &owned, &results), true)),
+                Err(e) => Ok((error_reply("Fuzzer", &owned, &e.to_string()), false)),
             }
         });
         let outcome = match outcome {
-            Ok(Ok(reply)) => Ok((reply, start.elapsed())),
+            Ok(Ok((reply, is_roll))) => Ok((reply, start.elapsed(), is_roll)),
             Ok(Err(failure)) => Err(failure),
             Err(payload) => Err((Kind::Panic, panic_message(payload.as_ref()))),
         };
@@ -278,11 +283,14 @@ fn fuzz_parse_and_roll() {
             continue;
         }
         let failure = match check(&expression, roll_seed) {
-            Ok((reply, elapsed)) => {
+            Ok((reply, elapsed, is_roll)) => {
                 slowest.push((elapsed, expression.clone()));
                 let units = reply.encode_utf16().count();
                 if units > DISCORD_MESSAGE_LIMIT {
                     Some((Kind::OverLimit, format!("{units} UTF-16 units")))
+                } else if is_roll && reply.len() > DISCORD_MESSAGE_LIMIT {
+                    let bytes = reply.len();
+                    Some((Kind::OverLimit, format!("roll output is {bytes} bytes")))
                 } else if elapsed > SLOW {
                     Some((Kind::Slow, format!("{elapsed:?}")))
                 } else {
