@@ -774,6 +774,11 @@ pub(crate) fn is_semicolon_separated(results: &[RollResult]) -> bool {
 
 /// Discord's message limit, counted by [`message_length`]. Public so the tests
 /// check replies against this limit and counting rule, not copies of them.
+///
+/// The roll formatters deliberately budget against it in bytes (see
+/// `TextUnit`): a byte budget is never looser than Discord's count, so roll
+/// output is simplified with a notice instead of being cut by the backstop. A
+/// roll budget must subtract byte lengths (`str::len`), never `message_length`.
 pub const DISCORD_MESSAGE_LIMIT: usize = 2000;
 
 /// Why a reply shows less than the full roll.

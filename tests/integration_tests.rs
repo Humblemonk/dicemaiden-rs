@@ -248,7 +248,7 @@ fn test_message_length_limits() {
         let formatted = format_multiple_results_with_limit(&results);
 
         assert!(
-            formatted.len() <= 2000,
+            formatted.len() <= DISCORD_MESSAGE_LIMIT,
             "'{expression}' output is {} chars, over Discord's limit",
             formatted.len()
         );
@@ -308,7 +308,7 @@ fn test_roll_reply_keeps_totals_near_the_limit() {
             let reply = roll_reply(name, request, &results);
 
             assert!(
-                reply.len() <= 2000,
+                reply.len() <= DISCORD_MESSAGE_LIMIT,
                 "'{expression}' (seed {seed}) reply is {} bytes: {reply}",
                 reply.len()
             );
@@ -347,7 +347,10 @@ fn test_simplified_reply_says_so_and_keeps_semicolon_requests() {
                 .unwrap_or_else(|e| panic!("'{expression}' should roll: {e}"));
             let reply = roll_reply("Tester", expression, &results);
 
-            assert!(reply.len() <= 2000, "'{expression}' (seed {seed}): {reply}");
+            assert!(
+                reply.len() <= DISCORD_MESSAGE_LIMIT,
+                "'{expression}' (seed {seed}): {reply}"
+            );
             assert!(
                 reply.ends_with("*Note: Simplified roll due to character limit*"),
                 "'{expression}' (seed {seed}) should say it was simplified: {reply}"

@@ -15,7 +15,7 @@
 - `/help alias`, `/help system` and `/help aliens` show their full page again; their
   last lines were cut off.
 - An error on a long roll typed with accented or non-Latin characters now shows the
-  roll you typed; before, it showed only the error, cut off.
+  roll you typed; before, it showed only the error.
 
 ## [2.2.1] - 2026-11-28
 

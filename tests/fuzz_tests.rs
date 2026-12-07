@@ -170,11 +170,11 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
         .unwrap_or_else(|| "non-string panic".to_string())
 }
 
-/// Roll and format `expression` on its own thread, so a hang can be timed out.
-/// Returns the reply text, or what went wrong.
 /// A reply, how long it took, and whether it is roll output (not an error).
 type Checked = (String, Duration, bool);
 
+/// Roll and format `expression` on its own thread, so a hang can be timed out.
+/// Returns the reply, or what went wrong.
 fn check(expression: &str, roll_seed: u64) -> Result<Checked, (Kind, String)> {
     let (send, receive) = mpsc::channel();
     let owned = expression.to_string();
