@@ -12822,3 +12822,63 @@ gb 1d1 * d1	seed=99991	total=1 successes=None failures=None botches=None kept=[1
 4d10 f1 t8 c + 2d10 t8 f1 c	seed=42	total=33 successes=Some(1) failures=Some(0) botches=None kept=[6, 6, 3, 2] dropped=[] individual=[2, 6, 3, 6, 9, 7] implosions=[] groups=[("base", [6, 6, 3, 2], []), ("add", [9, 7], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[6, 6, 3, 2]` + `[9, 7]` = **1** successes
 4d10 f1 t8 c + 2d10 t8 f1 c	seed=1337	total=40 successes=Some(2) failures=Some(0) botches=None kept=[9, 7, 7, 2] dropped=[] individual=[9, 7, 2, 7, 10, 5] implosions=[] groups=[("base", [9, 7, 7, 2], []), ("add", [10, 5], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[9, 7, 7, 2]` + `[10, 5]` = **2** successes
 4d10 f1 t8 c + 2d10 t8 f1 c	seed=99991	total=40 successes=Some(3) failures=Some(0) botches=None kept=[10, 10, 8, 4] dropped=[] individual=[10, 10, 4, 8, 5, 3] implosions=[] groups=[("base", [10, 10, 8, 4], []), ("add", [5, 3], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[10, 10, 8, 4]` + `[5, 3]` = **3** successes
+0 - 2147483647 - 1 / 1d1 i1 i1	seed=1	ERR	Result is too large
+0 - 2147483647 - 1 / 1d1 i1 i1	seed=42	ERR	Result is too large
+0 - 2147483647 - 1 / 1d1 i1 i1	seed=1337	ERR	Result is too large
+0 - 2147483647 - 1 / 1d1 i1 i1	seed=99991	ERR	Result is too large
+0 - 2147483647 / 1d1 i1 i1	seed=1	total=2147483647 successes=None failures=None botches=None kept=[1] dropped=[] individual=[1] implosions=[1, 1] groups=[("base", [1], []), ("subtract", [1], []), ("subtract", [1], [])] notes=["1 die imploded", "1 die imploded"] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` - `[1]` - `[1]` = **2147483647**\n*Note: 1 die imploded*\n*Note: 1 die imploded*
+0 - 2147483647 / 1d1 i1 i1	seed=42	total=2147483647 successes=None failures=None botches=None kept=[1] dropped=[] individual=[1] implosions=[1, 1] groups=[("base", [1], []), ("subtract", [1], []), ("subtract", [1], [])] notes=["1 die imploded", "1 die imploded"] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` - `[1]` - `[1]` = **2147483647**\n*Note: 1 die imploded*\n*Note: 1 die imploded*
+0 - 2147483647 / 1d1 i1 i1	seed=1337	total=2147483647 successes=None failures=None botches=None kept=[1] dropped=[] individual=[1] implosions=[1, 1] groups=[("base", [1], []), ("subtract", [1], []), ("subtract", [1], [])] notes=["1 die imploded", "1 die imploded"] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` - `[1]` - `[1]` = **2147483647**\n*Note: 1 die imploded*\n*Note: 1 die imploded*
+0 - 2147483647 / 1d1 i1 i1	seed=99991	total=2147483647 successes=None failures=None botches=None kept=[1] dropped=[] individual=[1] implosions=[1, 1] groups=[("base", [1], []), ("subtract", [1], []), ("subtract", [1], [])] notes=["1 die imploded", "1 die imploded"] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` - `[1]` - `[1]` = **2147483647**\n*Note: 1 die imploded*\n*Note: 1 die imploded*
+6 / 1d1 i1 i1	seed=1	total=-6 successes=None failures=None botches=None kept=[1] dropped=[] individual=[1] implosions=[1, 1] groups=[("base", [1], []), ("subtract", [1], []), ("subtract", [1], [])] notes=["1 die imploded", "1 die imploded"] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` - `[1]` - `[1]` = **-6**\n*Note: 1 die imploded*\n*Note: 1 die imploded*
+6 / 1d1 i1 i1	seed=42	total=-6 successes=None failures=None botches=None kept=[1] dropped=[] individual=[1] implosions=[1, 1] groups=[("base", [1], []), ("subtract", [1], []), ("subtract", [1], [])] notes=["1 die imploded", "1 die imploded"] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` - `[1]` - `[1]` = **-6**\n*Note: 1 die imploded*\n*Note: 1 die imploded*
+6 / 1d1 i1 i1	seed=1337	total=-6 successes=None failures=None botches=None kept=[1] dropped=[] individual=[1] implosions=[1, 1] groups=[("base", [1], []), ("subtract", [1], []), ("subtract", [1], [])] notes=["1 die imploded", "1 die imploded"] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` - `[1]` - `[1]` = **-6**\n*Note: 1 die imploded*\n*Note: 1 die imploded*
+6 / 1d1 i1 i1	seed=99991	total=-6 successes=None failures=None botches=None kept=[1] dropped=[] individual=[1] implosions=[1, 1] groups=[("base", [1], []), ("subtract", [1], []), ("subtract", [1], [])] notes=["1 die imploded", "1 die imploded"] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` - `[1]` - `[1]` = **-6**\n*Note: 1 die imploded*\n*Note: 1 die imploded*
+3d1 gb gb	seed=1	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gb gb	seed=42	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gb gb	seed=1337	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gb gb	seed=99991	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gbs gb	seed=1	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gbs gb	seed=42	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gbs gb	seed=1337	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gbs gb	seed=99991	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gb gbs	seed=1	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gb gbs	seed=42	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gb gbs	seed=1337	ERR	Use one Godbound modifier, `gb` or `gbs`
+3d1 gb gbs	seed=99991	ERR	Use one Godbound modifier, `gb` or `gbs`
+gb 3d8 gb	seed=1	ERR	After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)
+gb 3d8 gb	seed=42	ERR	After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)
+gb 3d8 gb	seed=1337	ERR	After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)
+gb 3d8 gb	seed=99991	ERR	After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)
+4d1 fudge fudge	seed=1	ERR	Use one Fudge modifier, like `4df`
+4d1 fudge fudge	seed=42	ERR	Use one Fudge modifier, like `4df`
+4d1 fudge fudge	seed=1337	ERR	Use one Fudge modifier, like `4df`
+4d1 fudge fudge	seed=99991	ERR	Use one Fudge modifier, like `4df`
+4df df	seed=1	ERR	Use one Fudge modifier, like `4df`
+4df df	seed=42	ERR	Use one Fudge modifier, like `4df`
+4df df	seed=1337	ERR	Use one Fudge modifier, like `4df`
+4df df	seed=99991	ERR	Use one Fudge modifier, like `4df`
+2d1 plot plot	seed=1	ERR	Use one plot die modifier, like `3dp`
+2d1 plot plot	seed=42	ERR	Use one plot die modifier, like `3dp`
+2d1 plot plot	seed=1337	ERR	Use one plot die modifier, like `3dp`
+2d1 plot plot	seed=99991	ERR	Use one plot die modifier, like `3dp`
+3dp plot	seed=1	ERR	Use one plot die modifier, like `3dp`
+3dp plot	seed=42	ERR	Use one plot die modifier, like `3dp`
+3dp plot	seed=1337	ERR	Use one plot die modifier, like `3dp`
+3dp plot	seed=99991	ERR	Use one plot die modifier, like `3dp`
+1d1 gb + 3d1 gb	seed=1	total=4 successes=None failures=None botches=None kept=[1, 1, 1, 1] dropped=[] individual=[1, 1, 1, 1] implosions=[] groups=[("base", [1], []), ("add", [1, 1, 1], [])] notes=["Damage chart conversions: [1 → 0, 1 → 0, 1 → 0]", "Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)", "Damage chart: 4 → 1", "Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)"] label=None comment=None godbound=Some(1) fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` + `[1, 1, 1]` = **1** damage\n*Note: Damage chart conversions: [1 → 0, 1 → 0, 1 → 0]*\n*Note: Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)*\n*Note: Damage chart: 4 → 1*\n*Note: Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)*
+1d1 gb + 3d1 gb	seed=42	total=4 successes=None failures=None botches=None kept=[1, 1, 1, 1] dropped=[] individual=[1, 1, 1, 1] implosions=[] groups=[("base", [1], []), ("add", [1, 1, 1], [])] notes=["Damage chart conversions: [1 → 0, 1 → 0, 1 → 0]", "Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)", "Damage chart: 4 → 1", "Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)"] label=None comment=None godbound=Some(1) fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` + `[1, 1, 1]` = **1** damage\n*Note: Damage chart conversions: [1 → 0, 1 → 0, 1 → 0]*\n*Note: Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)*\n*Note: Damage chart: 4 → 1*\n*Note: Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)*
+1d1 gb + 3d1 gb	seed=1337	total=4 successes=None failures=None botches=None kept=[1, 1, 1, 1] dropped=[] individual=[1, 1, 1, 1] implosions=[] groups=[("base", [1], []), ("add", [1, 1, 1], [])] notes=["Damage chart conversions: [1 → 0, 1 → 0, 1 → 0]", "Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)", "Damage chart: 4 → 1", "Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)"] label=None comment=None godbound=Some(1) fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` + `[1, 1, 1]` = **1** damage\n*Note: Damage chart conversions: [1 → 0, 1 → 0, 1 → 0]*\n*Note: Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)*\n*Note: Damage chart: 4 → 1*\n*Note: Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)*
+1d1 gb + 3d1 gb	seed=99991	total=4 successes=None failures=None botches=None kept=[1, 1, 1, 1] dropped=[] individual=[1, 1, 1, 1] implosions=[] groups=[("base", [1], []), ("add", [1, 1, 1], [])] notes=["Damage chart conversions: [1 → 0, 1 → 0, 1 → 0]", "Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)", "Damage chart: 4 → 1", "Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)"] label=None comment=None godbound=Some(1) fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[1]` + `[1, 1, 1]` = **1** damage\n*Note: Damage chart conversions: [1 → 0, 1 → 0, 1 → 0]*\n*Note: Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)*\n*Note: Damage chart: 4 → 1*\n*Note: Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)*
+1d1 gb + 3d1 gb gb	seed=1	ERR	Use one Godbound modifier, `gb` or `gbs`
+1d1 gb + 3d1 gb gb	seed=42	ERR	Use one Godbound modifier, `gb` or `gbs`
+1d1 gb + 3d1 gb gb	seed=1337	ERR	Use one Godbound modifier, `gb` or `gbs`
+1d1 gb + 3d1 gb gb	seed=99991	ERR	Use one Godbound modifier, `gb` or `gbs`
+4d1 fudge + 4d1 fudge df	seed=1	ERR	Use one Fudge modifier, like `4df`
+4d1 fudge + 4d1 fudge df	seed=42	ERR	Use one Fudge modifier, like `4df`
+4d1 fudge + 4d1 fudge df	seed=1337	ERR	Use one Fudge modifier, like `4df`
+4d1 fudge + 4d1 fudge df	seed=99991	ERR	Use one Fudge modifier, like `4df`
+1d1 plot + 2d1 plot plot	seed=1	ERR	Use one plot die modifier, like `3dp`
+1d1 plot + 2d1 plot plot	seed=42	ERR	Use one plot die modifier, like `3dp`
+1d1 plot + 2d1 plot plot	seed=1337	ERR	Use one plot die modifier, like `3dp`
+1d1 plot + 2d1 plot plot	seed=99991	ERR	Use one plot die modifier, like `3dp`

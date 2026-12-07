@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.2.2] - 2026-12-06
+
+## Changed
+
+- Godbound, Fudge and plot dice take one modifier per set of dice: `3d8 gb gb`, `4df df`
+  and `3dp plot` now give an error. Before, repeating one could stall the bot, and a
+  second `df` or `plot` on the same dice changed the total again.
+
+## Fixed
+
+- Dividing a number by dice no longer crashes the bot when the result is too large;
+  it gives an error instead.
+- `/help alias`, `/help system` and `/help aliens` show their full page again; their
+  last lines were cut off.
+- An error on a long roll typed with accented or non-Latin characters now shows the
+  roll you typed; before, it showed only the error.
+
 ## [2.2.1] - 2026-11-28
 
 ## Changed

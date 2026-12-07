@@ -13,7 +13,10 @@
 
 use dicemaiden_rs::{
     commands::roll::{error_reply, roll_reply, strip_label_and_comment_from_expression},
-    dice::{parser, rng::create_seeded_rng},
+    dice::{
+        DISCORD_MESSAGE_LIMIT, message_length, parser, rng::create_seeded_rng,
+        truncate_to_message_limit,
+    },
     format_multiple_results, format_multiple_results_with_limit, help_text, parse_and_roll,
     parse_and_roll_with_rng,
 };
@@ -174,6 +177,42 @@ fn test_roll_set_validation_all_paths() {
 // ============================================================================
 
 #[test]
+fn test_message_limit_backstop_counts_utf16_units() {
+    // Every reply passes through truncate_to_message_limit. Counted in bytes, it
+    // cut replies Discord would have taken whole: /help alias lost its last
+    // entries. Over the limit it must cut on a char boundary and still fit,
+    // "..." included.
+    let a = |n: usize| "a".repeat(n);
+    let dice = |n: usize| "🎲".repeat(n); // 4 bytes, 2 units each
+    let accents = |n: usize| "é".repeat(n); // 2 bytes, 1 unit each
+
+    // (input, expected reply)
+    let cases = vec![
+        (a(2000), a(2000)),
+        (a(2001), a(1997) + "..."),
+        (dice(999) + "a", dice(999) + "a"),
+        (dice(1000), dice(1000)),
+        (accents(2000), accents(2000)),
+        (accents(2001), accents(1997) + "..."),
+        (a(1999) + "🎲", a(1997) + "..."),
+        (dice(1000) + "a", dice(998) + "..."),
+        (a(1) + &dice(1000), a(1) + &dice(998) + "..."),
+        (dice(5000), dice(998) + "..."),
+    ];
+
+    for (input, expected) in cases {
+        let label = format!("{} units, {} bytes", message_length(&input), input.len());
+        let reply = truncate_to_message_limit(input);
+        assert!(
+            message_length(&reply) <= DISCORD_MESSAGE_LIMIT,
+            "{label}: reply is {} units",
+            message_length(&reply)
+        );
+        assert_eq!(reply, expected, "{label}");
+    }
+}
+
+#[test]
 fn test_roll_set_formatting() {
     // Test roll set formatting with totals
     assert_roll_set_formatting("3 2d6", 3);
@@ -209,7 +248,7 @@ fn test_message_length_limits() {
         let formatted = format_multiple_results_with_limit(&results);
 
         assert!(
-            formatted.len() <= 2000,
+            formatted.len() <= DISCORD_MESSAGE_LIMIT,
             "'{expression}' output is {} chars, over Discord's limit",
             formatted.len()
         );
@@ -269,7 +308,7 @@ fn test_roll_reply_keeps_totals_near_the_limit() {
             let reply = roll_reply(name, request, &results);
 
             assert!(
-                reply.len() <= 2000,
+                reply.len() <= DISCORD_MESSAGE_LIMIT,
                 "'{expression}' (seed {seed}) reply is {} bytes: {reply}",
                 reply.len()
             );
@@ -308,7 +347,10 @@ fn test_simplified_reply_says_so_and_keeps_semicolon_requests() {
                 .unwrap_or_else(|e| panic!("'{expression}' should roll: {e}"));
             let reply = roll_reply("Tester", expression, &results);
 
-            assert!(reply.len() <= 2000, "'{expression}' (seed {seed}): {reply}");
+            assert!(
+                reply.len() <= DISCORD_MESSAGE_LIMIT,
+                "'{expression}' (seed {seed}): {reply}"
+            );
             assert!(
                 reply.ends_with("*Note: Simplified roll due to character limit*"),
                 "'{expression}' (seed {seed}) should say it was simplified: {reply}"
@@ -515,20 +557,26 @@ fn test_help_system_integration() {
 
 #[test]
 fn test_help_topics_within_discord_message_limit() {
-    // Help responses are sent verbatim, with none of the truncation that
-    // format_multiple_results_with_limit applies to roll output, so a topic
-    // that outgrows Discord's 2000 character cap fails to send entirely.
-    // Discord counts UTF-16 code units, which is what the emoji and arrows
-    // in these strings actually cost.
+    // Help responses get none of the fitting that format_multiple_results_within
+    // applies to roll output, so a topic over Discord's 2000 UTF-16 units is cut
+    // by the reply backstop. It must pass that backstop whole: counting bytes,
+    // it cut /help alias, system and aliens, which fit Discord but not 2000
+    // bytes for their emoji and arrows.
     for topic in help_text::HELP_TOPICS {
         let text = help_text::generate_topic_help(topic)
             .unwrap_or_else(|| panic!("HELP_TOPICS lists '{topic}' but it has no help text"));
 
-        let units = text.encode_utf16().count();
+        let units = message_length(&text);
         assert!(
-            units <= 2000,
+            units <= DISCORD_MESSAGE_LIMIT,
             "/help {topic} is {units} UTF-16 units, over Discord's 2000 limit — \
              split it into its own topic rather than growing this page"
+        );
+        assert_eq!(
+            truncate_to_message_limit(text.clone()),
+            text,
+            "/help {topic} ({units} units, {} bytes) is cut before it is sent",
+            text.len()
         );
     }
 }
@@ -811,7 +859,10 @@ fn test_error_reply_fits_discord_limit() {
     let long_modifier = "z".repeat(990);
     let long_expr = format!("1d6 {long_modifier}");
     let unknown = format!("Unknown modifier: {long_modifier}");
-    let huge_error = "é".repeat(1500); // multi-byte, so the cut must respect char boundaries
+    // Multi-byte: over 2000 bytes but within Discord's 2000 units, sent whole
+    let wide_error = "é".repeat(1500);
+    let wide_reply = format!("🎲 **Tester** used `1d6` - ❌ **Error**: {wide_error}");
+    let huge_error = "é".repeat(2500); // the cut must respect char boundaries
 
     // (expression, error, exact reply, or None when it is too long to send whole)
     let cases = vec![
@@ -826,15 +877,16 @@ fn test_error_reply_fits_discord_limit() {
             Some("🎲 **Tester** ❌ **Error**: Input too long: 1200 characters (max 1000)"),
         ),
         (long_expr.as_str(), unknown.as_str(), None),
+        ("1d6", wide_error.as_str(), Some(wide_reply.as_str())),
         ("1d6", huge_error.as_str(), None),
     ];
 
     for (expr, error, expected) in cases {
         let reply = error_reply("Tester", expr, error);
         assert!(
-            reply.len() <= 2000,
-            "reply for '{expr}' is {} bytes, over Discord's limit",
-            reply.len()
+            message_length(&reply) <= DISCORD_MESSAGE_LIMIT,
+            "reply for '{expr}' is {} UTF-16 units, over Discord's limit",
+            message_length(&reply)
         );
         match expected {
             Some(exact) => assert_eq!(reply, exact, "reply for '{expr}'"),

@@ -253,42 +253,98 @@ fn test_full_dice_budget_stays_within_latency_budget() {
 /// 1s in release and 10s in debug catch it without flaking on CI.
 #[test]
 fn test_stacked_keep_and_drop_stay_within_latency_budget() {
-    const BUDGET_MICROS: u128 = if cfg!(debug_assertions) {
-        10_000_000
-    } else {
-        1_000_000
-    };
-    const MAX_INPUT_LENGTH: usize = 1000;
-    // 32,000 dice: 500d6 doubled six times by `e1`
-    const POOL: &str = "500d6 e1 e1 e1 e1 e1 e1";
-
-    // Append `token(n)` for n counting down from 31999 until the input is full
-    let fill = |token: &dyn Fn(usize) -> String| {
-        let mut expression = POOL.to_string();
-        for n in (1..32_000).rev() {
-            let next = token(n);
-            if expression.len() + next.len() > MAX_INPUT_LENGTH {
-                break;
-            }
-            expression.push_str(&next);
-        }
-        expression
-    };
     let cases = vec![
-        (fill(&|n| format!(" k{n}")), "stacked keep highest"),
-        (fill(&|n| format!(" kl{n}")), "stacked keep lowest"),
-        (fill(&|n| format!(" km{n}")), "stacked keep middle"),
-        (fill(&|_| " d1".to_string()), "stacked drop"),
-        (format!("{POOL} d31998"), "drop all but two"),
+        (
+            stacked_to_input_limit(&|n| format!(" k{n}")),
+            "stacked keep highest",
+        ),
+        (
+            stacked_to_input_limit(&|n| format!(" kl{n}")),
+            "stacked keep lowest",
+        ),
+        (
+            stacked_to_input_limit(&|n| format!(" km{n}")),
+            "stacked keep middle",
+        ),
+        (
+            stacked_to_input_limit(&|_| " d1".to_string()),
+            "stacked drop",
+        ),
+        (format!("{STACKING_POOL} d31998"), "drop all but two"),
     ];
 
     for (expression, description) in &cases {
-        assert!(
-            expression.len() <= MAX_INPUT_LENGTH,
-            "{description} is too long"
-        );
-        assert_rolls_within(expression, description, 1, BUDGET_MICROS);
+        assert_rolls_within(expression, description, 1, STACKED_BUDGET_MICROS);
     }
+}
+
+/// Game-system tokens that read the whole pool, stacked to the input limit.
+/// Stacked `gb` wrote a note listing every die once per token: ~93 MB of notes
+/// and 0.56s of CPU in release for one roll. Stacked `df` and `plot` rebuilt
+/// the pool's symbols per token (0.1-0.2s in release). Those are refused after
+/// the first; the rest cost one cheap pass each (at most ~0.16s in a debug
+/// build, for `b`).
+///
+/// The notes cap is the deterministic guard: one `gb` on this pool writes
+/// ~290 KB, and a token that writes a pool-sized note per occurrence passes
+/// 1 MB long before it passes the time budget.
+#[test]
+fn test_stacked_system_tokens_stay_within_budget() {
+    const MAX_NOTES_BYTES: usize = 1_000_000;
+
+    let refused = ["gb", "gbs", "df", "fudge", "plot"];
+    let rolled = [
+        "t4", "tl4", "t4ds6", "tl4ds1", "f1", "b1", "b", "c", "hsn", "hsh", "dh", "alien",
+        "aliens1", "fitd", "tdh", "tdhc", "cs1", "ess1", "esss1", "tn12", "wng", "wngdn2",
+    ];
+
+    for token in refused {
+        let expression = stacked_to_input_limit(&|_| format!(" {token}"));
+        assert!(
+            parse_and_roll(&expression).is_err(),
+            "stacked `{token}` must be refused"
+        );
+    }
+    for token in rolled {
+        let expression = stacked_to_input_limit(&|_| format!(" {token}"));
+        let description = format!("stacked `{token}`");
+        assert_rolls_within(&expression, &description, 1, STACKED_BUDGET_MICROS);
+        let notes_bytes: usize = parse_and_roll(&expression)
+            .unwrap()
+            .iter()
+            .flat_map(|result| &result.notes)
+            .map(String::len)
+            .sum();
+        assert!(
+            notes_bytes <= MAX_NOTES_BYTES,
+            "{description} wrote {notes_bytes} bytes of notes, cap is {MAX_NOTES_BYTES}"
+        );
+    }
+}
+
+/// Discord's input limit for one `/roll`.
+const MAX_INPUT_LENGTH: usize = 1000;
+/// 32,000 dice: 500d6 doubled six times by `e1`
+const STACKING_POOL: &str = "500d6 e1 e1 e1 e1 e1 e1";
+/// One pass per stacked modifier over 32,000 dice; see the keep/drop test.
+const STACKED_BUDGET_MICROS: u128 = if cfg!(debug_assertions) {
+    10_000_000
+} else {
+    1_000_000
+};
+
+/// `STACKING_POOL` with `token(n)` appended for n counting down from 31999
+/// until the input is full.
+fn stacked_to_input_limit(token: &dyn Fn(usize) -> String) -> String {
+    let mut expression = STACKING_POOL.to_string();
+    for n in (1..32_000).rev() {
+        let next = token(n);
+        if expression.len() + next.len() > MAX_INPUT_LENGTH {
+            break;
+        }
+        expression.push_str(&next);
+    }
+    expression
 }
 
 /// Roll `expression`, which must succeed (an error returns early and would time
