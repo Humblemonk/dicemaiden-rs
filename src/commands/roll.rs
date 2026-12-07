@@ -215,7 +215,7 @@ pub fn error_reply(display_name: &str, clean_expr: &str, error: &str) -> String 
     // (`1d20 \u{202E}+ 5`) read "Unknown modifier: " with nothing after it
     let error = name_bidi_controls(error);
     let with_request = format!("🎲 **{display_name}** used `{clean_expr}` - ❌ **Error**: {error}");
-    if !error.contains("Input too long") && with_request.len() <= dice::DISCORD_MESSAGE_LIMIT {
+    if !error.contains("Input too long") && dice::fits_message_limit(&with_request) {
         return strip_bidi_controls(&with_request);
     }
 

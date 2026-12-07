@@ -777,20 +777,63 @@ pub(crate) const DISCORD_MESSAGE_LIMIT: usize = 2000;
 /// Why a reply shows less than the full roll.
 const SIMPLIFIED_NOTICE: &str = "Simplified roll due to character limit";
 
+/// How a length limit counts text.
+///
+/// Discord counts a message in UTF-16 code units, so the backstop on every reply
+/// does too: counted in bytes, `/help alias` (under 2000 units, but over 2000
+/// bytes for its arrows and emoji) lost its last entries. The roll formatters'
+/// budgets stay in bytes, which are never fewer than UTF-16 units, so roll
+/// output that fits its budget always fits the message and is never re-cut.
+#[derive(Clone, Copy)]
+enum TextUnit {
+    Bytes,
+    Utf16,
+}
+
+impl TextUnit {
+    fn of_char(self, c: char) -> usize {
+        match self {
+            TextUnit::Bytes => c.len_utf8(),
+            TextUnit::Utf16 => c.len_utf16(),
+        }
+    }
+
+    fn of_str(self, text: &str) -> usize {
+        text.chars().map(|c| self.of_char(c)).sum()
+    }
+}
+
+/// Whether `content` fits one Discord message as Discord counts it.
+pub fn fits_message_limit(content: &str) -> bool {
+    TextUnit::Utf16.of_str(content) <= DISCORD_MESSAGE_LIMIT
+}
+
 /// Cut `content` to fit one Discord message, marking the cut with `...`. A send
 /// over the limit fails outright and the user sees "interaction failed", so
 /// every reply passes through this before it goes out.
 pub fn truncate_to_message_limit(content: String) -> String {
-    truncate_to(content, DISCORD_MESSAGE_LIMIT)
+    truncate_to(content, DISCORD_MESSAGE_LIMIT, TextUnit::Utf16)
 }
 
-/// Cut `content` to at most `limit` bytes, marking the cut with `...`.
-fn truncate_to(mut content: String, limit: usize) -> String {
-    if content.len() > limit {
-        // Cut on a char boundary: `truncate` panics inside a multi-byte char (emoji)
-        content.truncate(content.floor_char_boundary(limit.saturating_sub(3)));
-        content.push_str("...");
+/// Cut `content` to at most `limit` units, marking the cut with `...`.
+fn truncate_to(mut content: String, limit: usize, unit: TextUnit) -> String {
+    if unit.of_str(&content) <= limit {
+        return content;
     }
+    // "..." is 3 units either way. Cut before the first char that would end past
+    // the room left, which is always a char boundary: `truncate` panics inside a
+    // multi-byte char (emoji)
+    let room = limit.saturating_sub(3);
+    let mut used = 0;
+    let cut = content
+        .char_indices()
+        .find_map(|(at, c)| {
+            used += unit.of_char(c);
+            (used > room).then_some(at)
+        })
+        .unwrap_or(content.len());
+    content.truncate(cut);
+    content.push_str("...");
     content
 }
 
@@ -866,7 +909,7 @@ pub fn format_multiple_results_within(results: &[RollResult], budget: usize) -> 
     }
 
     // Level 4: Emergency truncation
-    truncate_to(level3_output, budget)
+    truncate_to(level3_output, budget, TextUnit::Bytes)
 }
 
 /// Format ultra-compact results (totals only, minimal text)

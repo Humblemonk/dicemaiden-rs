@@ -26,6 +26,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+/// Counted as Discord counts it, in UTF-16 code units.
 const DISCORD_MESSAGE_LIMIT: usize = 2000;
 /// A roll slower than this in a debug build is reported. Debug runs the dice
 /// code roughly 10-30x slower than the release binary.
@@ -279,8 +280,9 @@ fn fuzz_parse_and_roll() {
         let failure = match check(&expression, roll_seed) {
             Ok((reply, elapsed)) => {
                 slowest.push((elapsed, expression.clone()));
-                if reply.len() > DISCORD_MESSAGE_LIMIT {
-                    Some((Kind::OverLimit, format!("{} bytes", reply.len())))
+                let units = reply.encode_utf16().count();
+                if units > DISCORD_MESSAGE_LIMIT {
+                    Some((Kind::OverLimit, format!("{units} UTF-16 units")))
                 } else if elapsed > SLOW {
                     Some((Kind::Slow, format!("{elapsed:?}")))
                 } else {

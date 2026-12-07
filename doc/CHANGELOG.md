@@ -12,6 +12,8 @@
 
 - Dividing a number by dice no longer crashes the bot when the result is too large;
   it gives an error instead.
+- `/help alias`, `/help system` and `/help aliens` show their full page again; their
+  last lines were cut off.
 
 ## [2.2.1] - 2026-11-28
 
