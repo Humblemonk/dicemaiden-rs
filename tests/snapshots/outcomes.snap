@@ -450,7 +450,7 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d20 * 2	always-ok n=Some(1)
 1d20 + 10	always-ok n=Some(1)
 1d20 + 1d4	always-ok n=Some(1)
-1d20 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `1d20` has no target to add them to. Write the target before the `+` to count every die (for example `1d20 t7 + 1d6`)"}
+1d20 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `1d20` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d20 t7 + 1d6`)"}
 1d20 + 2	always-ok n=Some(1)
 1d20 + 3	always-ok n=Some(1)
 1d20 + 5	always-ok n=Some(1)
@@ -572,7 +572,7 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d6 + + 5	always-err {"Invalid modifier '+' - contains operator"}
 1d6 + 1d3 killing (fractional notation)	always-err {"Invalid keep value in 'killing'"}
 1d6 + 1d6 + 1d6 + 1d6	always-ok n=Some(1)
-1d6 + 1d6 t4f1ie6 + 1d6 e6k1	always-err {"A target after `+ 1d6` counts only those dice, and `1d6` has no target to add them to. Write the target before the `+` to count every die (for example `1d6 t7 + 1d6`)"}
+1d6 + 1d6 t4f1ie6 + 1d6 e6k1	always-err {"A target after `+ 1d6` counts only those dice, and `1d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d6 t7 + 1d6`)"}
 1d6 + 4 - 2	always-ok n=Some(1)
 1d6 + 5	always-ok n=Some(1)
 1d6 adv1 + 4 - 2	always-ok n=Some(1)
@@ -604,7 +604,7 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d6+	always-err {"Invalid modifier '+' - contains operator"}
 1d6++5	always-err {"Invalid modifier '+' - contains operator"}
 1d6+2d6	always-ok n=Some(1)
-1d6+3d10 t7	always-err {"A target after `+ 3d10` counts only those dice, and `1d6` has no target to add them to. Write the target before the `+` to count every die (for example `1d6 t7 + 3d10`)"}
+1d6+3d10 t7	always-err {"A target after `+ 3d10` counts only those dice, and `1d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d6 t7 + 3d10`)"}
 1d6+5	always-ok n=Some(1)
 1d6/0	always-err {"Cannot divide by zero"}
 1d6;1d6	always-ok n=Some(2)
@@ -1022,7 +1022,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 2d6 ie6 adv1 + 5	always-ok n=Some(1)
 2d6 ie6 adv1 k1	always-ok n=Some(1)
 2d6 ie6 d1	always-ok n=Some(1)
-2d6 k2 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `2d6` has no target to add them to. Write the target before the `+` to count every die (for example `2d6 t7 + 1d6`)"}
+2d6 k2 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `2d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d6 t7 + 1d6`)"}
 2d6 k2 d0	always-err {"Cannot drop 0 dice"}
 2d6 k2 l	always-err {"Unrecognized modifier pattern: 'l' in 'l'"}
 2d6 lf4	always-ok n=Some(1)
@@ -1465,7 +1465,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 4d6 dis2 * 2	always-ok n=Some(1)
 4d6 e	always-ok n=Some(1)
 4d6 e6	always-ok n=Some(1)
-4d6 e6 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `4d6` has no target to add them to. Write the target before the `+` to count every die (for example `4d6 t7 + 1d6`)"}
+4d6 e6 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `4d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `4d6 t7 + 1d6`)"}
 4d6 e6 ie6	always-ok n=Some(1)
 4d6 f1 b1	always-ok n=Some(1)
 4d6 fitd	always-ok n=Some(1)
@@ -2612,8 +2612,8 @@ alien3s9p	always-ok n=Some(1)
 2d1 t1 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
 2d1 t1 * 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
 2d1 t1 / 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
-2d1 - 1d1 t1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
-2d1 * 1d1 t1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
+2d1 - 1d1 t1	always-err {"A target after `- 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
+2d1 * 1d1 t1	always-err {"A target after `* 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
 2d1 tl1 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
 2d1 t1ds1 * 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
 2d1 tl1ds1 / 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
@@ -2670,13 +2670,13 @@ vtm0h1	always-err {"Invalid dice expression: vtm0h1"}
 vtm10h3	always-ok n=Some(1)
 vtm1h1	always-ok n=Some(1)
 vtm31h2	always-err {"Invalid dice expression: vtm31h2"}
-vtm3h4	always-err {"Invalid dice expression: vtm3h4"}
+vtm3h4	always-err {"VtM Hunger dice (4) can't be more than the pool (3)"}
 vtm4h0 * 2	always-ok n=Some(1)
 vtm5	always-err {"Invalid dice expression: vtm5"}
 vtm5h	always-err {"Invalid dice expression: vtm5h"}
 vtm5h1 - 1	always-ok n=Some(1)
 vtm5h2	always-ok n=Some(1)
-vtm5h6	always-err {"Invalid dice expression: vtm5h6"}
+vtm5h6	always-err {"VtM Hunger dice (6) can't be more than the pool (5)"}
 vtm6h2 + 2	always-ok n=Some(1)
 vtm8h3 / 2	always-ok n=Some(1)
 vtmh2	always-err {"Invalid dice expression: vtmh2"}
@@ -2971,14 +2971,14 @@ p s 1d1	always-ok n=Some(1)
 2d1 tn1 + 1d1 t1	always-ok n=Some(1)
 6d1 t1 + 2d1 t2	always-ok n=Some(1)
 6d1 t1 + 2d1 t2 + 1d1	always-ok n=Some(1)
-6d1 + 2d1 t1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. Write the target before the `+` to count every die (for example `6d1 t7 + 2d1`)"}
-6d1 + 2d1 tl1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. Write the target before the `+` to count every die (for example `6d1 t7 + 2d1`)"}
-6d1 + 2d1 t1ds1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. Write the target before the `+` to count every die (for example `6d1 t7 + 2d1`)"}
-6d1 + 2d1 f1	always-err {"A failure or botch count after `+ 2d1` counts only those dice, and `6d1` has no success count to take it from. Write it before the `+` to count every die (for example `6d1 f1 + 2d1`)"}
-6d1 + 2d1 b1	always-err {"A failure or botch count after `+ 2d1` counts only those dice, and `6d1` has no success count to take it from. Write it before the `+` to count every die (for example `6d1 b1 + 2d1`)"}
-2d1 + 1d1 tn1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. Write the target before the `+` to count every die (for example `2d1 t7 + 1d1`)"}
-2d1 k1 + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. Write the target before the `+` to count every die (for example `2d1 t7 + 1d1`)"}
-2d1 gb + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. Write the target before the `+` to count every die (for example `2d1 t7 + 1d1`)"}
+6d1 + 2d1 t1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d1 t7 + 2d1`)"}
+6d1 + 2d1 tl1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d1 t7 + 2d1`)"}
+6d1 + 2d1 t1ds1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d1 t7 + 2d1`)"}
+6d1 + 2d1 f1	always-err {"A failure or botch count after `+ 2d1` counts only those dice, and `6d1` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `6d1 f1 + 2d1`)"}
+6d1 + 2d1 b1	always-err {"A failure or botch count after `+ 2d1` counts only those dice, and `6d1` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `6d1 b1 + 2d1`)"}
+2d1 + 1d1 tn1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
+2d1 k1 + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
+2d1 gb + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
 2d1 + 1d1 hsn	always-err {"A game-system modifier after `+ 1d1` applies to those dice alone, and `2d1` has no system to read the result. Write it before the `+` to apply it to the whole roll"}
 2d6 + 1d3 hsn	always-err {"A game-system modifier after `+ 1d3` applies to those dice alone, and `2d6` has no system to read the result. Write it before the `+` to apply it to the whole roll"}
 6d1 t5 shadowrun6	always-ok n=Some(1)
@@ -3062,9 +3062,9 @@ WNG 4D1 ! SOAK hits	always-ok n=Some(1)
 6d10 t7 + 2d10 f1	always-ok n=Some(1)
 6d10 t7 + 2d10 b1	always-ok n=Some(1)
 3d10 t8 + 2d10 f1 c	always-ok n=Some(1)
-1d20 + 1d4 b1	always-err {"A failure or botch count after `+ 1d4` counts only those dice, and `1d20` has no success count to take it from. Write it before the `+` to count every die (for example `1d20 b1 + 1d4`)"}
-1d20 + 1d4 f1	always-err {"A failure or botch count after `+ 1d4` counts only those dice, and `1d20` has no success count to take it from. Write it before the `+` to count every die (for example `1d20 f1 + 1d4`)"}
-1d20 - 1d4 f1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
+1d20 + 1d4 b1	always-err {"A failure or botch count after `+ 1d4` counts only those dice, and `1d20` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `1d20 b1 + 1d4`)"}
+1d20 + 1d4 f1	always-err {"A failure or botch count after `+ 1d4` counts only those dice, and `1d20` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `1d20 f1 + 1d4`)"}
+1d20 - 1d4 f1	always-err {"A failure or botch count after `- 1d4` counts only those dice, and `1d20` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `1d20 f1 + 1d4`)"}
 sr6 + 1	always-ok n=Some(1)
 sr6 - 1	always-ok n=Some(1)
 20d6 k19 k18 d1 kl10 km5	always-ok n=Some(1)
@@ -3165,8 +3165,8 @@ alien3s1p; alien3s1	always-ok n=Some(2)
 4d1 t1 + 2d1 t1 b1	always-ok n=Some(1)
 4d1 t1 b1 + 2d1 b1 + 1d1 b1	always-ok n=Some(1)
 4d1 t1 + 2d1 b1	always-ok n=Some(1)
-1d20 + 1d6 b1 f1	always-err {"A failure or botch count after `+ 1d6` counts only those dice, and `1d20` has no success count to take it from. Write it before the `+` to count every die (for example `1d20 b1 f1 + 1d6`)"}
-1d20 + 1d6 f1 b1	always-err {"A failure or botch count after `+ 1d6` counts only those dice, and `1d20` has no success count to take it from. Write it before the `+` to count every die (for example `1d20 f1 b1 + 1d6`)"}
+1d20 + 1d6 b1 f1	always-err {"A failure or botch count after `+ 1d6` counts only those dice, and `1d20` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `1d20 b1 f1 + 1d6`)"}
+1d20 + 1d6 f1 b1	always-err {"A failure or botch count after `+ 1d6` counts only those dice, and `1d20` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `1d20 f1 b1 + 1d6`)"}
 +d20 p	always-err {"Advantage `+d20` can't take `p` directly"}
 +d20 2d6	always-err {"Advantage `+d20` can't take `2d6` directly; write `2d20 k1` in place of `+d20`"}
 gb 3d8 ul	always-err {"Flags go at the start of the roll: `ul gb 3d8`"}
@@ -3219,3 +3219,63 @@ gb 3d8 gb	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put o
 1d1 gb + 3d1 gb gb	always-err {"Use one Godbound modifier, `gb` or `gbs`"}
 4d1 fudge + 4d1 fudge df	always-err {"Use one Fudge modifier, like `4df`"}
 1d1 plot + 2d1 plot plot	always-err {"Use one plot die modifier, like `3dp`"}
+(Stats) 3 p 1d1	always-ok n=Some(3)
+s 3 p 1d1	always-ok n=Some(3)
+s 3 nr 1d1	always-ok n=Some(3)
+ul 3 p 1d1	always-ok n=Some(3)
+4d1 - 2 t1	always-ok n=Some(1)
+4d1 - 2 b1	always-ok n=Some(1)
+4d1 k2 - 2 t1	always-ok n=Some(1)
+4d1 d1 d1 d1 d1	always-ok n=Some(1)
+5d1 d1d1d1	always-ok n=Some(1)
+6d1 d2 k3 d1	always-ok n=Some(1)
+3 4d1 d1 d1	always-ok n=Some(3)
+dp + 1d20 + 5	always-err {"Plot dice only add more plot dice (`+ 1d6`); roll other dice beside them: `1d20 + 5; dp`"}
+dp - 1d6	always-err {"Plot dice only add more plot dice (`+ 1d6`); roll other dice beside them: `1d20 + 5; dp`"}
+dp * 1d6	always-err {"Plot dice only add more plot dice (`+ 1d6`); roll other dice beside them: `1d20 + 5; dp`"}
+dp + 1d6	always-ok n=Some(1)
+vtm2h3	always-err {"VtM Hunger dice (3) can't be more than the pool (2)"}
+vtm1h2	always-err {"VtM Hunger dice (2) can't be more than the pool (1)"}
+nr 3 1d1	always-ok n=Some(3)
+nr 3 1d1 ! hi	always-ok n=Some(3)
+(Stats) nr 3 1d1	always-err {"Invalid dice expression: nr"}
+4d1 - 2d1 k1	always-ok n=Some(1)
+4d1 - 2d1 kl1	always-ok n=Some(1)
+4d1 * 2d1 k1	always-ok n=Some(1)
+4d1 / 2d1 k1	always-ok n=Some(1)
+1d1 + 5 - 2d1 k1	always-ok n=Some(1)
+4d1-2d1k1	always-ok n=Some(1)
+4d1 - 2d1 d1	always-ok n=Some(1)
+4d1 - 2d1 km1	always-ok n=Some(1)
+4d1 - 2d1 e1	always-ok n=Some(1)
+4d1 - 2d1 ie1	always-ok n=Some(1)
+4d1 - 2d1 r1	always-ok n=Some(1)
+4d1 * 2d1 rg1	always-ok n=Some(1)
+4d1 / 2d1 rx1	always-ok n=Some(1)
+4d1 - 2d1 adv1	always-ok n=Some(1)
+dh d1	always-ok n=Some(1)
+dh d1 + 4	always-ok n=Some(1)
+dh 2d1 + d1	always-ok n=Some(1)
+wng d1	always-ok n=Some(1)
+wng dn2 d1	always-ok n=Some(1)
+wng w2 d1 !soak	always-ok n=Some(1)
+dh d10 + 4	always-ok n=Some(1)
+wng d6	always-ok n=Some(1)
+(Attack) 2 1d1 + 5 ! sword	always-ok n=Some(2)
+3 (Hit) 1d1	always-ok n=Some(3)
+(A) 2 1d1; 1d1	always-ok n=Some(3)
+dh + 4	always-ok n=Some(1)
+4d1 * 2d1 r1	always-ok n=Some(1)
+4d1 / 2d1 ie1	always-ok n=Some(1)
+4d1 - 2d1 dis1	always-ok n=Some(1)
+4d1 - 2d1 i	always-ok n=Some(1)
+4d1 * 2d1 i1	always-ok n=Some(1)
+4d1 - 2d1 ir1	always-ok n=Some(1)
+4d1 / 2d1 irg1	always-ok n=Some(1)
+4d1 * 2d1 irx1	always-ok n=Some(1)
+4d1 - 2d1 c	always-err {"A game-system modifier after `- 2d1` applies to those dice alone, and `4d1` has no system to read the result. Write it before the `-` to apply it to the whole roll"}
+6d6 d1 d2 k3 d1	always-ok n=Some(1)
+8d6 d1d2d1	always-ok n=Some(1)
+3 6d6 d2 d1	always-ok n=Some(3)
+() 2 1d1	always-ok n=Some(2)
+() 3 4d1 k2	always-ok n=Some(3)

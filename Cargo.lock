@@ -268,7 +268,7 @@ dependencies = [
 
 [[package]]
 name = "dicemaiden-rs"
-version = "2.2.3"
+version = "2.2.4"
 dependencies = [
  "anyhow",
  "dotenvy",

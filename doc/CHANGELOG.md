@@ -1,5 +1,47 @@
 # Changelog
 
+## [2.2.4] - 2026-12-12
+
+## Changed
+
+- Keep, drop, explode and reroll modifiers written after subtracted, multiplied or
+  divided dice now apply to those dice, as they already did after added dice:
+  `4d6 - 2d6 k1` subtracts the higher of the 2d6. Before, the `k1` went on the 4d6
+  and kept only one of them. Write keep or drop before the subtracted dice to apply it
+  to the main roll: `2d20 k1 - 1d4` (`2d20 - 1d4 k1` now keeps one d4). Spacing no
+  longer changes the result (`1d20 -2d6 k1` and `1d20-2d6k1` now agree), and those
+  dice's notes ("2 dice exploded") now show too. A cancel or game-system modifier
+  after subtracted, multiplied or divided dice now gives an error (`4d1 - 2d1 c`,
+  `1d20 - 1d6 gb`); before, these rolled with the modifier on the main roll or
+  ignored it.
+- `dh` on its own rolls like `dh 1d10`: a natural 10 explodes and brings Righteous Fury.
+- A label on a roll set names each set: `(Attack) 2 1d20 + 5` shows **Attack 1** and
+  **Attack 2**. Before, the label was dropped and the sets showed as Set 1 and Set 2.
+- Plot dice only take more plot dice (`dp + 1d6`). Other dice added to a plot roll
+  (`dp + 1d20 + 5`) now give an error; roll them beside it: `1d20 + 5; dp`.
+
+## Fixed
+
+- A private roll (`p`) inside a roll set stays private when a label or another flag
+  comes first: `(Stats) 6 p 4d6 k3` and `s 3 p 1d20` were posted publicly. Its error
+  is private too, when it has a typo. The other flags (`s`, `nr`, `ul`) inside a roll
+  set are kept the same way: `p 3 ul 4d6` now shows its dice unsorted.
+- `dh d10` and `wng d6` roll one die, like `dh 1d10`; before, `dh d10 + 4` always
+  came out as 4.
+- `nr` on a roll set no longer shows the Total.
+- A die that drops to -1 after a penalty (`6d10 - 2 t7`) shows as -1, not as the
+  Marvel logo.
+- The Silhouette note counts the extra 6s correctly ("1 extra 6 adds +1").
+- `vtm2h3` explains that Hunger can't be more than the pool.
+- Very long chains of drops (`d1d1d1…`) no longer slow the bot down.
+
+## [2.2.3] - 2026-12-09
+
+## Changed
+
+- **No change to dice syntax, roll results, or output.** This release is internal
+  maintenance only.
+
 ## [2.2.2] - 2026-12-06
 
 ## Changed

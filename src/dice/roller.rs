@@ -342,15 +342,25 @@ fn apply_dice_modifying_modifiers(
 
 // Separate function for keep/drop modifiers
 fn apply_keep_drop_modifiers(result: &mut RollResult, dice: &DiceRoll) -> Result<()> {
-    // Apply modifiers in the order they appear, not by type
+    // Apply modifiers in the order they appear, not by type. A run of drops is
+    // one pass: each drop takes the lowest dice left, so together they take the
+    // lowest of the pool in the same order. Glued `d1d1d1…` fit ~490 passes in
+    // one request, each a full scan and copy of up to 50,000 dice.
+    let mut pending_drop = 0;
     for modifier in &dice.modifiers {
+        if let Modifier::Drop(count) = modifier {
+            let left = result.individual_rolls.len() - pending_drop;
+            pending_drop += drop_count(left, *count as usize);
+            continue;
+        }
+        let is_keep = matches!(
+            modifier,
+            Modifier::KeepHigh(_) | Modifier::KeepLow(_) | Modifier::KeepMiddle(_)
+        );
+        if is_keep && pending_drop > 0 {
+            drop_lowest_dice(result, std::mem::take(&mut pending_drop));
+        }
         match modifier {
-            Modifier::Drop(count) => {
-                if *count == 0 {
-                    continue; // d0 is a no-op
-                }
-                drop_dice(result, *count as usize)?;
-            }
             Modifier::KeepHigh(count) => {
                 if *count == 0 {
                     return Err(anyhow!("Cannot keep 0 dice"));
@@ -371,6 +381,9 @@ fn apply_keep_drop_modifiers(result: &mut RollResult, dice: &DiceRoll) -> Result
             }
             _ => {} // Skip modifiers already handled
         }
+    }
+    if pending_drop > 0 {
+        drop_lowest_dice(result, pending_drop);
     }
     Ok(())
 }
@@ -574,7 +587,8 @@ fn is_system_modifier(modifier: &Modifier) -> bool {
         && !matches!(modifier, Modifier::NumberDividedByRoll(_))
 }
 
-/// The parser hands every modifier written after `+ NdS` to those dice. Their
+/// The parser hands every modifier written after a dice operand (`+ NdS`,
+/// `- NdS`, `* NdS`, `/ NdS`) to those dice. Their
 /// own result is only kept where the roll has somewhere to put it: a target or
 /// failure count merges into the roll's success count, and a game-system
 /// operand (Alien's stress dice) is read by the roll's own system. Anywhere
@@ -589,23 +603,22 @@ fn validate_operand_modifiers(dice: &DiceRoll) -> Result<()> {
         let adds_to_count = roll_counts && matches!(operator, DiceOperator::Add);
         let counts_failures = operand.modifiers.iter().any(Modifier::is_target);
         if !adds_to_count && counts_failures && !counts_own_dice(operand) {
+            // Advice uses `+` for every operator: a success count only takes
+            // added dice, so `1d20 f1 - 1d4` would be refused too.
             return Err(anyhow!(
                 "A failure or botch count after `{} {operand_text}` counts only those dice, and \
-                 `{roll_text}` has no success count to take it from. Write it before the `{}` to \
-                 count every die (for example `{roll_text} {} {} {operand_text}`)",
-                operator.symbol(),
+                 `{roll_text}` has no success count to take it from. To count every die, write \
+                 it on the roll and add the dice (for example `{roll_text} {} + {operand_text}`)",
                 operator.symbol(),
                 failure_or_botch_text(operand),
-                operator.symbol()
             ));
         }
         if counts_own_dice(operand) && !adds_to_count {
             return Err(anyhow!(
                 "A target after `{} {operand_text}` counts only those dice, and `{roll_text}` has \
-                 no target to add them to. Write the target before the `{}` to count every die \
-                 (for example `{roll_text} t7 + {operand_text}`)",
+                 no target to add them to. To count every die, write the target on the roll and \
+                 add the dice (for example `{roll_text} t7 + {operand_text}`)",
                 operator.symbol(),
-                operator.symbol()
             ));
         }
         if !roll_has_system && operand.modifiers.iter().any(is_system_modifier) {
@@ -786,18 +799,18 @@ fn apply_dice_operand(
 
 /// How a modifier expression is built. The standard path and the path that
 /// resumes after the `number / dice` special case differ only here: the
-/// standard path merges an added roll's notes and the resumed path does not.
+/// standard path merges a dice operand's notes and the resumed path does not.
 #[derive(Debug, Clone, Copy)]
 struct MathModifierRules {
-    merge_added_dice_notes: bool,
+    merge_operand_notes: bool,
 }
 
 const STANDARD_MATH_RULES: MathModifierRules = MathModifierRules {
-    merge_added_dice_notes: true,
+    merge_operand_notes: true,
 };
 
 const POST_DIVISION_MATH_RULES: MathModifierRules = MathModifierRules {
-    merge_added_dice_notes: false,
+    merge_operand_notes: false,
 };
 
 /// Build an expression from `modifiers` and evaluate it with proper precedence,
@@ -812,14 +825,14 @@ fn apply_modifier_expression(
 
     for modifier in modifiers {
         if let Some((operand, operator)) = dice_operand(modifier) {
-            // Only an added roll's notes join the parent's
-            let merge_notes = matches!(operator, DiceOperator::Add) && rules.merge_added_dice_notes;
+            // On the standard path every operand's notes join the parent's:
+            // modifiers after `- 2d6` apply to those dice too (`1d20 - 1d6 ie6`)
             apply_dice_operand(
                 result,
                 &mut expression_parts,
                 operand,
                 operator,
-                merge_notes,
+                rules.merge_operand_notes,
                 modifiers,
                 rng,
             )?;
@@ -853,6 +866,7 @@ fn add_dice_group(
         rolls: all_original_rolls,
         dropped_rolls: additional_result.dropped_rolls.clone(),
         modifier_type: modifier_type.to_string(),
+        marvel_logo: false,
     };
     result.dice_groups.push(dice_group);
 }
@@ -1613,29 +1627,23 @@ fn implode_dice(
 // Drop the `count` lowest dice. Dropping every die keeps the highest one, unless
 // only one was rolled
 fn drop_dice(result: &mut RollResult, count: usize) -> Result<()> {
-    let available_dice = result.individual_rolls.len();
-
-    // Handle d0 gracefully
-    if count == 0 {
-        return Ok(()); // Drop 0 dice is a no-op
-    }
-
-    // Don't drop ALL dice when count >= available
-    if count >= available_dice {
-        // Drop all but one die (or all if only one die)
-        let to_drop = if available_dice > 1 {
-            available_dice - 1
-        } else {
-            available_dice
-        };
-
+    let to_drop = drop_count(result.individual_rolls.len(), count);
+    if to_drop > 0 {
         drop_lowest_dice(result, to_drop);
-        return Ok(());
     }
-
-    drop_lowest_dice(result, count);
-
     Ok(())
+}
+
+/// How many of `available` dice a `d{count}` drops: never all of them, unless
+/// only one die is left (`d0` drops none).
+fn drop_count(available: usize, count: usize) -> usize {
+    if count < available {
+        count
+    } else if available > 1 {
+        available - 1
+    } else {
+        available
+    }
 }
 
 // Mirror of drop_dice for the highest dice, used by disadvantage
@@ -2003,7 +2011,15 @@ fn push_dice_group(
         rolls,
         dropped_rolls: Vec::new(),
         modifier_type: modifier_type.to_string(),
+        marvel_logo: false,
     });
+}
+
+/// Mark the group just pushed as a Marvel group, so its `-1` die shows the logo.
+fn mark_marvel_logo_group(result: &mut RollResult) {
+    if let Some(group) = result.dice_groups.last_mut() {
+        group.marvel_logo = true;
+    }
 }
 
 fn handle_savage_worlds_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResult> {
@@ -2339,6 +2355,7 @@ fn handle_marvel_multiverse_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<R
         initial_display_rolls,
         "base",
     );
+    mark_marvel_logo_group(&mut result);
 
     // Store individual rolls for processing
     result.individual_rolls = initial_rolls.clone();
@@ -2436,6 +2453,7 @@ fn handle_marvel_multiverse_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<R
         final_display_rolls,
         "result",
     );
+    mark_marvel_logo_group(&mut result);
 
     // Calculate total
     result.total = final_rolls.iter().sum::<i32>();
@@ -2530,6 +2548,7 @@ fn apply_essence20_skill_dice(
         rolls: rolled[kept].rolls.clone(),
         dropped_rolls: discarded,
         modifier_type: "add".to_string(),
+        marvel_logo: false,
     });
 
     let critical_ranks: Vec<String> = rolled
@@ -3217,10 +3236,12 @@ fn handle_silhouette_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
     );
 
     // Add explanatory notes
+    // The first 6 is the highest die; each 6 after it is the "extra" one.
     if extra_sixes > 0 {
+        let extra = if extra_sixes == 1 { "6 adds" } else { "6s add" };
         result
             .notes
-            .push(format!("{sixes_count} extra 6s add +{extra_sixes}"));
+            .push(format!("{extra_sixes} extra {extra} +{extra_sixes}"));
     }
 
     // Apply mathematical modifiers to final result

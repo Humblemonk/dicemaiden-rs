@@ -279,6 +279,9 @@ pub struct DiceGroup {
     pub rolls: Vec<i32>,
     pub dropped_rolls: Vec<i32>, // Dropped dice for strikethrough display
     pub modifier_type: String,   // "base", "add", "subtract", "multiply", "divide", "result"
+    /// A Marvel Multiverse group, where a `-1` die is the Marvel logo. Only these
+    /// groups show it as **M**: per-die math (`6d10 - 2 t7`) can leave a real -1.
+    pub marvel_logo: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -417,7 +420,7 @@ impl RollResult {
                 .rolls
                 .iter()
                 .map(|&roll| {
-                    if roll == -1 {
+                    if group.marvel_logo && roll == -1 {
                         "**M**".to_string() // Marvel logo in bold
                     } else {
                         roll.to_string()
@@ -659,11 +662,14 @@ fn format_roll_set_results(results: &[RollResult]) -> String {
         output.push_str(&display_result.to_string());
     }
 
-    output.push_str(&format!("\n**Total: {}**", roll_set_total_text(results)));
-
-    // Add the comment once for the entire set
-    if let Some(comment) = set_comment {
-        output.push_str(&format!(" Reason: `{comment}`"));
+    // `nr` shows dice only, no total; the reason still closes the set.
+    let total = (!results.iter().all(|r| r.no_results))
+        .then(|| format!("**Total: {}**", roll_set_total_text(results)));
+    let reason = set_comment.map(|comment| format!("Reason: `{comment}`"));
+    let footer: Vec<String> = total.into_iter().chain(reason).collect();
+    if !footer.is_empty() {
+        output.push('\n');
+        output.push_str(&footer.join(" "));
     }
 
     output
@@ -751,17 +757,18 @@ pub(crate) fn strip_comment_from_expression(expr: &str) -> String {
         .to_string()
 }
 
-/// A roll set: several results, each labelled "Set N", from one request. When
+/// A roll set: several results, each labelled "Set N" (or the user's label and
+/// N), from one request. Only `;` parts carry their own expression, so several
+/// results without one are a roll set. When
 /// every `;` part was a roll set (`dndstats; dndstats`, `2 1d20 + 5; 2 1d8`),
 /// the parts merged into one list with Set numbers starting over, no request
 /// per part, and one Total that added attacks to damage. Those are `;` rolls:
 /// each part shows its own request, as when the parts are mixed.
 pub(crate) fn is_roll_set(results: &[RollResult]) -> bool {
     results.len() > 1
-        && results.iter().all(|r| {
-            r.original_expression.is_none()
-                && r.label.as_ref().is_some_and(|l| l.starts_with("Set "))
-        })
+        && results
+            .iter()
+            .all(|r| r.original_expression.is_none() && r.label.is_some())
 }
 
 /// Semicolon-separated rolls: several results carrying their own expressions,

@@ -550,7 +550,7 @@ tbe65 e4	OK	[1d100 mods=[BrokenEmpires(65, 0), Explode(Some(4))] label=None comm
 1d20+5 mnm	OK	[1d20 mods=[Add(5), MutantsMasterminds] label=None comment=None flags=----]
 1d20+5 t6	OK	[1d20 mods=[Add(5), Target(6)] label=None comment=None flags=----]
 1d20+7 + 1d6	OK	[1d20 mods=[Add(7), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
-1d20-1d6 r1	OK	[1d20 mods=[SubtractDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Reroll(1)] label=None comment=None flags=----]
+1d20-1d6 r1	OK	[1d20 mods=[SubtractDice(DiceRoll { count: 1, sides: 6, modifiers: [Reroll(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 1d20-2 + 1d4	OK	[1d20 mods=[Subtract(2), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 1d20-3 mnm	OK	[1d20 mods=[Subtract(3), MutantsMasterminds] label=None comment=None flags=----]
 1d20; 1d8 + 3	OK	[1d20 mods=[] label=None comment=None flags=---- | 1d8 mods=[Add(3)] label=None comment=None flags=----]
@@ -1045,7 +1045,7 @@ p 10 + 2 + 2d1	OK	[2d1 mods=[Add(12)] label=None comment=None flags=p---]
 2d6-3	OK	[2d6 mods=[Subtract(3)] label=None comment=None flags=----]
 2d8 ie	OK	[2d8 mods=[ExplodeIndefinite(None)] label=None comment=None flags=----]
 2d8+1d6 r1	OK	[2d8 mods=[AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Reroll(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
-2d8-2d6 d1	OK	[2d8 mods=[SubtractDice(DiceRoll { count: 2, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Drop(1)] label=None comment=None flags=----]
+2d8-2d6 d1	OK	[2d8 mods=[SubtractDice(DiceRoll { count: 2, sides: 6, modifiers: [Drop(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 2hsk1	OK	[2d6 mods=[HeroSystem(Killing), AddDice(DiceRoll { count: 1, sides: 3, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 2.5hsk	OK	[2d6 mods=[HeroSystem(Killing), AddDice(DiceRoll { count: 1, sides: 3, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 2dp + 2	OK	[2d6 mods=[PlotDie, Add(2)] label=None comment=None flags=----]
@@ -1057,7 +1057,7 @@ p 10 + 2 + 2d1	OK	[2d1 mods=[Add(12)] label=None comment=None flags=p---]
 2lf5 + 1d6	OK	[2d6 mods=[LaserFeelings(0, 5, Lasers), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 2x (1d6 t4f1ie6)	ERR	Invalid dice expression: 2x
 2½d6 killing damage	ERR	Invalid dice expression: 2½d6
-3 (Stat Roll) 4d6 k3	OK	[4d6 mods=[KeepHigh(3)] label=Some("Set 1") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 2") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 3") comment=None flags=----]
+3 (Stat Roll) 4d6 k3	OK	[4d6 mods=[KeepHigh(3)] label=Some("Stat Roll 1") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stat Roll 2") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stat Roll 3") comment=None flags=----]
 3 +d%	OK	[2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10)] label=Some("Set 1") comment=None flags=---- | 2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10)] label=Some("Set 2") comment=None flags=---- | 2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10)] label=Some("Set 3") comment=None flags=----]
 3 +d20	OK	[2d20 mods=[KeepHigh(1)] label=Some("Set 1") comment=None flags=---- | 2d20 mods=[KeepHigh(1)] label=Some("Set 2") comment=None flags=---- | 2d20 mods=[KeepHigh(1)] label=Some("Set 3") comment=None flags=----]
 3 -d% - 5	OK	[2d10 mods=[KeepHigh(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Subtract(5)] label=Some("Set 1") comment=None flags=---- | 2d10 mods=[KeepHigh(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Subtract(5)] label=Some("Set 2") comment=None flags=---- | 2d10 mods=[KeepHigh(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Subtract(5)] label=Some("Set 3") comment=None flags=----]
@@ -1206,7 +1206,7 @@ p 10 + 2 + 2d1	OK	[2d1 mods=[Add(12)] label=None comment=None flags=p---]
 3d6 t4	OK	[3d6 mods=[Target(4)] label=None comment=None flags=----]
 3d6 target 4+	ERR	Invalid target value in 'target'
 3d6 ww	OK	[3d6 mods=[WildWords(None)] label=None comment=None flags=----]
-3d6-1d4 k1	OK	[3d6 mods=[SubtractDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), KeepHigh(1)] label=None comment=None flags=----]
+3d6-1d4 k1	OK	[3d6 mods=[SubtractDice(DiceRoll { count: 1, sides: 4, modifiers: [KeepHigh(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 3d6e	OK	[3d6 mods=[Explode(None)] label=None comment=None flags=----]
 3d6e6	OK	[3d6 mods=[Explode(Some(6))] label=None comment=None flags=----]
 3d8 e6	OK	[3d8 mods=[Explode(Some(6))] label=None comment=None flags=----]
@@ -1622,7 +1622,7 @@ p 10 + 2 + 2d1	OK	[2d1 mods=[Add(12)] label=None comment=None flags=p---]
 5wod6c + 2	OK	[5d10 mods=[Failure(1), Target(6), Cancel, Add(2)] label=None comment=None flags=----]
 5yz	OK	[5d6 mods=[Target(6)] label=None comment=None flags=----]
 5yz * 2	OK	[5d6 mods=[Target(6), Multiply(2)] label=None comment=None flags=----]
-6 (Stat) 4d6 k3 ! Character generation	OK	[4d6 mods=[KeepHigh(3)] label=Some("Set 1") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 2") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 3") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 4") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 5") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 6") comment=Some("Character generation") flags=----]
+6 (Stat) 4d6 k3 ! Character generation	OK	[4d6 mods=[KeepHigh(3)] label=Some("Stat 1") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stat 2") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stat 3") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stat 4") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stat 5") comment=Some("Character generation") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stat 6") comment=Some("Character generation") flags=----]
 6 4d6	OK	[4d6 mods=[] label=Some("Set 1") comment=None flags=---- | 4d6 mods=[] label=Some("Set 2") comment=None flags=---- | 4d6 mods=[] label=Some("Set 3") comment=None flags=---- | 4d6 mods=[] label=Some("Set 4") comment=None flags=---- | 4d6 mods=[] label=Some("Set 5") comment=None flags=---- | 4d6 mods=[] label=Some("Set 6") comment=None flags=----]
 6 4d6 k3	OK	[4d6 mods=[KeepHigh(3)] label=Some("Set 1") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 2") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 3") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 4") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 5") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 6") comment=None flags=----]
 6cod	OK	[6d10 mods=[Target(8), ExplodeIndefinite(Some(10))] label=None comment=None flags=----]
@@ -2120,7 +2120,7 @@ dd66 - 10	OK	[1d6 mods=[Multiply(10), AddDice(DiceRoll { count: 1, sides: 6, mod
 dd66 / 10	OK	[1d6 mods=[Multiply(10), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Divide(10)] label=None comment=None flags=----]
 dd88	OK	[1d8 mods=[Multiply(10), AddDice(DiceRoll { count: 1, sides: 8, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 df	ERR	Invalid dice expression: df
-dh	OK	[1d10 mods=[DarkHeresy] label=None comment=None flags=----]
+dh	OK	[1d10 mods=[ExplodeIndefinite(Some(10)), DarkHeresy] label=None comment=None flags=----]
 dh 2d10	OK	[2d10 mods=[ExplodeIndefinite(Some(10)), DarkHeresy] label=None comment=None flags=----]
 dh 4d10	OK	[4d10 mods=[ExplodeIndefinite(Some(10)), DarkHeresy] label=None comment=None flags=----]
 dh 6d10	OK	[6d10 mods=[ExplodeIndefinite(Some(10)), DarkHeresy] label=None comment=None flags=----]
@@ -2612,8 +2612,8 @@ alien3s9p	OK	[3d6 mods=[Alien, AddDice(DiceRoll { count: 10, sides: 6, modifiers
 2d1 t1 - 1d1	ERR	Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`
 2d1 t1 * 1d1	ERR	Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`
 2d1 t1 / 1d1	ERR	Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`
-2d1 - 1d1 t1	ERR	Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`
-2d1 * 1d1 t1	ERR	Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`
+2d1 - 1d1 t1	OK	[2d1 mods=[SubtractDice(DiceRoll { count: 1, sides: 1, modifiers: [Target(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+2d1 * 1d1 t1	OK	[2d1 mods=[MultiplyDice(DiceRoll { count: 1, sides: 1, modifiers: [Target(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 2d1 tl1 - 1d1	ERR	Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`
 2d1 t1ds1 * 1d1	ERR	Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`
 2d1 tl1ds1 / 1d1	ERR	Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`
@@ -2670,13 +2670,13 @@ vtm0h1	ERR	Invalid dice expression: vtm0h1
 vtm10h3	OK	[10d10 mods=[VampireMasquerade5(10, 3)] label=None comment=None flags=----]
 vtm1h1	OK	[1d10 mods=[VampireMasquerade5(1, 1)] label=None comment=None flags=----]
 vtm31h2	ERR	Invalid dice expression: vtm31h2
-vtm3h4	ERR	Invalid dice expression: vtm3h4
+vtm3h4	ERR	VtM Hunger dice (4) can't be more than the pool (3)
 vtm4h0 * 2	OK	[4d10 mods=[VampireMasquerade5(4, 0), Multiply(2)] label=None comment=None flags=----]
 vtm5	ERR	Invalid dice expression: vtm5
 vtm5h	ERR	Invalid dice expression: vtm5h
 vtm5h1 - 1	OK	[5d10 mods=[VampireMasquerade5(5, 1), Subtract(1)] label=None comment=None flags=----]
 vtm5h2	OK	[5d10 mods=[VampireMasquerade5(5, 2)] label=None comment=None flags=----]
-vtm5h6	ERR	Invalid dice expression: vtm5h6
+vtm5h6	ERR	VtM Hunger dice (6) can't be more than the pool (5)
 vtm6h2 + 2	OK	[6d10 mods=[VampireMasquerade5(6, 2), Add(2)] label=None comment=None flags=----]
 vtm8h3 / 2	OK	[8d10 mods=[VampireMasquerade5(8, 3), Divide(2)] label=None comment=None flags=----]
 vtmh2	ERR	Invalid dice expression: vtmh2
@@ -2711,9 +2711,9 @@ mnm - 1d4	OK	[1d20 mods=[MutantsMasterminds, SubtractDice(DiceRoll { count: 1, s
 dndstats ! new character	OK	[4d6 mods=[KeepHigh(3)] label=Some("Set 1") comment=Some("new character") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 2") comment=Some("new character") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 3") comment=Some("new character") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 4") comment=Some("new character") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 5") comment=Some("new character") flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 6") comment=Some("new character") flags=----]
 p dndstats	OK	[4d6 mods=[KeepHigh(3)] label=Some("Set 1") comment=None flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 2") comment=None flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 3") comment=None flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 4") comment=None flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 5") comment=None flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 6") comment=None flags=p---]
 s dndstats	OK	[4d6 mods=[KeepHigh(3)] label=Some("Set 1") comment=None flags=-s-- | 4d6 mods=[KeepHigh(3)] label=Some("Set 2") comment=None flags=-s-- | 4d6 mods=[KeepHigh(3)] label=Some("Set 3") comment=None flags=-s-- | 4d6 mods=[KeepHigh(3)] label=Some("Set 4") comment=None flags=-s-- | 4d6 mods=[KeepHigh(3)] label=Some("Set 5") comment=None flags=-s-- | 4d6 mods=[KeepHigh(3)] label=Some("Set 6") comment=None flags=-s--]
-(Stats) dndstats	OK	[4d6 mods=[KeepHigh(3)] label=Some("Set 1") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 2") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 3") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 4") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 5") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Set 6") comment=None flags=----]
+(Stats) dndstats	OK	[4d6 mods=[KeepHigh(3)] label=Some("Stats 1") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 2") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 3") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 4") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 5") comment=None flags=---- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 6") comment=None flags=----]
 3 dndstats	ERR	`dndstats` already rolls 6 sets; roll it on its own
-p (Stats) dndstats ! hi	OK	[4d6 mods=[KeepHigh(3)] label=Some("Set 1") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 2") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 3") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 4") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 5") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Set 6") comment=Some("hi") flags=p---]
+p (Stats) dndstats ! hi	OK	[4d6 mods=[KeepHigh(3)] label=Some("Stats 1") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 2") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 3") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 4") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 5") comment=Some("hi") flags=p--- | 4d6 mods=[KeepHigh(3)] label=Some("Stats 6") comment=Some("hi") flags=p---]
 3hsk1	OK	[3d6 mods=[HeroSystem(Killing), AddDice(DiceRoll { count: 1, sides: 3, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 a5e 5 ex1	OK	[1d20 mods=[Add(5), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 +a5e 5 ex1	OK	[2d20 mods=[KeepHigh(1), Add(5), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
@@ -3064,7 +3064,7 @@ WNG 4D1 ! SOAK hits	OK	[4d1 mods=[WrathGlory(None, false, 0)] label=None comment
 3d10 t8 + 2d10 f1 c	OK	[3d10 mods=[Target(8), AddDice(DiceRoll { count: 2, sides: 10, modifiers: [Failure(1), Cancel], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 1d20 + 1d4 b1	OK	[1d20 mods=[AddDice(DiceRoll { count: 1, sides: 4, modifiers: [Botch(Some(1))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 1d20 + 1d4 f1	OK	[1d20 mods=[AddDice(DiceRoll { count: 1, sides: 4, modifiers: [Failure(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
-1d20 - 1d4 f1	ERR	Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`
+1d20 - 1d4 f1	OK	[1d20 mods=[SubtractDice(DiceRoll { count: 1, sides: 4, modifiers: [Failure(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 sr6 + 1	OK	[6d6 mods=[Target(5), Shadowrun(6), Add(1)] label=None comment=None flags=----]
 sr6 - 1	OK	[6d6 mods=[Target(5), Shadowrun(6), Subtract(1)] label=None comment=None flags=----]
 20d6 k19 k18 d1 kl10 km5	OK	[20d6 mods=[KeepHigh(19), KeepHigh(18), Drop(1), KeepLow(10), KeepMiddle(5)] label=None comment=None flags=----]
@@ -3177,7 +3177,7 @@ dndstats; dndstats	OK	[4d6 mods=[KeepHigh(3)] label=Some("Set 1") comment=None f
 2 1d1 + 5 ! atk; 2 1d1 + 3 ! dmg	OK	[1d1 mods=[Add(5)] label=Some("Set 1") comment=Some("atk") flags=---- | 1d1 mods=[Add(5)] label=Some("Set 2") comment=Some("atk") flags=---- | 1d1 mods=[Add(3)] label=Some("Set 1") comment=Some("dmg") flags=---- | 1d1 mods=[Add(3)] label=Some("Set 2") comment=Some("dmg") flags=----]
 2 1d1; 1d1; 2 1d1	OK	[1d1 mods=[] label=Some("Set 1") comment=None flags=---- | 1d1 mods=[] label=Some("Set 2") comment=None flags=---- | 1d1 mods=[] label=None comment=None flags=---- | 1d1 mods=[] label=Some("Set 1") comment=None flags=---- | 1d1 mods=[] label=Some("Set 2") comment=None flags=----]
 p 2 1d1; 2 1d1	OK	[1d1 mods=[] label=Some("Set 1") comment=None flags=p--- | 1d1 mods=[] label=Some("Set 2") comment=None flags=p--- | 1d1 mods=[] label=Some("Set 1") comment=None flags=---- | 1d1 mods=[] label=Some("Set 2") comment=None flags=----]
-(Atk) 2 1d1; (Dmg) 2 1d1	OK	[1d1 mods=[] label=Some("Set 1") comment=None flags=---- | 1d1 mods=[] label=Some("Set 2") comment=None flags=---- | 1d1 mods=[] label=Some("Set 1") comment=None flags=---- | 1d1 mods=[] label=Some("Set 2") comment=None flags=----]
+(Atk) 2 1d1; (Dmg) 2 1d1	OK	[1d1 mods=[] label=Some("Atk 1") comment=None flags=---- | 1d1 mods=[] label=Some("Atk 2") comment=None flags=---- | 1d1 mods=[] label=Some("Dmg 1") comment=None flags=---- | 1d1 mods=[] label=Some("Dmg 2") comment=None flags=----]
 s ms45	OK	[1d100 mods=[Mothership(Some(45), false)] label=None comment=None flags=-s--]
 ms45; ms45	OK	[1d100 mods=[Mothership(Some(45), false)] label=None comment=None flags=---- | 1d100 mods=[Mothership(Some(45), false)] label=None comment=None flags=----]
 s 3 ms45	OK	[1d100 mods=[Mothership(Some(45), false)] label=Some("Set 1") comment=None flags=-s-- | 1d100 mods=[Mothership(Some(45), false)] label=Some("Set 2") comment=None flags=-s-- | 1d100 mods=[Mothership(Some(45), false)] label=Some("Set 3") comment=None flags=-s--]
@@ -3219,3 +3219,63 @@ gb 3d8 gb	ERR	After `gb` write only dice and math (`gb 3d8 + 2`); put other modi
 1d1 gb + 3d1 gb gb	ERR	Use one Godbound modifier, `gb` or `gbs`
 4d1 fudge + 4d1 fudge df	ERR	Use one Fudge modifier, like `4df`
 1d1 plot + 2d1 plot plot	ERR	Use one plot die modifier, like `3dp`
+(Stats) 3 p 1d1	OK	[1d1 mods=[] label=Some("Stats 1") comment=None flags=p--- | 1d1 mods=[] label=Some("Stats 2") comment=None flags=p--- | 1d1 mods=[] label=Some("Stats 3") comment=None flags=p---]
+s 3 p 1d1	OK	[1d1 mods=[] label=Some("Set 1") comment=None flags=ps-- | 1d1 mods=[] label=Some("Set 2") comment=None flags=ps-- | 1d1 mods=[] label=Some("Set 3") comment=None flags=ps--]
+s 3 nr 1d1	OK	[1d1 mods=[] label=Some("Set 1") comment=None flags=-sn- | 1d1 mods=[] label=Some("Set 2") comment=None flags=-sn- | 1d1 mods=[] label=Some("Set 3") comment=None flags=-sn-]
+ul 3 p 1d1	OK	[1d1 mods=[] label=Some("Set 1") comment=None flags=p--u | 1d1 mods=[] label=Some("Set 2") comment=None flags=p--u | 1d1 mods=[] label=Some("Set 3") comment=None flags=p--u]
+4d1 - 2 t1	OK	[4d1 mods=[Subtract(2), Target(1)] label=None comment=None flags=----]
+4d1 - 2 b1	OK	[4d1 mods=[Subtract(2), Botch(Some(1))] label=None comment=None flags=----]
+4d1 k2 - 2 t1	OK	[4d1 mods=[KeepHigh(2), Subtract(2), Target(1)] label=None comment=None flags=----]
+4d1 d1 d1 d1 d1	OK	[4d1 mods=[Drop(1), Drop(1), Drop(1), Drop(1)] label=None comment=None flags=----]
+5d1 d1d1d1	OK	[5d1 mods=[Drop(1), Drop(1), Drop(1)] label=None comment=None flags=----]
+6d1 d2 k3 d1	OK	[6d1 mods=[Drop(2), KeepHigh(3), Drop(1)] label=None comment=None flags=----]
+3 4d1 d1 d1	OK	[4d1 mods=[Drop(1), Drop(1)] label=Some("Set 1") comment=None flags=---- | 4d1 mods=[Drop(1), Drop(1)] label=Some("Set 2") comment=None flags=---- | 4d1 mods=[Drop(1), Drop(1)] label=Some("Set 3") comment=None flags=----]
+dp + 1d20 + 5	ERR	Plot dice only add more plot dice (`+ 1d6`); roll other dice beside them: `1d20 + 5; dp`
+dp - 1d6	ERR	Plot dice only add more plot dice (`+ 1d6`); roll other dice beside them: `1d20 + 5; dp`
+dp * 1d6	ERR	Plot dice only add more plot dice (`+ 1d6`); roll other dice beside them: `1d20 + 5; dp`
+dp + 1d6	OK	[1d6 mods=[PlotDie, AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+vtm2h3	ERR	VtM Hunger dice (3) can't be more than the pool (2)
+vtm1h2	ERR	VtM Hunger dice (2) can't be more than the pool (1)
+nr 3 1d1	OK	[1d1 mods=[] label=Some("Set 1") comment=None flags=--n- | 1d1 mods=[] label=Some("Set 2") comment=None flags=--n- | 1d1 mods=[] label=Some("Set 3") comment=None flags=--n-]
+nr 3 1d1 ! hi	OK	[1d1 mods=[] label=Some("Set 1") comment=Some("hi") flags=--n- | 1d1 mods=[] label=Some("Set 2") comment=Some("hi") flags=--n- | 1d1 mods=[] label=Some("Set 3") comment=Some("hi") flags=--n-]
+(Stats) nr 3 1d1	ERR	Invalid dice expression: nr
+4d1 - 2d1 k1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [KeepHigh(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 kl1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [KeepLow(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 * 2d1 k1	OK	[4d1 mods=[MultiplyDice(DiceRoll { count: 2, sides: 1, modifiers: [KeepHigh(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 / 2d1 k1	OK	[4d1 mods=[DivideDice(DiceRoll { count: 2, sides: 1, modifiers: [KeepHigh(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+1d1 + 5 - 2d1 k1	OK	[1d1 mods=[Add(5), SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [KeepHigh(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1-2d1k1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [KeepHigh(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 d1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [Drop(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 km1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [KeepMiddle(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 e1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [Explode(Some(1))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 ie1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [ExplodeIndefinite(Some(1))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 r1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [Reroll(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 * 2d1 rg1	OK	[4d1 mods=[MultiplyDice(DiceRoll { count: 2, sides: 1, modifiers: [RerollGreater(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 / 2d1 rx1	OK	[4d1 mods=[DivideDice(DiceRoll { count: 2, sides: 1, modifiers: [RerollExact(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 adv1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [Advantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+dh d1	OK	[1d1 mods=[ExplodeIndefinite(Some(1)), DarkHeresy] label=None comment=None flags=----]
+dh d1 + 4	OK	[1d1 mods=[ExplodeIndefinite(Some(1)), DarkHeresy, Add(4)] label=None comment=None flags=----]
+dh 2d1 + d1	OK	[2d1 mods=[ExplodeIndefinite(Some(1)), DarkHeresy, AddDice(DiceRoll { count: 1, sides: 1, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+wng d1	OK	[1d1 mods=[WrathGlory(None, false, 1)] label=None comment=None flags=----]
+wng dn2 d1	OK	[1d1 mods=[WrathGlory(Some(2), false, 1)] label=None comment=None flags=----]
+wng w2 d1 !soak	OK	[1d1 mods=[WrathGlory(None, false, 0)] label=None comment=None flags=----]
+dh d10 + 4	OK	[1d10 mods=[ExplodeIndefinite(Some(10)), DarkHeresy, Add(4)] label=None comment=None flags=----]
+wng d6	OK	[1d6 mods=[WrathGlory(None, false, 1)] label=None comment=None flags=----]
+(Attack) 2 1d1 + 5 ! sword	OK	[1d1 mods=[Add(5)] label=Some("Attack 1") comment=Some("sword") flags=---- | 1d1 mods=[Add(5)] label=Some("Attack 2") comment=Some("sword") flags=----]
+3 (Hit) 1d1	OK	[1d1 mods=[] label=Some("Hit 1") comment=None flags=---- | 1d1 mods=[] label=Some("Hit 2") comment=None flags=---- | 1d1 mods=[] label=Some("Hit 3") comment=None flags=----]
+(A) 2 1d1; 1d1	OK	[1d1 mods=[] label=Some("A 1") comment=None flags=---- | 1d1 mods=[] label=Some("A 2") comment=None flags=---- | 1d1 mods=[] label=None comment=None flags=----]
+dh + 4	OK	[1d10 mods=[ExplodeIndefinite(Some(10)), DarkHeresy, Add(4)] label=None comment=None flags=----]
+4d1 * 2d1 r1	OK	[4d1 mods=[MultiplyDice(DiceRoll { count: 2, sides: 1, modifiers: [Reroll(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 / 2d1 ie1	OK	[4d1 mods=[DivideDice(DiceRoll { count: 2, sides: 1, modifiers: [ExplodeIndefinite(Some(1))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 dis1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 i	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [Implode(None)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 * 2d1 i1	OK	[4d1 mods=[MultiplyDice(DiceRoll { count: 2, sides: 1, modifiers: [Implode(Some(1))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 ir1	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [RerollIndefinite(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 / 2d1 irg1	OK	[4d1 mods=[DivideDice(DiceRoll { count: 2, sides: 1, modifiers: [RerollGreaterIndefinite(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 * 2d1 irx1	OK	[4d1 mods=[MultiplyDice(DiceRoll { count: 2, sides: 1, modifiers: [RerollExactIndefinite(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 - 2d1 c	OK	[4d1 mods=[SubtractDice(DiceRoll { count: 2, sides: 1, modifiers: [Cancel], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+6d6 d1 d2 k3 d1	OK	[6d6 mods=[Drop(1), Drop(2), KeepHigh(3), Drop(1)] label=None comment=None flags=----]
+8d6 d1d2d1	OK	[8d6 mods=[Drop(1), Drop(2), Drop(1)] label=None comment=None flags=----]
+3 6d6 d2 d1	OK	[6d6 mods=[Drop(2), Drop(1)] label=Some("Set 1") comment=None flags=---- | 6d6 mods=[Drop(2), Drop(1)] label=Some("Set 2") comment=None flags=---- | 6d6 mods=[Drop(2), Drop(1)] label=Some("Set 3") comment=None flags=----]
+() 2 1d1	OK	[1d1 mods=[] label=Some("Set 1") comment=None flags=---- | 1d1 mods=[] label=Some("Set 2") comment=None flags=----]
+() 3 4d1 k2	OK	[4d1 mods=[KeepHigh(2)] label=Some("Set 1") comment=None flags=---- | 4d1 mods=[KeepHigh(2)] label=Some("Set 2") comment=None flags=---- | 4d1 mods=[KeepHigh(2)] label=Some("Set 3") comment=None flags=----]

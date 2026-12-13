@@ -204,12 +204,20 @@ fn expand_roll_set_expression(expression: &str) -> String {
     }
 }
 
-/// Clone `dice` into the `count` labelled copies that make up a roll set.
+/// Clone `dice` into the `count` labelled copies that make up a roll set:
+/// "Set 1", "Set 2", … or, with the user's label, "Attack 1", "Attack 2", ….
+/// The user's label was replaced by "Set N", so `(Attack) 2 1d20 + 5` showed it
+/// nowhere. An empty label (`() 2 1d6`) keeps "Set": it showed as `** 1**`.
 fn build_roll_set(dice: &DiceRoll, count: u32) -> Vec<DiceRoll> {
+    let name = dice
+        .label
+        .as_deref()
+        .filter(|l| !l.is_empty())
+        .unwrap_or("Set");
     (0..count)
         .map(|i| {
             let mut set_dice = dice.clone();
-            set_dice.label = Some(format!("Set {}", i + 1));
+            set_dice.label = Some(format!("{name} {}", i + 1));
             set_dice
         })
         .collect()
@@ -282,8 +290,34 @@ pub fn parse_dice_string(input: &str) -> Result<Vec<DiceRoll>> {
         validate_dice_math_on_success_pool(roll)?;
         validate_single_use_modifiers(roll)?;
         validate_no_math_on_dice_count(roll)?;
+        validate_plot_operands(roll)?;
     }
     Ok(rolls)
+}
+
+/// The plot roller reads every pooled die as a plot face, so an added `+ 1d6`
+/// is one more plot die. Any other dice operand was read as faces too: the d20
+/// in `dp + 1d20 + 5` errored on a 20 and showed a 5 as an Opportunity. The
+/// Cosmere test die is rolled beside the plot die, so the error says how.
+fn validate_plot_operands(roll: &DiceRoll) -> Result<()> {
+    if !roll
+        .modifiers
+        .iter()
+        .any(|m| matches!(m, Modifier::PlotDie))
+    {
+        return Ok(());
+    }
+    let foreign_dice = roll.modifiers.iter().any(|m| match m {
+        Modifier::AddDice(operand) => operand.sides != 6,
+        Modifier::SubtractDice(_) | Modifier::MultiplyDice(_) | Modifier::DivideDice(_) => true,
+        _ => false,
+    });
+    if foreign_dice {
+        return Err(anyhow!(
+            "Plot dice only add more plot dice (`+ 1d6`); roll other dice beside them: `1d20 + 5; dp`"
+        ));
+    }
+    Ok(())
 }
 
 /// Math the roller would drop on a dice-counting system (see
@@ -959,13 +993,21 @@ fn create_default_dice_roll() -> DiceRoll {
 }
 
 // Helper function to transfer metadata between dice rolls
+/// Merge the flags, label and comment written around an expression (`source`)
+/// onto the roll parsed from inside it. Flags combine rather than overwrite:
+/// in `(Stats) 6 p 4d6 k3` the `p` sits inside the set, and overwriting with the
+/// outer, flag-less metadata posted a private roll publicly.
 fn transfer_dice_metadata(source: &DiceRoll, target: &mut DiceRoll) {
-    target.private = source.private;
-    target.simple = source.simple;
-    target.no_results = source.no_results;
-    target.unsorted = source.unsorted;
-    target.comment = source.comment.clone();
-    target.label = source.label.clone();
+    target.private |= source.private;
+    target.simple |= source.simple;
+    target.no_results |= source.no_results;
+    target.unsorted |= source.unsorted;
+    if source.comment.is_some() {
+        target.comment.clone_from(&source.comment);
+    }
+    if source.label.is_some() {
+        target.label.clone_from(&source.label);
+    }
 }
 
 fn normalize_whitespace(input: &str) -> String {
@@ -1609,14 +1651,31 @@ fn split_combined_modifiers(input: &str) -> Result<Vec<String>> {
     Ok(modifiers)
 }
 
-/// True when `input`, or any `;`-separated part of it, starts with the `p`
-/// flag: the same rule that marks a roll private. A roll that fails to parse
-/// has no results to read the flag from, so its error uses this instead.
+/// True when `input`, or any `;`-separated part of it, carries the `p` flag
+/// where a roll reads it: before the dice, behind any mix of other flags, a
+/// label and a roll set's count (`(Stats) 6 p 4d6 k3`). A roll that fails to
+/// parse has no results to read the flag from, so its error uses this instead;
+/// reading only the very start posted `(Stats) 6 p 4d6 k0`'s error publicly.
 pub fn is_private_expression(input: &str) -> bool {
+    // Only as much as the parser reads: each pass rescans the rest, and an
+    // over-long input (Discord allows 6000 characters) cost ~86 ms here.
+    let input = &input[..input.floor_char_boundary(MAX_INPUT_LENGTH)];
     lowercase_dice_text(input).split(';').any(|part| {
         let mut flags = create_default_dice_roll();
-        parse_flags(&mut flags, part);
-        flags.private
+        let mut remaining = part.trim();
+        loop {
+            let before = remaining;
+            remaining = parse_flags(&mut flags, remaining);
+            remaining = parse_label(&mut flags, remaining).trim_start();
+            if let Some(captures) = SET_REGEX.captures(remaining)
+                && let Some(rest) = captures.get(2)
+            {
+                remaining = rest.as_str();
+            }
+            if flags.private || remaining == before {
+                return flags.private;
+            }
+        }
     })
 }
 
@@ -1796,8 +1855,13 @@ fn parse_all_modifiers(dice: &mut DiceRoll, parts: &[String]) -> Result<()> {
         {
             i += consumed;
 
-            // Check if we just created an AddDice and if following tokens are modifiers
-            if consumed == 2 && parts[i - 2] == "+" && parts[i - 1].contains('d') {
+            // Modifiers written after a dice operand belong to that operand, for
+            // every operator: after `-`, `*` and `/` they went on the main roll,
+            // so `4d6 - 2d6 k1` kept one of the 4d6 (glued `4d6-2d6k1` was right).
+            if consumed == 2
+                && matches!(parts[i - 2].as_str(), "+" | "-" | "*" | "/")
+                && parts[i - 1].contains('d')
+            {
                 // Check if following tokens are modifiers for the dice we just added
                 let mut modifier_tokens = Vec::new();
                 let mut j = i;
@@ -1808,7 +1872,13 @@ fn parse_all_modifiers(dice: &mut DiceRoll, parts: &[String]) -> Result<()> {
 
                 if !modifier_tokens.is_empty() {
                     // Handle combined modifiers properly
-                    if let Some(Modifier::AddDice(dice_roll)) = dice.modifiers.last_mut() {
+                    if let Some(
+                        Modifier::AddDice(dice_roll)
+                        | Modifier::SubtractDice(dice_roll)
+                        | Modifier::MultiplyDice(dice_roll)
+                        | Modifier::DivideDice(dice_roll),
+                    ) = dice.modifiers.last_mut()
+                    {
                         for token in &modifier_tokens {
                             // Check if this token is combined modifiers
                             if is_combined_modifiers_token(token) {
