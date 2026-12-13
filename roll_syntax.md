@@ -44,7 +44,8 @@ Systems without a dedicated alias are listed under [Other Popular Systems](#othe
   `(1d6 + 2) * 3`). Numbers can also come first: `10 + 2 + 2d6` rolls 2d6 + 12
 - **Number Divided by Dice**: `100/2d6` (100 divided by the dice total) — plain dice only,
   not with success counting or a game system
-- **Additional Dice**: `+2d6`, `-1d4` (add/subtract dice rolls)
+- **Additional Dice**: `+2d6`, `-1d4` (add/subtract dice rolls). Modifiers written after
+  them apply to those dice alone: `1d20 + 5 - 2d6 k1` subtracts the higher d6
 
 ### How Modifiers Combine
 Modifiers apply in stages, not in the order you type them:

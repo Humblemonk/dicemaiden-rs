@@ -258,7 +258,7 @@ fn test_alias_expansions() {
         ("gb", Some("1d20 gb")),
         ("gbs", Some("1d20 gbs")),
         ("4df", Some("4d3 fudge")),
-        ("dh", Some("1d10 dh")),
+        ("dh", Some("1d10 ie10 dh")),
         ("hsn", Some("1d6 hsn")),
         ("hsk", Some("1d6 hsk")),
         ("hsh", Some("3d6 hsh")),
@@ -5079,5 +5079,8 @@ fn test_darkest_house_doesnt_break_existing_syntax() {
     // `tdh` is matched ahead of the target and drop prefixes; the snapshot
     // corpus pins how those parse. Dark Heresy still expands to its own
     // syntax, not a Darkest House check.
-    assert_eq!(aliases::expand_alias("dh"), Some("1d10 dh".to_string()));
+    assert_eq!(
+        aliases::expand_alias("dh"),
+        Some("1d10 ie10 dh".to_string())
+    );
 }

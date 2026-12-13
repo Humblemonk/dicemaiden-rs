@@ -271,6 +271,13 @@ fn test_stacked_keep_and_drop_stay_within_latency_budget() {
             "stacked drop",
         ),
         (format!("{STACKING_POOL} d31998"), "drop all but two"),
+        // Glued drops cost 2 bytes each, and a roll set triples the pool: one
+        // pass per `d1` took ~70 ms in release before a run of drops became
+        // one pass.
+        (
+            format!("3 500d6e1e1e1e1e1{}", "d1".repeat(490)),
+            "glued drops on a roll set",
+        ),
     ];
 
     for (expression, description) in &cases {

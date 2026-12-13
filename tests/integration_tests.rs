@@ -752,9 +752,9 @@ fn test_labels_functionality() {
     let result = parse_and_roll("3 (Stat Roll) 4d6 k3").unwrap();
     assert_eq!(result.len(), 3);
 
-    // Each roll in the set should have "Set X" label, overriding the original
+    // Each roll in the set is named by the user's label and its number
     for (i, roll) in result.iter().enumerate() {
-        assert_eq!(roll.label, Some(format!("Set {}", i + 1)));
+        assert_eq!(roll.label, Some(format!("Stat Roll {}", i + 1)));
     }
 
     // Test label + comment combination

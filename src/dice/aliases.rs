@@ -55,7 +55,7 @@ static GB_SIMPLE_REGEX: Lazy<Regex> = Lazy::new(|| {
 // keywords after `!`: matching any word swallowed comments (`wng 4d6 !hi`).
 static WNG_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
-        r"^wng(?:\s+w(\d+))?(?:\s+dn(\d+))?\s+(\d+)d(\d+)((?:\s*[-+*/]\s*(?:\d+d\d+|\d+))*)(?:\s*!\s*(soak|exempt|dmg))?$",
+        r"^wng(?:\s+w(\d+))?(?:\s+dn(\d+))?\s+(\d*)d(\d+)((?:\s*[-+*/]\s*(?:\d*d\d+|\d+))*)(?:\s*!\s*(soak|exempt|dmg))?$",
     )
     .expect("Failed to compile WNG_REGEX")
 });
@@ -64,7 +64,7 @@ static SW_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^sw(\d+)$").expect("Failed to compile SW_REGEX"));
 
 static WNG_SIMPLE_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^wng(?:\s+w(\d+))?\s+(\d+)d(\d+)$").expect("Failed to compile WNG_SIMPLE_REGEX")
+    Regex::new(r"^wng(?:\s+w(\d+))?\s+(\d*)d(\d+)$").expect("Failed to compile WNG_SIMPLE_REGEX")
 });
 
 static COD_REGEX: Lazy<Regex> = Lazy::new(|| {
@@ -80,7 +80,7 @@ static WOD_CANCEL_REGEX: Lazy<Regex> = Lazy::new(|| {
 });
 
 static DH_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^dh\s+(\d+)d(\d+)((?:\s*[-+*/]\s*(?:\d+d\d+|\d+))*)$")
+    Regex::new(r"^dh\s+(\d*)d(\d+)((?:\s*[-+*/]\s*(?:\d*d\d+|\d+))*)$")
         .expect("Failed to compile DH_REGEX")
 });
 
@@ -410,8 +410,9 @@ fn expand_parameterized_alias(input: &str) -> Option<String> {
         return Some("1d6 wng".to_string());
     }
 
+    // Same as `dh 1d10`: without `ie10`, a bare `dh` never reached Righteous Fury
     if input == "dh" {
-        return Some("1d10 dh".to_string());
+        return Some("1d10 ie10 dh".to_string());
     }
 
     // Handle Mutants & Masterminds aliases
@@ -482,10 +483,7 @@ fn expand_parameterized_alias(input: &str) -> Option<String> {
     // Godbound system - full dice expressions (gb 3d8, gbs 2d10, etc.)
     if let Some(captures) = GB_DICE_REGEX.captures(input) {
         let gb_type = &captures[1];
-        let count = match &captures[2] {
-            "" => "1",
-            count => count,
-        };
+        let count = count_or_one(&captures[2]);
         let sides = &captures[3];
         let math = trailing_math(captures.get(4));
 
@@ -503,7 +501,7 @@ fn expand_parameterized_alias(input: &str) -> Option<String> {
     if let Some(captures) = WNG_REGEX.captures(input) {
         let wrath_count = captures.get(1).map(|m| m.as_str()).unwrap_or("1");
         let difficulty = captures.get(2).map(|m| m.as_str());
-        let count = &captures[3];
+        let count = count_or_one(&captures[3]);
         let sides = &captures[4];
         let math = trailing_math(captures.get(5));
         let special = captures.get(6).map(|m| m.as_str());
@@ -527,7 +525,7 @@ fn expand_parameterized_alias(input: &str) -> Option<String> {
     // Simple wng pattern (wng 4d6)
     if let Some(captures) = WNG_SIMPLE_REGEX.captures(input) {
         let wrath_count = captures.get(1).map(|m| m.as_str()).unwrap_or("1");
-        let count = &captures[2];
+        let count = count_or_one(&captures[2]);
         let sides = &captures[3];
         return Some(format!("{count}d{sides} wngw{wrath_count}"));
     }
@@ -566,7 +564,7 @@ fn expand_parameterized_alias(input: &str) -> Option<String> {
 
     // Dark Heresy (dh 4d10 -> 4d10 ie10)
     if let Some(captures) = DH_REGEX.captures(input) {
-        let count = &captures[1];
+        let count = count_or_one(&captures[1]);
         let sides = &captures[2];
         let math = trailing_math(captures.get(3));
         return Some(format!("{count}d{sides} ie{sides} dh{math}"));
@@ -1335,12 +1333,31 @@ pub fn expand_a5e_alias(input: &str) -> Option<String> {
     None
 }
 
+/// The dice count of `gb d8`, `dh d10` or `wng d6`, which players write for one
+/// die. `dh` and `wng` required a number: `dh d10 + 4` fell back to bare `dh`
+/// and read the `d10` as "drop 10", always totalling 4.
+fn count_or_one(count: &str) -> &str {
+    if count.is_empty() { "1" } else { count }
+}
+
 /// Why a roll can't be read as the alias it starts with, before the parser
 /// falls back to a different reading of it.
 pub fn alias_refusal(input: &str) -> Option<String> {
     alien_push_refusal(input)
         .or_else(|| mothership_target_refusal(input))
         .or_else(|| godbound_refusal(input))
+        .or_else(|| vtm_hunger_refusal(input))
+}
+
+/// VtM Hunger replaces dice of the pool, so it can't outnumber them. The
+/// alias simply didn't match, which said only "Invalid dice expression".
+fn vtm_hunger_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let captures = VTM5_REGEX.captures(&input)?;
+    let pool = captures[1].parse::<u32>().ok()?;
+    let hunger = captures[2].parse::<u32>().ok()?;
+    (hunger > pool && (1..=30).contains(&pool))
+        .then(|| format!("VtM Hunger dice ({hunger}) can't be more than the pool ({pool})"))
 }
 
 /// Godbound takes dice and math after its keyword; any other modifier there

@@ -3219,3 +3219,63 @@ gb 3d8 gb
 1d1 gb + 3d1 gb gb
 4d1 fudge + 4d1 fudge df
 1d1 plot + 2d1 plot plot
+(Stats) 3 p 1d1
+s 3 p 1d1
+s 3 nr 1d1
+ul 3 p 1d1
+4d1 - 2 t1
+4d1 - 2 b1
+4d1 k2 - 2 t1
+4d1 d1 d1 d1 d1
+5d1 d1d1d1
+6d1 d2 k3 d1
+3 4d1 d1 d1
+dp + 1d20 + 5
+dp - 1d6
+dp * 1d6
+dp + 1d6
+vtm2h3
+vtm1h2
+nr 3 1d1
+nr 3 1d1 ! hi
+(Stats) nr 3 1d1
+4d1 - 2d1 k1
+4d1 - 2d1 kl1
+4d1 * 2d1 k1
+4d1 / 2d1 k1
+1d1 + 5 - 2d1 k1
+4d1-2d1k1
+4d1 - 2d1 d1
+4d1 - 2d1 km1
+4d1 - 2d1 e1
+4d1 - 2d1 ie1
+4d1 - 2d1 r1
+4d1 * 2d1 rg1
+4d1 / 2d1 rx1
+4d1 - 2d1 adv1
+dh d1
+dh d1 + 4
+dh 2d1 + d1
+wng d1
+wng dn2 d1
+wng w2 d1 !soak
+dh d10 + 4
+wng d6
+(Attack) 2 1d1 + 5 ! sword
+3 (Hit) 1d1
+(A) 2 1d1; 1d1
+dh + 4
+4d1 * 2d1 r1
+4d1 / 2d1 ie1
+4d1 - 2d1 dis1
+4d1 - 2d1 i
+4d1 * 2d1 i1
+4d1 - 2d1 ir1
+4d1 / 2d1 irg1
+4d1 * 2d1 irx1
+4d1 - 2d1 c
+6d6 d1 d2 k3 d1
+8d6 d1d2d1
+3 6d6 d2 d1
+() 2 1d1
+() 3 4d1 k2

@@ -453,6 +453,9 @@ fn test_input_length_limits() {
 fn test_private_flag_detected_on_failed_rolls() {
     // A failed roll has no results to carry `private`, so its error asks the
     // parser directly. That answer must match the flag on rolls that succeed.
+    // The long inputs (6000 characters, as Discord allows) were quadratic.
+    let long_private = format!("p {}", "1 ".repeat(3000));
+    let long_public = "1\u{3000}".repeat(3000);
     let cases = vec![
         ("p 100/4cod", true),
         ("p 1d6+2147483647+1", true),
@@ -460,6 +463,19 @@ fn test_private_flag_detected_on_failed_rolls() {
         ("1d20 ; p 100/3df", true),
         ("p 2d6", true),
         ("1d20 ; p 2d6", true),
+        // Behind a label, other flags or a roll set's count
+        ("(Stats) 6 p 4d6 k3", true),
+        ("(Stats) 6 p 4d6 k0", true),
+        ("s 3 p 1d20", true),
+        ("s 3 p 1d20 + 1d0", true),
+        ("3 p 1d20 k0", true),
+        ("1d20; (Stats) 2 p 1d0", true),
+        // Past the input limit only the start counts, as the parser reads it
+        (long_private.as_str(), true),
+        (long_public.as_str(), false),
+        ("(p) 1d20", false),
+        ("3 (p) 1d20", false),
+        ("4 + 4d10 t7", false),
         ("100/4cod", false),
         ("1d6 ! p", false),
         ("2d6", false),
