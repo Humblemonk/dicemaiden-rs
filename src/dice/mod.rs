@@ -364,10 +364,8 @@ impl RollResult {
         // When there are dropped dice, show every original die, not only the kept ones
         if !self.dropped_rolls.is_empty() {
             if !self.dice_groups.is_empty() {
-                // For complex expressions with dice groups AND dropped dice:
-                // Use dice groups, which should contain all original dice from each group
-                // (If dice groups were modified by keep operations, this will still work
-                // because format_dropped_dice() will show what was dropped separately)
+                // Dice groups hold every original die; the dropped ones are
+                // struck through after the first group (format_dice_groups)
                 return self.format_dice_groups();
             } else {
                 // Simple case: no dice groups, but there are dropped dice
@@ -438,8 +436,19 @@ impl RollResult {
                     .collect();
                 output.push_str(&format!(" ~~[{}]~~", dropped_formatted.join(", ")));
             }
+            // The roll's own dropped dice belong to the first group, the main
+            // roll's (see `update_base_group`). Printed after the last group,
+            // `2d20 k1 + 1d4` read `[11, 3]` + `[1]` ~~[3]~~: the d4's drop.
+            if i == 0 {
+                output.push_str(&self.format_dropped_dice());
+            }
         }
         output
+    }
+
+    /// Whether the dice show as groups, which place the dropped dice themselves
+    fn shows_dice_groups(&self) -> bool {
+        self.fudge_symbols.is_none() && self.plot_symbols.is_none() && !self.dice_groups.is_empty()
     }
 
     /// Format dropped dice if any exist
@@ -531,7 +540,9 @@ impl RollResult {
             if !dice_display.is_empty() {
                 output.push_str("Roll: ");
                 output.push_str(&dice_display);
-                output.push_str(&self.format_dropped_dice());
+                if !self.shows_dice_groups() {
+                    output.push_str(&self.format_dropped_dice());
+                }
             }
         }
 

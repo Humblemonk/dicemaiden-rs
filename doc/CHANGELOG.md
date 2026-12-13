@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.2.5] - 2026-12-13
+
+## Fixed
+
+- Dice the roll drops now show struck through beside the roll's own dice, not after
+  added dice: `2d20 k1 + 1d4` shows `[11, 3]` ~~[3]~~ + `[1]`. Before, it showed
+  `[11, 3]` + `[1]` ~~[3]~~, which looked like the d4 had dropped a 3.
+
 ## [2.2.4] - 2026-12-12
 
 ## Changed
