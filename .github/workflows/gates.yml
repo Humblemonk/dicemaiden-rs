@@ -1,0 +1,68 @@
+# The checks AGENTS.md requires before done that `cargo test` does not run:
+# mutation fuzzing, the zero-clone standard, and (on pull requests) the roll
+# diff against the last release. Until this file, they ran only if someone
+# remembered to run them locally.
+name: Gates
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    # Debug build on purpose: it traps the integer overflow that release wraps.
+    # Fixed seeds, so a failure reproduces locally with the same FUZZ_SEED.
+    - name: Fuzz the parser and roller
+      run: |
+        for seed in 1 7 13; do
+          FUZZ_ITERS=20000 FUZZ_SEED=$seed cargo test --test fuzz_tests -- --ignored --nocapture
+        done
+
+  clones:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    # The --max-* flags are required: without them jscpd skips roller.rs and
+    # parser.rs and reports a clean run that means nothing.
+    - name: Zero clones
+      run: npx --yes jscpd@3.5.10 --threshold 0 --min-lines 5 --min-tokens 50 --max-lines 20000 --max-size 10mb src tests
+
+  release-diff:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0 # the script diffs against the last v* tag
+        persist-credentials: false
+    # Every roll that changed since the last release, in the job summary.
+    # Changed rolls (exit 1) are expected on a release pull request, so they are
+    # reported for review, not failed; a tree that cannot build or roll (exit 2)
+    # fails the job.
+    - name: Rolls changed since the last release
+      run: |
+        status=0
+        tools/diff-vs-release.sh > release-diff.txt || status=$?
+        {
+          echo '## Rolls changed since the last release'
+          echo '```'
+          cat release-diff.txt
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        cat release-diff.txt
+        test "$status" -le 1

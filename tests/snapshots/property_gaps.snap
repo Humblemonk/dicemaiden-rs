@@ -1,0 +1,15 @@
+comment	10 alien4s3	comment missing or recased
+comment	20 alien3s2	comment missing or recased
+comment	3d6 mme500	comment missing or recased
+comment	3d6 mmt500	comment missing or recased
+comment	mm + 5 500e	comment missing or recased
+comment	mm 300e 800t	comment missing or recased
+comment	mm 500e	comment missing or recased
+comment	mm 500e +1	comment missing or recased
+comment	mm 500t	comment missing or recased
+comment	mm 501e 1t	comment missing or recased
+comment	mm 600e 300t	comment missing or recased
+glued_math	0d6l + 2	different error: Cannot roll 0 dice (was: Unable to parse combined modifier: 'l' at position: 'l'. Expected valid modifier pattern.)
+glued_math	10 / 0 + 1d1	different error: Invalid dice expression: 0+1d1 (was: Cannot divide by zero)
+glued_math	20 / 2 / 2d1	now errors: Invalid dice expression: 2/2d1
+roll_set	conan tn12 + 2	set errors: Invalid dice expression: 3

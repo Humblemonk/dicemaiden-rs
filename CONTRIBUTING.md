@@ -130,7 +130,7 @@ cargo clippy -- -D warnings && cargo fmt --check && cargo test
 
 ### Copypaste check (JSCPD)
 
-The project standard is **zero** clones: any copy of 5 or more lines (50+ tokens) has to go. CI does not enforce this — super-linter's JSCPD config (`.github/linters/.jscpd.json`) only fails above 3% duplication — so run the check locally before opening a PR:
+The project standard is **zero** clones: any copy of 5 or more lines (50+ tokens) has to go. The `clones` job in `.github/workflows/gates.yml` enforces it on GitHub (super-linter's own JSCPD config only fails above 3% duplication); run the same check locally before opening a PR:
 
 ```bash
 npx jscpd@3 --threshold 0 --min-lines 5 --min-tokens 50 --max-lines 20000 --max-size 10mb src tests
@@ -196,10 +196,11 @@ Tests live in `tests/`:
 | `integration_tests.rs` | End-to-end functionality |
 | `performance_tests.rs` | Performance and limit testing, and the regex-hoisting lint |
 | `snapshot_tests.rs` | Golden snapshots pinning observable behavior |
+| `property_tests.rs` | Rules every roll must follow, checked on the whole corpus |
 | `database_tests.rs` | Statistics persistence |
-| `fuzz_tests.rs` | Mutation fuzzer, run on demand (`--ignored`) |
+| `fuzz_tests.rs` | Mutation fuzzer, run on demand (`--ignored`) and in CI |
 | `release_diff.rs` | Roll dump used by `tools/diff-vs-release.sh` (`--ignored`) |
-| `common/mod.rs` | Helpers shared by `snapshot_tests.rs` and `release_diff.rs` |
+| `common/` | Helpers shared by `snapshot_tests.rs`, `property_tests.rs` and `release_diff.rs` |
 
 ### Snapshot tests
 
@@ -223,13 +224,19 @@ UPDATE_SNAPSHOTS=1 cargo test --test snapshot_tests
 
 Never regenerate a snapshot just to turn a red test green.
 
+### Property tests
+
+Snapshots pin what each corpus line does; they cannot say what it should do. `property_tests.rs` rewrites every corpus line in ways that must not change the roll and compares both from the same seed: a `! comment` added (the roll is unchanged and the comment shows as typed), capitals, extra spaces, glued math (`1d20+5`) and spaced math (`1d20 + 5`), a `; 1d1` part after it, a roll set of 3 (the first set rolls as the line alone), and `+ 7` (adds exactly 7 to the total or the success count, except in systems whose total is not the dice plus the math).
+
+`snapshots/property_gaps.snap` lists every line that breaks a rule today, with the rule and why. Like `ignored_numbers.snap` it should only shrink: a new line is a roll your change broke, not a snapshot to regenerate. When you add a rule, triage each line it lists before checking it in.
+
 Snapshots only see the corpus. To see everything a parser or roller change does, compare it against the last commit:
 
 ```bash
 tools/diff-vs-release.sh HEAD      # or a release tag, e.g. v1.8.1; defaults to the latest v* tag
 ```
 
-The script builds the other version in a temporary worktree and rolls the same expressions in both: the corpus, each corpus line with numbers and math around it, and a grid of modifier families with math before and after. It groups the differences by shape, most dangerous first (results that changed, then rolls that now fail, then rolls that now work), and exits 1 if a roll that worked in the other version now gives a different result or an error (2 means it couldn't build or roll one of the trees, and the reason is printed). Explain every changed shape in your commit message. Tag each release when it ships (`git tag -a v1.8.2`) so the next one has something to compare against.
+The script builds the other version in a temporary worktree and rolls the same expressions in both: the corpus, each corpus line with numbers and math around it, and a grid of modifier families with math before and after. It groups the differences by shape, most dangerous first (results that changed, then rolls that now fail, then rolls that now work), and exits 1 if a roll that worked in the other version now gives a different result or an error (2 means it couldn't build or roll one of the trees, and the reason is printed). Explain every changed shape in your commit message. Tag each release when it ships (`git tag -a v1.8.2`) so the next one has something to compare against. On a GitHub pull request, the `release-diff` job puts this report against the last tag in the job summary; it fails only if a tree can't build or roll, so read the summary.
 
 Snapshots and the release diff only check expressions someone wrote down. To find the ones nobody did, run the mutation fuzzer before a release and after adding or changing a game-system handler:
 
@@ -237,7 +244,7 @@ Snapshots and the release diff only check expressions someone wrote down. To fin
 cargo test --test fuzz_tests -- --ignored --nocapture    # FUZZ_ITERS=200000 FUZZ_SEED=2 to go deeper
 ```
 
-It builds expressions from corpus lines (boundary numbers, spliced tokens, extra math) and reports panics, hangs and over-limit replies with the seed that reproduces each. A debug build traps integer overflow, so arithmetic that would wrap silently in production shows up as a panic. It is not part of `cargo test`: adding a corpus line changes what it generates, so a failure would land on an unrelated change. Fix what it finds and add those expressions to the corpus.
+It builds expressions from corpus lines (boundary numbers, spliced tokens, extra math) and reports panics, hangs and over-limit replies with the seed that reproduces each. A debug build traps integer overflow, so arithmetic that would wrap silently in production shows up as a panic. It is not part of `cargo test`, but CI runs it at three fixed seeds (`.github/workflows/gates.yml`). Adding a corpus line changes what it generates, so a CI fuzz failure can land on an unrelated change: it is still a real bug. Fix what it finds and add those expressions to the corpus.
 
 `seeded_rolls.snap` is sensitive to the order dice are drawn from the generator, so an internal change that draws them in a different order rewrites it without altering anything a user sees. `deterministic_rolls.snap` is not sensitive to that. If both move, behavior changed; if only the seeded one moves, it did not.
 

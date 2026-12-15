@@ -774,6 +774,19 @@ fn is_valid_roll_set_expression(expr: &str) -> bool {
         return true;
     }
 
+    // An alias followed by its own modifiers (`conan tn12`, `ex10 irx6 + 1`,
+    // `3lf3f k2`) rolls alone, but has no `d` for the checks below, so `3 conan
+    // tn12` said "Invalid dice expression: 3". A Conan roll ignores math written
+    // after it (a known gap), so a set of one with math is refused, as the packed
+    // form is above.
+    let dice_text = expr.split('!').next().unwrap_or(expr);
+    if let Some((alias, _)) = dice_text.split_once(char::is_whitespace)
+        && super::aliases::expand_alias(alias).is_some()
+        && !(alias.starts_with("conan") && dice_text.contains(['+', '-', '*', '/']))
+    {
+        return true;
+    }
+
     // THEN reject expressions that start with operators (but not advantage/disadvantage)
     if expr.starts_with(['*', '/', '=', '<', '>', '!', '&', '|', '^', '%']) {
         return false;

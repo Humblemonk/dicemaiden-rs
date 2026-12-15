@@ -148,7 +148,8 @@ Modifiers apply in stages, not in the order you type them:
 - `conan tn12f3` → Target Number 12 with Focus 3
 - `conan tn12f3c19` → untrained test: Complications on 19-20
 - `conan4 tn14f5` → 4d20 against Target Number 14 with Focus 5
-- `conan2tn12f3` → same test written as one token (needed inside roll sets)
+- `conan2tn12f3` → same test written as one token
+- `3 conan tn12` → three skill tests (a roll set)
 - `cd` → 1d6 combat dice (default)
 - `cd4` → 4d6 combat dice (massive damage)
 - `conan3cd5` → 3d20 skill + 5d6 combat (combined attack)

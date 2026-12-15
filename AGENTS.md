@@ -19,9 +19,10 @@ cargo test --test fuzz_tests -- --ignored --nocapture             # mutation fuz
 - Tests need no Discord token. For live testing, set `GUILD_ID` in `.env` so slash commands
   register instantly.
 - The clone standard is **zero**: the JSCPD command above must report 0 clones (5+ lines /
-  50+ tokens) before done. CI does not enforce this (`.github/linters/.jscpd.json` only fails
-  above 3% duplication), so the local run is the gate. Keep the `--max-*` flags: without them
-  JSCPD skips `roller.rs` and `parser.rs` and reports a clean run that means nothing.
+  50+ tokens) before done. `.github/workflows/gates.yml` enforces it on GitHub, alongside a
+  fuzz run at three seeds and the release diff in the job summary; run all of them locally
+  first. Keep the `--max-*` flags: without them JSCPD skips `roller.rs` and `parser.rs` and
+  reports a clean run that means nothing.
 
 ## Architecture
 
@@ -96,6 +97,11 @@ rulebook modifies a roll (flat numbers, a bigger pool, rerolls).
   shards or damages another process's data.
 - List P2 and P3 briefly; don't fix either without asking.
 
+**Zero bugs** means zero known P0–P2. P3s don't count toward it: fixing them changes behavior
+for no player, and a fix is now the likeliest source of new bugs (2.2.6's fixes brought in a
+P1 and a P2). After two whole-codebase hunts in a row find no P0–P2, stop hunting; from then
+on only a user report, a failing gate or a property gap starts bug work.
+
 **Independent review.** Review a change to `parser.rs`, `roller.rs`, `aliases.rs`, roll output
 in `commands/roll.rs`, `main.rs` startup, `/purge`, or a release in a session that didn't write
 it: give it the diff, the intent, and the evidence (`tools/diff-vs-release.sh` output, the
@@ -158,6 +164,9 @@ Behavioral variants belong in a parameter, never a twin function (see `RerollDir
   trailing) changes nothing: known gaps. It should only shrink. A new line is a number your
   change started dropping; fix the change, don't regenerate. A removed line is a fixed gap
   *or* a probe that no longer rolls at all — check which.
+  `property_gaps.snap` (`tests/property_tests.rs`) lists every corpus line that breaks a rule
+  all rolls follow (a `! comment`, capitals, spacing, glued math, a `;` part, a roll set, or
+  `+ 7` must not change the roll beyond the obvious). Same rule: it should only shrink.
 - After regenerating snapshots, **read the diff** — every changed line is a change a user
   will see. Never regenerate just to turn a red test green.
 - For any parser or roller change, run `tools/diff-vs-release.sh HEAD` and account for every
@@ -169,8 +178,9 @@ Behavioral variants belong in a parameter, never a twin function (see `RerollDir
 - Run the fuzz test before a release and after adding or changing a game-system handler
   (`FUZZ_ITERS=200000` sweeps deeper). It mutates corpus lines and reports panics (debug builds
   trap the integer overflow release would wrap), hangs, and replies over the limit, each with a
-  seed that reproduces it. It stays on demand because a corpus edit reshuffles what it
-  generates. Fix each finding and add it to the corpus, which remains the regression guard.
+  seed that reproduces it. CI runs 20,000 per seed at seeds 1, 7 and 13; a corpus edit
+  reshuffles what it generates, so a CI fuzz failure can surface on an unrelated change and is
+  still real. Fix each finding and add it to the corpus, which remains the regression guard.
 - Signal: if only `seeded_rolls.snap` moved, RNG draw order changed but behavior did not; if
   `deterministic_rolls.snap` moved too, behavior changed.
 - Tests are **table-driven** (`vec![(input, expected), ...]`). The table changes; the loop body
