@@ -3611,7 +3611,7 @@ fn test_wild_words_rpg_system() {
         for roll in roll_across_seeds(alias, 40) {
             let mut left = roll.individual_rolls.clone();
             left.sort_unstable_by(|a, b| b.cmp(a));
-            left.drain(..cut);
+            let cut_dice: Vec<i32> = left.drain(..cut).collect();
 
             let highest = left[0];
             let reading = match highest {
@@ -3636,11 +3636,18 @@ fn test_wild_words_rpg_system() {
                 roll.individual_rolls,
                 roll.notes
             );
+            let dice = if cut == 1 { "die" } else { "dice" };
             assert_eq!(
-                roll.notes.contains(&format!("Cut {cut} highest dice")),
+                roll.notes.contains(&format!("Cut {cut} highest {dice}")),
                 cut > 0,
                 "'{alias}': {:?}",
                 roll.notes
+            );
+            // The cut dice show struck through, not only in the note
+            assert_eq!(
+                roll.dice_groups[0].dropped_rolls, cut_dice,
+                "'{alias}' rolled {:?}",
+                roll.individual_rolls
             );
 
             readings_seen.insert(reading);

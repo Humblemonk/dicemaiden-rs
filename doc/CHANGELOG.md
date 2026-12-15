@@ -1,5 +1,49 @@
 # Changelog
 
+## [2.2.6] - 2026-12-14
+
+## Fixed
+
+- Marvel Multiverse edges and troubles now apply when the bonus is written without
+  spaces: `mm e +5`, `mm e+5` and `mm 2e -1d4` roll like `mm e + 5`. Before, `mm e +5`
+  silently dropped the edge and rolled a plain `mm` plus the bonus, and `mm 2e -1d4`
+  gave an error. A Marvel roll with a bonus followed by more `;` rolls (`mm + 5; 1d20`,
+  `mm + 5 ! hit; 1d20`) now rolls every part; before, it gave an error or dropped the
+  later parts. A comment after a Marvel bonus keeps its capitals (`mm e + 5 ! Agility`).
+  Edges and troubles written after the bonus apply too (`mm + 5 e`); before, they were
+  silently dropped.
+- The Marvel die's Fantastic result shows as `M`. It showed as `**M**`, with the
+  asterisks visible.
+- D6 Legends rolls take math written with spaces: `8d6l + 2` rolls like `8d6l+2`.
+  Before, it gave an error.
+- A negative number after `+` or `-` works: `1d20 + -2` rolls `1d20 - 2`, and
+  `1d20 - -2` rolls `1d20 + 2`. Before, it gave an error.
+- An operator with no number or dice after it now says so (`` `+` needs a number or
+  dice after it ``), and a number too large says it is too large. Both said
+  "Invalid modifier '+' - contains operator".
+- Results and notes count one thing in the singular: "1 success", "1 failure",
+  "1 botch", "1 die botched", "Cut 1 highest die", "Wild die exploded 1 time",
+  "1 pair of 10s".
+- Wild Words dice removed by a cut (`ww4c2`) now show struck through. Before, only the
+  note said which were cut.
+- A comment mark with no text (`1d20 !`) no longer shows an empty `Reason:`.
+- `/purge` refusals (no permission, a count outside 2-100, or the bot lacking
+  permission in the channel) are now shown only to the user who ran it. Before, the
+  whole channel saw them.
+- `/roll help` with an unknown topic lists the topics. Before, it gave the error
+  "Invalid dice expression: help".
+- Roll sets of a game-system roll with a bonus now roll: `3 ex5 + 2`, `2 age + 3`,
+  `2 sil3 + 1`, `3 2hsk + 1`. Before, they gave the error "Invalid dice expression: 3".
+- When one part of a `;` roll has a comment and a later part has an error, the request
+  shown with the error now includes every part: `1d20+5 ! attack; 2d6 x3` shows
+  `1d20+5; 2d6 x3`. Before, it showed only `1d20+5`. Private multi-rolls show every part
+  in their header the same way.
+- The Open Legend help now says to net advantage and disadvantage yourself (advantage 2
+  and disadvantage 1 is `ol5a1`). It described combining `a2` with `d1`, which no roll does.
+- Startup now stops with an error when a multi-process shard range runs past
+  `TOTAL_SHARDS` (for example `SHARD_START=48 SHARD_COUNT=16 TOTAL_SHARDS=64`, which
+  would boot a shard 64 that doesn't exist and retry it forever).
+
 ## [2.2.5] - 2026-12-13
 
 ## Fixed

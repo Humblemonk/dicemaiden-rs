@@ -381,9 +381,14 @@ fn test_simplified_reply_says_so_and_keeps_semicolon_requests() {
 #[test]
 fn test_request_echo_keeps_a_bang_inside_the_label() {
     // The comment starts after any flags and label: cut at the first `!`,
-    // `s (Hit!) 1d20` echoed as `s (Hit`.
+    // `s (Hit!) 1d20` echoed as `s (Hit`. A comment ends at `;`, as the parser
+    // reads it: cut to the end, the echo of an error in a later part left that
+    // part out.
     let cases = vec![
         ("s (Hit!) 1d20", "s (Hit!) 1d20"),
+        ("1d20+5 ! attack; 2d6 x3", "1d20+5; 2d6 x3"),
+        ("p 1d20 ! a; 1d8 ! b", "p 1d20; 1d8"),
+        ("1d6; (Hit!) 1d20 ! go; 1d4", "1d6; (Hit!) 1d20; 1d4"),
         ("p (Crit!) 1d20 + 5 ! sword", "p (Crit!) 1d20 + 5"),
         ("P NR (Go!) 2d6", "P NR (Go!) 2d6"),
         ("(Crit!) 1d20 + 5", "1d20 + 5"),
@@ -595,8 +600,8 @@ fn test_help_topic_dispatch_is_shared() {
         );
     }
 
-    // Unknown topics must not resolve — /roll relies on this to let
-    // non-help input fall through to the dice parser
+    // Unknown topics must not resolve: `/help` falls back to the basic page
+    // and `/roll help` lists the topics
     for unknown in ["nonexistent", "", "OL", "help"] {
         assert!(
             help_text::generate_topic_help(unknown).is_none(),
@@ -612,6 +617,32 @@ fn test_help_topic_dispatch_is_shared() {
         help_text::HELP_TOPICS.len() <= 25,
         "Discord allows at most 25 slash-command choices per option"
     );
+}
+
+#[test]
+fn test_roll_help_replies() {
+    // (input as /roll lowercases it, the start of the private reply; None rolls)
+    let cases = [
+        ("help", Some(help_text::generate_basic_help())),
+        ("help ol", help_text::generate_topic_help("ol")),
+        ("help  ol", help_text::generate_topic_help("ol")),
+        (
+            "help wng",
+            Some("Unknown help topic `wng`. Topics: basic, alias, system, ".to_string()),
+        ),
+        ("helpful 1d6", None),
+        ("1d20 ! help", None),
+    ];
+    for (input, expected) in cases {
+        let reply = help_text::roll_help(input);
+        match (&reply, expected) {
+            (Some(reply), Some(start)) => {
+                assert!(reply.starts_with(&start), "'{input}' replied {reply:?}")
+            }
+            (None, None) => {}
+            _ => panic!("'{input}' replied {reply:?}"),
+        }
+    }
 }
 
 #[test]

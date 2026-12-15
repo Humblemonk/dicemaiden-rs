@@ -171,14 +171,22 @@ impl EventHandler for Handler {
         if let Interaction::Command(command) = interaction {
             // `/purge` can fall back to deleting up to 100 messages one at a
             // time, which outlasts Discord's 3-second response window, so it
-            // acknowledges first and edits the result in afterwards.
-            let deferred = command.data.name == "purge";
+            // acknowledges first and edits the result in afterwards. A refusal
+            // is known before that and answers only the user who asked: the
+            // public defer posted it for the whole channel.
+            let purge_refusal = (command.data.name == "purge")
+                .then(|| commands::purge::checked_count(&command).err())
+                .flatten();
+            let deferred = command.data.name == "purge" && purge_refusal.is_none();
             if deferred && let Err(why) = command.defer(&ctx.http).await {
                 error!("Cannot defer purge command: {}", why);
                 return;
             }
 
             let response = match command.data.name.as_str() {
+                "purge" if let Some(refusal) = purge_refusal => {
+                    Ok(commands::CommandResponse::private(refusal))
+                }
                 "roll" => commands::roll::run(&ctx, &command).await,
                 "r" => commands::roll::run(&ctx, &command).await,
                 "help" => commands::help::run(&ctx, &command).await,
@@ -238,6 +246,13 @@ impl EventHandler for Handler {
             }
         }
     }
+}
+
+/// Seconds to boot `shards` shards one at a time, about five each. In u64:
+/// `shards * 5` in u32 overflowed above ~859 million shards, which a debug
+/// build traps.
+fn startup_seconds(shards: u32) -> u64 {
+    u64::from(shards) * 5
 }
 
 // Replies echo user text (labels, comments, nicknames, expressions in error
@@ -385,7 +400,7 @@ async fn main() -> Result<()> {
             warn!(
                 "PERFORMANCE WARNING: {} shards = ~{} minute startup time due to Serenity limitation",
                 autoshard_count,
-                (autoshard_count * 5) / 60
+                startup_seconds(autoshard_count) / 60
             );
             warn!("Consider using manual shard count with multi-process for faster startup");
             ("autoshard", autoshard_count, 0, autoshard_count)
@@ -406,14 +421,14 @@ async fn main() -> Result<()> {
             info!("  Total shards across all processes: {}", total);
             info!(
                 "  Estimated startup time: ~{} seconds",
-                process_shard_count * 5
+                startup_seconds(process_shard_count)
             );
             ("multi_process", process_shard_count, start, total)
         }
         ShardStrategy::Manual(manual_count) => {
             // Single process mode
             if manual_count != recommended_shards {
-                let startup_time_minutes = (manual_count * 5) / 60;
+                let startup_time_minutes = startup_seconds(manual_count) / 60;
                 info!(
                     "Manual shard count ({}) differs from Discord's recommendation ({})",
                     manual_count, recommended_shards
@@ -694,7 +709,7 @@ async fn start_client_with_shard_strategy(
         "autoshard" => {
             warn!(
                 "Shards will start sequentially (~{} minutes total)",
-                (shard_count * 5) / 60
+                startup_seconds(shard_count) / 60
             );
             warn!("For faster startup, consider reducing SHARD_COUNT to 64-128 shards");
             info!("Starting with autosharding - {} shards", shard_count);
@@ -708,7 +723,7 @@ async fn start_client_with_shard_strategy(
             } else {
                 warn!(
                     "Shards will start sequentially (~{} minutes total)",
-                    (shard_count * 5) / 60
+                    startup_seconds(shard_count) / 60
                 );
                 warn!("For faster startup, consider using multi-process sharding");
                 info!(
@@ -738,7 +753,7 @@ async fn start_client_with_shard_strategy(
             );
             info!(
                 "This process will take ~{} seconds to start",
-                shard_count * 5
+                startup_seconds(shard_count)
             );
 
             client

@@ -83,7 +83,8 @@ See [`env.example`](env.example) for the full annotated list.
 
 A `SHARD_COUNT`, `SHARD_START` or `TOTAL_SHARDS` that is set but isn't a whole number stops
 startup with an error naming it, before any shard connects (with `USE_AUTOSHARDING=true` they're
-ignored and only warn). A `.env` line that can't be parsed is logged by its key: it and every
+ignored and only warn). So does a multi-process range whose last shard, `SHARD_START +
+SHARD_COUNT`, isn't below `TOTAL_SHARDS`. A `.env` line that can't be parsed is logged by its key: it and every
 line after it are not loaded.
 
 ### Container

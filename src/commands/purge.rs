@@ -36,34 +36,46 @@ pub fn register() -> CreateCommand {
         .contexts(vec![InteractionContext::Guild])
 }
 
-pub async fn run(ctx: &Context, command: &CommandInteraction) -> Result<String> {
+/// The message count to purge, or the refusal to show the user. Needs no
+/// request to Discord, so `main.rs` runs it before deferring: a refusal goes
+/// privately to the user who asked, not to the whole channel. `run` checks
+/// again before it deletes anything.
+pub fn checked_count(command: &CommandInteraction) -> std::result::Result<u8, String> {
     // Check if user has manage messages permission
     // A member is only present in a server. Replying, rather than an Err,
     // shows the user this message instead of a generic failure.
     let Some(member) = command.member.as_ref() else {
-        return Ok("❌ This command can only be used in servers.".to_string());
+        return Err("❌ This command can only be used in servers.".to_string());
     };
     let has_permission = member
         .permissions
         .is_some_and(|perms| perms.administrator() || perms.manage_messages());
 
     if !has_permission {
-        return Ok(
+        return Err(
             "❌ You need the 'Manage Messages' or 'Administrator' permission to use this command."
                 .to_string(),
         );
     }
 
     let Some(count) = purge_count(command.data.options.first().map(|opt| &opt.value)) else {
-        return Ok("❌ Message count must be between 2 and 100.".to_string());
+        return Err("❌ Message count must be between 2 and 100.".to_string());
     };
 
     if !bot_can_purge(command.app_permissions) {
-        return Ok(
+        return Err(
             "❌ I need the 'Manage Messages' and 'Read Message History' permissions in this channel to purge it."
                 .to_string(),
         );
     }
+    Ok(count)
+}
+
+pub async fn run(ctx: &Context, command: &CommandInteraction) -> Result<String> {
+    let count = match checked_count(command) {
+        Ok(count) => count,
+        Err(refusal) => return Ok(refusal),
+    };
 
     // Get the messages sent before this command. The deferred "thinking"
     // response is newer than the command, so it is never one of them.

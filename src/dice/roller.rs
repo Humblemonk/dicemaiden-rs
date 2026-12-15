@@ -62,7 +62,7 @@ use super::parser::{ModifierKind, modifier_kind};
 use super::rng::get_dice_rng;
 use super::{
     ALIEN_MAX_STRESS, DiceGroup, DiceRoll, ESSENCE20_RANKS, HeroSystemType, LaserFeelingsType,
-    MAX_DICE, MOTHERSHIP_MAX_TARGET, Modifier, RollResult,
+    MAX_DICE, MOTHERSHIP_MAX_TARGET, Modifier, RollResult, noun,
 };
 use anyhow::{Result, anyhow};
 use rand::{Rng, RngExt};
@@ -727,11 +727,12 @@ fn counts_botches(modifiers: &[Modifier]) -> bool {
 
 /// The note a `b#` count writes. `is_botch_note` must keep matching it.
 fn botch_note(botch_count: i32, threshold: u32) -> String {
-    format!("{botch_count} dice botched (≤{threshold})")
+    let dice = noun(botch_count, "die", "dice");
+    format!("{botch_count} {dice} botched (≤{threshold})")
 }
 
 fn is_botch_note(note: &str) -> bool {
-    note.contains(" dice botched (≤")
+    note.contains(" botched (≤")
 }
 
 /// Roll the dice operand of a `+2d6`-style modifier, append it to
@@ -2103,14 +2104,16 @@ fn handle_savage_worlds_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollR
 
     // Add explosion notes if any occurred
     if trait_explosions > 0 {
-        result
-            .notes
-            .push(format!("Trait die exploded {trait_explosions} times"));
+        result.notes.push(format!(
+            "Trait die exploded {trait_explosions} {}",
+            noun(trait_explosions, "time", "times")
+        ));
     }
     if wild_explosions > 0 {
-        result
-            .notes
-            .push(format!("Wild die exploded {wild_explosions} times"));
+        result.notes.push(format!(
+            "Wild die exploded {wild_explosions} {}",
+            noun(wild_explosions, "time", "times")
+        ));
     }
 
     result
@@ -2172,9 +2175,10 @@ fn handle_d6_system_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResul
 
     // Add notes
     if wild_explosions > 0 {
-        result
-            .notes
-            .push(format!("Wild die exploded {wild_explosions} times"));
+        result.notes.push(format!(
+            "Wild die exploded {wild_explosions} {}",
+            noun(wild_explosions, "time", "times")
+        ));
     }
 
     result
@@ -2954,9 +2958,10 @@ pub fn handle_brave_new_world_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result
     }
 
     if explosion_count > 0 {
-        result
-            .notes
-            .push(format!("{explosion_count} dice exploded on 6s"));
+        result.notes.push(format!(
+            "{explosion_count} {} exploded on 6s",
+            noun(explosion_count, "die", "dice")
+        ));
     }
 
     result.notes.push(format!(
@@ -3557,7 +3562,9 @@ fn handle_vtm5_roll(
         let extra_successes = pairs * 2; // Each pair adds 2 extra (4 total - 2 base = 2 extra)
         total_successes += extra_successes;
         result.notes.push(format!(
-            "{pairs} pairs of 10s add +{extra_successes} successes"
+            "{pairs} {} of 10s {} +{extra_successes} successes",
+            noun(pairs, "pair", "pairs"),
+            noun(pairs, "adds", "add")
         ));
     }
 
@@ -3922,10 +3929,25 @@ fn apply_wild_words_mechanics(
 
         // Sort dice in descending order and remove the highest ones
         working_dice.sort_by(|a, b| b.cmp(a)); // Sort descending
-        working_dice.drain(0..cut_amount); // Remove highest dice
+        let cut_dice: Vec<i32> = working_dice.drain(0..cut_amount).collect();
 
-        // Add note about cutting
-        result.notes.push(format!("Cut {} highest dice", cut));
+        // The cut dice show struck through after the group they came from, like
+        // a keep or drop (`[6, 5, 5, 5] ~~[6, 5]~~`): listed with the rest, only
+        // the note said which were cut. A cut can take an added die
+        // (`ww4c2 + 1d6`), so each goes to the first group with an unstruck copy.
+        for die in cut_dice {
+            let group = result.dice_groups.iter_mut().find(|group| {
+                let rolled = group.rolls.iter().filter(|&&r| r == die).count();
+                let struck = group.dropped_rolls.iter().filter(|&&r| r == die).count();
+                rolled > struck
+            });
+            if let Some(group) = group {
+                group.dropped_rolls.push(die);
+            }
+        }
+
+        let dice = noun(cut, "die", "dice");
+        result.notes.push(format!("Cut {cut} highest {dice}"));
     }
 
     // Find the highest die value (this determines the result in Wild Words)

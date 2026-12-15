@@ -29,8 +29,7 @@ pub const HELP_TOPICS: &[&str] = &[
 /// Resolve a topic name to its help text, or `None` if the topic is unknown.
 ///
 /// Callers decide what an unknown topic means: `/help` falls back to the basic
-/// page, while `/roll help <topic>` lets it fall through to dice parsing so a
-/// roll that merely starts with "help" still reaches the parser.
+/// page, while `/roll help <topic>` names the topics (see [`roll_help`]).
 pub fn generate_topic_help(topic: &str) -> Option<String> {
     Some(match topic {
         "basic" => generate_basic_help(),
@@ -47,6 +46,23 @@ pub fn generate_topic_help(topic: &str) -> Option<String> {
         "tbe" => generate_broken_empires_help(),
         _ => return None,
     })
+}
+
+/// The reply to `/roll help` or `/roll help <topic>` (`input` already lowercased),
+/// or `None` for anything else. An unknown topic lists the topics: it went on
+/// to the dice parser, which said "Invalid dice expression: help" for
+/// `/roll help wng`. No roll starts with `help `, so none is lost.
+pub fn roll_help(input: &str) -> Option<String> {
+    if input == "help" {
+        return Some(generate_basic_help());
+    }
+    let topic = input.strip_prefix("help ")?.trim();
+    Some(generate_topic_help(topic).unwrap_or_else(|| {
+        format!(
+            "Unknown help topic `{topic}`. Topics: {}",
+            HELP_TOPICS.join(", ")
+        )
+    }))
 }
 
 pub fn generate_basic_help() -> String {
@@ -338,7 +354,7 @@ An action roll is 1d20 plus your attribute dice. Everything explodes on its maxi
 - `ol5d1` → Disadvantage 1 (roll 1 extra attribute die, drop the highest)
 - The drop happens **before** exploding, so exploded dice are never dropped
 - A die that survives the drop still explodes normally
-- Advantage and disadvantage cancel out: `a2` with `d1` nets to advantage 1
+- Advantage and disadvantage cancel out: with advantage 2 and disadvantage 1, roll `ol5a1`
 - With attribute score 0 the d20 itself is rolled twice, capped at level 1
 
 **Generic Modifiers:**

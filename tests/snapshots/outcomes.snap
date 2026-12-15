@@ -14,7 +14,7 @@
 (Attack) fitd4	always-ok n=Some(1)
 (Bad) sw15	always-err {"Invalid dice expression: sw15"}
 (Combat Roll) +ms50 ! Attacking the alien	always-ok n=Some(1)
-(Complex) 1d20 * / 2	always-err {"Invalid modifier '*' - contains operator"}
+(Complex) 1d20 * / 2	always-err {"`*` needs a number or dice after it, got `/`"}
 (Damage) 2d6	always-ok n=Some(1)
 (Damage) 2d6 ! Fire	always-ok n=Some(1)
 (Damage) 3d6 + 2d6 ! Sneak attack damage	always-ok n=Some(1)
@@ -46,7 +46,7 @@
 (Label) 4d1 t1 ! comment text	always-ok n=Some(1)
 (Label) 4d1 t2 ! note	always-ok n=Some(1)
 (Label) p s 2d6 ! Comment	always-err {"Invalid dice expression: p"}
-(Math) 2d6 + + 5	always-err {"Invalid modifier '+' - contains operator"}
+(Math) 2d6 + + 5	always-err {"`+` needs a number or dice after it, got `+`"}
 (Melee Attack) 6wod7c ! Using claws	always-ok n=Some(1)
 (Resistance) fitd0 ! Taking stress damage	always-ok n=Some(1)
 (Save) 1d20 !	always-ok n=Some(1)
@@ -75,20 +75,20 @@
 +d% * 0	always-ok n=Some(1)
 +d% * 1	always-ok n=Some(1)
 +d% * 2	always-ok n=Some(1)
-+d% + +d%	always-err {"Invalid modifier '+' - contains operator"}
++d% + +d%	always-err {"`+` needs a number or dice after it, got `+`"}
 +d% + 0	always-ok n=Some(1)
 +d% + 100	always-ok n=Some(1)
 +d% + 1d6	always-ok n=Some(1)
 +d% + 25	always-ok n=Some(1)
 +d% + 3df	always-err {"Invalid complex dice expression: 3df"}
 +d% + 4cod	always-err {"Invalid complex dice expression: 4cod"}
-+d% + cpr	always-err {"Invalid modifier '+' - contains operator"}
++d% + cpr	always-err {"`+` needs a number or dice after it, got `cpr`"}
 +d20	always-ok n=Some(1)
 +d20 * 2	always-ok n=Some(1)
 +d20 + 5	always-ok n=Some(1)
 +d20 + d10	always-ok n=Some(1)
 +d20 + d10 + 5	always-ok n=Some(1)
-+d20 + something	always-err {"Invalid modifier '+' - contains operator"}
++d20 + something	always-err {"`+` needs a number or dice after it, got `something`"}
 +d20+5	always-ok n=Some(1)
 +d20+5 ! comment	always-ok n=Some(1)
 +d20+5 ! testing	always-ok n=Some(1)
@@ -105,11 +105,11 @@
 -a5e +5 ex1	always-ok n=Some(1)
 -a5e +5 ex3	always-ok n=Some(1)
 -d%	always-ok n=Some(1)
--d% + -d%	always-err {"Invalid modifier '+' - contains operator"}
+-d% + -d%	always-err {"`+` needs a number or dice after it, got `-`"}
 -d% + 200	always-ok n=Some(1)
--d% + gb	always-err {"Invalid modifier '+' - contains operator"}
--d% + sw8	always-err {"Invalid modifier '+' - contains operator"}
--d% + wit	always-err {"Invalid modifier '+' - contains operator"}
+-d% + gb	always-err {"`+` needs a number or dice after it, got `gb`"}
+-d% + sw8	always-err {"`+` needs a number or dice after it, got `sw8`"}
+-d% + wit	always-err {"`+` needs a number or dice after it, got `wit`"}
 -d% - 0	always-ok n=Some(1)
 -d% - 10	always-ok n=Some(1)
 -d% - 15	always-ok n=Some(1)
@@ -568,8 +568,8 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d6 !	always-ok n=Some(1)
 1d6 ! 	always-ok n=Some(1)
 1d6 * 2	always-ok n=Some(1)
-1d6 + 	always-err {"Invalid modifier '+' - contains operator"}
-1d6 + + 5	always-err {"Invalid modifier '+' - contains operator"}
+1d6 + 	always-err {"`+` needs a number or dice after it"}
+1d6 + + 5	always-err {"`+` needs a number or dice after it, got `+`"}
 1d6 + 1d3 killing (fractional notation)	always-err {"Invalid keep value in 'killing'"}
 1d6 + 1d6 + 1d6 + 1d6	always-ok n=Some(1)
 1d6 + 1d6 t4f1ie6 + 1d6 e6k1	always-err {"A target after `+ 1d6` counts only those dice, and `1d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d6 t7 + 1d6`)"}
@@ -601,8 +601,8 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d6 wng	always-ok n=Some(1)
 1d6 ww	always-ok n=Some(1)
 1d6*2	always-ok n=Some(1)
-1d6+	always-err {"Invalid modifier '+' - contains operator"}
-1d6++5	always-err {"Invalid modifier '+' - contains operator"}
+1d6+	always-err {"`+` needs a number or dice after it"}
+1d6++5	always-err {"`+` needs a number or dice after it, got `+`"}
 1d6+2d6	always-ok n=Some(1)
 1d6+3d10 t7	always-err {"A target after `+ 3d10` counts only those dice, and `1d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d6 t7 + 3d10`)"}
 1d6+5	always-ok n=Some(1)
@@ -2252,6 +2252,38 @@ mm 5e - 3	always-ok n=Some(1)
 mm 5t	always-ok n=Some(1)
 mm e	always-ok n=Some(1)
 mm e t	always-ok n=Some(1)
+mm e +5	always-ok n=Some(1)
+mm e+5	always-ok n=Some(1)
+mm e -1	always-ok n=Some(1)
+mm e*2	always-ok n=Some(1)
+mm e /2	always-ok n=Some(1)
+mm 2e+1d6	always-ok n=Some(1)
+mm 2e 3t +1	always-ok n=Some(1)
+mm t +3	always-ok n=Some(1)
+mm 3t-2	always-ok n=Some(1)
+mm 2e -1d4	always-ok n=Some(1)
+mm e+5; 1d1	always-ok n=Some(2)
+mm e +5 ; 2d1	always-ok n=Some(2)
+mm+5; 1d1	always-ok n=Some(2)
+mm e +5 ! x; 1d1	always-ok n=Some(2)
+mm + 5 ! x; 1d1	always-ok n=Some(2)
+mm e+5 ! hit; 1d1; 1d1	always-ok n=Some(3)
+mm + 5; 1d1	always-ok n=Some(2)
+mm e +5 ! Fire	always-ok n=Some(1)
+mm + 5 ! Fire	always-ok n=Some(1)
+mm e + 5 ! Agility	always-ok n=Some(1)
+MM E +5 ! Fire	always-ok n=Some(1)
+3 mm e +5 ! Fire	always-ok n=Some(3)
+mm 0e +5	always-ok n=Some(1)
+mm 500e +1	always-ok n=Some(1)
+mm 501e +1	always-err {"Maximum 500 edges allowed"}
+1d1; mm e +5 ! Fire	always-ok n=Some(2)
+1d1 ! x; mm e+5 ! Y; 2d1 ! Z	always-ok n=Some(3)
+(Hit!) mm e +5 ! Fire	always-ok n=Some(1)
+s mm e +5	always-ok n=Some(1)
+p mm e +5 ! Fire	always-ok n=Some(1)
+mm e+5!Fire	always-ok n=Some(1)
+mm 2t -1 ! Dodge	always-ok n=Some(1)
 mm t	always-ok n=Some(1)
 mnm	always-ok n=Some(1)
 mnm +5	always-ok n=Some(1)
@@ -2723,10 +2755,10 @@ a5e -2 ex1	always-ok n=Some(1)
 cs 3 + 2	always-ok n=Some(1)
 cs 3 - 2	always-ok n=Some(1)
 cs 7	always-ok n=Some(1)
-wfrp100 + 9223372036854775807	always-err {"Invalid modifier '+' - contains operator"}
+wfrp100 + 9223372036854775807	always-err {"9223372036854775807 is too large: a number can be at most 2147483647"}
 wfrp50 - 9223372036854775807	always-ok n=Some(1)
-tdh9223372036854775807 +1	always-err {"Invalid modifier '+' - contains operator"}
-tdh0 -9223372036854775808	always-err {"Invalid modifier '-' - contains operator"}
+tdh9223372036854775807 +1	always-err {"9223372036854775807 is too large: a number can be at most 2147483647"}
+tdh0 -9223372036854775808	always-err {"9223372036854775808 is too large: a number can be at most 2147483647"}
 ms45 + 10	always-ok n=Some(1)
 ms45 - 10	always-ok n=Some(1)
 +ms45 + 10	always-ok n=Some(1)
@@ -2765,7 +2797,7 @@ wng 4d6 k3	always-ok n=Some(1)
 4d6 ww + 1d6 ww	always-ok n=Some(1)
 Ms20 - 30	always-err {"Mothership target can't be below 1, got -10"}
 3 ms20 - 30	always-err {"Mothership target can't be below 1, got -10"}
-ms45 + 99999999999999999999	always-err {"Invalid modifier '+' - contains operator"}
+ms45 + 99999999999999999999	always-err {"99999999999999999999 is too large: a number can be at most 2147483647"}
 1wh6+	always-ok n=Some(1)
 4wh2+	always-ok n=Some(1)
 8wh3+	always-ok n=Some(1)
@@ -3289,3 +3321,83 @@ dh + 4	always-ok n=Some(1)
 4d1 kl2 + 1d1	always-ok n=Some(1)
 1d1 adv1 + 1d1	always-ok n=Some(1)
 1d1 dis1 + 1d1	always-ok n=Some(1)
+3 2hsk + 1	always-ok n=Some(3)
+3 ex5 + 2	always-ok n=Some(3)
+3 ex5+2	always-ok n=Some(3)
+2 age + 3	always-ok n=Some(2)
+2 age +3	always-ok n=Some(2)
+2 sil3 + 1	always-ok n=Some(2)
+2 sp4 + 1	always-ok n=Some(2)
+2 snm5 + 1	always-ok n=Some(2)
+2 4yz + 1	always-ok n=Some(2)
+2 vtm5h2 + 1	always-ok n=Some(2)
+2 ol5 + 1	always-ok n=Some(2)
+2 bnw3 + 2	always-ok n=Some(2)
+3 conan + 2	always-ok n=Some(3)
+2 hsh + 1	always-ok n=Some(2)
+2 sil3*2	always-ok n=Some(2)
+(Attack) 2 age + 3	always-ok n=Some(2)
+p 2 sil3 + 1	always-ok n=Some(2)
+2 1 + 1	always-err {"Invalid dice expression: 2"}
+mm + 5 e	always-ok n=Some(1)
+mm +5 e	always-ok n=Some(1)
+mm + 5 2e	always-ok n=Some(1)
+mm - 1 t	always-ok n=Some(1)
+mm * 2 3t	always-ok n=Some(1)
+mm e + 5 e	always-ok n=Some(1)
+mm e + 5 t	always-ok n=Some(1)
+mm +5 e t	always-ok n=Some(1)
+mm 2e 3t + 5 e	always-ok n=Some(1)
+mm + 5 e ! Fire	always-ok n=Some(1)
+mm + 5 e; 1d1	always-ok n=Some(2)
+mm + 1d6 e	always-ok n=Some(1)
+mm + 5 500e	always-ok n=Some(1)
+mm + 5 501e	always-err {"Maximum 500 edges allowed"}
+3 mm + 5 e	always-ok n=Some(3)
+3 conan2tn12f3 + 5	always-err {"Invalid dice expression: 3"}
+3 conan2tn12f3 * 2	always-err {"Invalid dice expression: 3"}
+3 conan2cd4 + 1	always-ok n=Some(3)
+8d6l + 2	always-ok n=Some(1)
+8d6l + 1d6	always-ok n=Some(1)
+8d6l * 2	always-ok n=Some(1)
+8d6l / 2	always-ok n=Some(1)
+1d6l - 1	always-ok n=Some(1)
+8d6l -2	always-ok n=Some(1)
+8d6l + 2 ! Dodge	always-ok n=Some(1)
+(Dodge) 8d6l + 2	always-ok n=Some(1)
+3 8d6l + 2	always-ok n=Some(3)
+4 + 8d6l + 1	always-ok n=Some(1)
+0d6l + 2	always-err {"Unable to parse combined modifier: 'l' at position: 'l'. Expected valid modifier pattern."}
+500d6l + 1	always-ok n=Some(1)
+501d6l + 1	always-ok n=Some(1)
+1d20 + -5	always-ok n=Some(1)
+1d20 - -5	always-ok n=Some(1)
+1d20+-5	always-ok n=Some(1)
+1d20 + - 5	always-ok n=Some(1)
+4d1 + -1	always-ok n=Some(1)
+4d1 - -1	always-ok n=Some(1)
+2d1 + -1d1	always-ok n=Some(1)
+4d1 k2 + -1	always-ok n=Some(1)
+4d1 + -1 t1	always-ok n=Some(1)
+1d1 + -2147483647	always-ok n=Some(1)
+1d1 - -2147483647	always-err {"Result is too large"}
+1d1 + -2147483648	always-err {"2147483648 is too large: a number can be at most 2147483647"}
+1d20 * -2	always-err {"`*` needs a number or dice after it, got `-`"}
+cpr + -2	always-ok n=Some(1)
+attack + -2	always-ok n=Some(1)
+mm e + -5	always-ok n=Some(1)
+4d10 t7 + -1	always-ok n=Some(1)
+3 1d20 + -5	always-ok n=Some(3)
+1d20 + -5 ! Hit + -5 dmg	always-ok n=Some(1)
+4d6+2k3	always-err {"`+` needs a number or dice after it, got `2k3`"}
+1d20 + 99999999999	always-err {"99999999999 is too large: a number can be at most 2147483647"}
+ww4c1	always-ok n=Some(1)
+ww4c2 + 1d6	always-ok n=Some(1)
+ww4c2 + 2d6	always-ok n=Some(1)
+ww6c5	always-ok n=Some(1)
+3 ww4c2	always-ok n=Some(3)
+1d1 t1 f1	always-ok n=Some(1)
+2d1 t1 f1	always-ok n=Some(1)
+1d1 !	always-ok n=Some(1)
+3 1d1 !	always-ok n=Some(3)
+1d1 ! ; 1d1	always-ok n=Some(2)
