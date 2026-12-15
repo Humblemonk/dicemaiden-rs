@@ -106,6 +106,9 @@ before the first run (`sudo chown -R 1000:1000 /opt/dicemaiden-rs`), or it canno
 settings or create the database. Under rootless podman, run
 `podman unshare chown -R 1000:1000 /opt/dicemaiden-rs` instead.
 
+The image is based on Red Hat UBI 10, which needs an x86-64-v3 CPU (AVX2: Intel Haswell or
+AMD Zen and later). On an older CPU, build and run the binary directly instead.
+
 <details>
 <summary><b>Systemd service</b></summary>
 

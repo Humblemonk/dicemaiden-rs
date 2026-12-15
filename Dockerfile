@@ -28,7 +28,9 @@ RUN find src -name '*.rs' -exec touch {} + && \
     cargo build --release --locked
 
 # ---------- Runtime stage ----------
-FROM registry.access.redhat.com/ubi9/ubi-minimal:${UBI_VERSION}
+# UBI 10 packages are built for x86-64-v3 (AVX2, roughly Haswell or Zen 1 and later): on an
+# older CPU every program in the image, the bot included, fails at startup.
+FROM registry.access.redhat.com/ubi10/ubi-minimal:${UBI_VERSION}
 
 LABEL org.opencontainers.image.title="Dice Maiden" \
       org.opencontainers.image.description="Discord dice bot" \
@@ -40,11 +42,13 @@ LABEL org.opencontainers.image.title="Dice Maiden" \
 #
 # sqlite and jq exist solely for the manual spot-check scripts in tools/, and vim-minimal
 # for editing inside a running pod. curl is already present in the base image as
-# curl-minimal. None of these are used by the bot itself.
+# curl-minimal. None of these are used by the bot itself. shadow-utils provides useradd,
+# which UBI 10 minimal no longer ships.
 # hadolint ignore=DL3041
 RUN microdnf update -y && \
     microdnf install -y --nodocs \
         ca-certificates \
+        shadow-utils \
         sqlite \
         jq \
         vim-minimal && \
@@ -55,7 +59,7 @@ RUN useradd -m -u 1000 -s /bin/sh dicemaiden
 
 COPY --from=builder --chmod=755 /app/target/release/dicemaiden-rs /usr/local/bin/dicemaiden-rs
 
-# The builder (Debian) ships a newer glibc than UBI 9, so a dependency that starts using a
+# The builder (Debian) ships a newer glibc than UBI 10, so a dependency that starts using a
 # newer symbol would build fine and then fail at pod startup. Check against the runtime's
 # glibc here. Plain ldd exits 0 on a version mismatch and only prints "not found", so grep.
 # pipefail would add nothing (DL4006): ldd exits 0 either way, and grep decides the result.
