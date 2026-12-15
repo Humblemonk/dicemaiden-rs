@@ -155,9 +155,11 @@ static DND_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^(attack|skill|save)(\s*[+-]\s*\d+)?$").expect("Failed to compile DND_REGEX")
 });
 
-static MM_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^mm(?:\s+(\d*)([et])(?:\s+(\d*)([et]))?)?$").expect("Failed to compile MM_REGEX")
-});
+// Any number of edge and trouble words: `mm e e e` is three edges. Capping it at
+// two left a third `e` to the parser, which read every `e` as a generic explode
+// the Marvel roller ignores, so `mm e e e` rolled with no edge at all.
+static MM_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^mm(?:\s+\d*[et])*$").expect("Failed to compile MM_REGEX"));
 
 // A Marvel roll followed by math, spaced or glued: `mm e + 5`, `mm e +5`, `mm 2e-1d4`.
 // Splitting only on ` + ` left `mm e +5` to the parser, which read the `e` as a
@@ -165,11 +167,11 @@ static MM_REGEX: Lazy<Regex> = Lazy::new(|| {
 // math stops before any `;` or `!`: aliases are expanded on the whole input, so
 // taking later `;` parts into the math errored or dropped them, and taking the
 // `! comment` in lowercased it (`mm +5 ! Fire` showed "fire"). Edges and troubles
-// written after the math (`mm + 5 e`) are the third group: left in the math, the
-// parser read that `e` as a generic explode too and the edge was lost. They add
-// to those before the math (`mm 2e 3t + 5 e` is net no edge).
+// written in the math (`mm + 5 e`, `mm + 5 e + 2`) are taken out of it by
+// `split_marvel_words`: left in, the parser read that `e` as a generic explode
+// and the edge was lost.
 static MM_MATH_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(mm(?:\s+\d*[et](?:\s+\d*[et])?)?)\s*([-+*/][^;!]*?)((?:\s+\d*[et]){0,2})\s*$")
+    Regex::new(r"^(mm(?:\s+\d*[et])*)\s*([-+*/][^;!]*?)\s*$")
         .expect("Failed to compile MM_MATH_REGEX")
 });
 
@@ -1223,15 +1225,45 @@ fn expand_marvel_multiverse_alias(input: &str) -> Option<String> {
     }
 
     // Math after the roll (`mm 5e - 3`, `mm e +5`, `mm + 5 e`): the edges and
-    // troubles from both sides of the math make the Marvel roll, and the math
-    // passes through as written.
+    // troubles before the math and within it make the Marvel roll, and the rest
+    // of the math passes through.
     if let Some(captures) = MM_MATH_REGEX.captures(input) {
+        let (math, in_math) = split_marvel_words(captures.get(2)?.as_str());
         let words = captures[1].split_whitespace().skip(1);
-        let roll = marvel_roll(words.chain(captures[3].split_whitespace()));
-        return Some(format!("{roll} {}", captures[2].trim_end()));
+        let roll = marvel_roll(words.chain(in_math));
+        return Some(format!("{roll} {math}"));
     }
 
     None
+}
+
+/// Split a Marvel roll's math into the math and the edge and trouble words
+/// written in it (`+ 5 e + 2` is `+ 5 + 2` and `e`; they add to those before
+/// the math, so `mm 2e 3t + 5 e` is net no edge). A word counts only where it
+/// follows a term: after an operator (`+ e`) it is left for the parser to
+/// reject, as before. One glued to the math after it (`+5 e+2`) is split off.
+fn split_marvel_words(math: &str) -> (String, Vec<&str>) {
+    let mut kept: Vec<&str> = Vec::new();
+    let mut marvel = Vec::new();
+    for word in math.split_whitespace() {
+        let (head, tail) = match word.find(['+', '-', '*', '/']) {
+            Some(op) if op > 0 => word.split_at(op),
+            _ => (word, ""),
+        };
+        let is_marvel_word = head
+            .strip_suffix(['e', 't'])
+            .is_some_and(|digits| digits.bytes().all(|b| b.is_ascii_digit()));
+        let follows_term = kept
+            .last()
+            .is_some_and(|last| !matches!(*last, "+" | "-" | "*" | "/"));
+        if is_marvel_word && follows_term {
+            marvel.push(head);
+            kept.extend(Some(tail).filter(|tail| !tail.is_empty()));
+        } else {
+            kept.push(word);
+        }
+    }
+    (kept.join(" "), marvel)
 }
 
 /// The Marvel roll for its edge and trouble words (`e`, `2e`, `t`, `3t`), which

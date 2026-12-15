@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.2.7] - 2026-12-15
+
+## Fixed
+
+- Marvel Multiverse edges and troubles written between two bonuses now apply:
+  `mm + 5 e + 2`, `mm +5 e+2` and `mm + 1d6 e - 1d4` roll with the edge. Before, the
+  edge was silently dropped whenever more math followed it, and `mm + 5 t + 2` gave an
+  error.
+- Marvel Multiverse edges and troubles written one word at a time all count: `mm e e e`
+  rolls with 3 edges, like `mm 3e`. Before, three or more were silently ignored, and
+  `mm t t t` gave an error.
+- Roll sets of a game-system roll with its options written after it work:
+  `3 conan tn12`, `3 ex10 irx6` and `3 ex10 irx6 + 1` roll three times. Before, they
+  gave the error "Invalid dice expression: 3".
+
 ## [2.2.6] - 2026-12-14
 
 ## Fixed

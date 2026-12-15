@@ -1,4 +1,7 @@
-// tests/common/mod.rs - Helpers shared by snapshot_tests.rs and release_diff.rs
+// tests/common/mod.rs - Helpers shared by snapshot_tests.rs, property_tests.rs
+// and release_diff.rs
+
+pub mod snapshot;
 
 /// Put `lead` (such as `"4 + "`) where a number in front of the dice goes:
 /// after any flags (`p`, `s`, `nr`, `ul`) and `(label)`, which must come
