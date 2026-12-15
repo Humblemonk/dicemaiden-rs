@@ -41,7 +41,8 @@ Systems without a dedicated alias are listed under [Other Popular Systems](#othe
 - **Double Success**: `t7ds10` (target 7+, double success on 10; defaults to target value), `tl6ds5` (target 6-, double success on 5)
 - **Botch Counting**: `b1` (count botches ≤1), `b` (count botches ≤1)
 - **Math Operations**: `+5`, `-3`, `*2`, `/2`, worked out left to right (`1d6 + 2 * 3` is
-  `(1d6 + 2) * 3`). Numbers can also come first: `10 + 2 + 2d6` rolls 2d6 + 12
+  `(1d6 + 2) * 3`). Numbers can also come first: `10 + 2 + 2d6` rolls 2d6 + 12. A
+  negative number works after `+` or `-`: `1d20 + -2` is `1d20 - 2`
 - **Number Divided by Dice**: `100/2d6` (100 divided by the dice total) — plain dice only,
   not with success counting or a game system
 - **Additional Dice**: `+2d6`, `-1d4` (add/subtract dice rolls). Modifiers written after
@@ -401,7 +402,8 @@ Modifiers apply in stages, not in the order you type them:
   - **1-3 = Disaster** (failure with complication)
 - **Twist**: doubles among the remaining dice add a twist — a narrative
   complication that may be good or bad. Triples add nothing beyond doubles
-- **Cutting**: Remove highest dice before evaluation (simulates difficulty)
+- **Cutting**: Remove highest dice before evaluation (simulates difficulty); the cut
+  dice show struck through
 - The Wild Words engine by Felix Isaacs, used by The Wildsea. The `ww` alias
   keeps its name from an earlier release
 

@@ -119,17 +119,10 @@ pub async fn run(ctx: &Context, command: &CommandInteraction) -> Result<CommandR
     // Handle special commands using shared help text
     let normalized = dice_expr.trim().to_lowercase();
 
-    if normalized == "help" {
-        return Ok(CommandResponse::private(help_text::generate_basic_help()));
-    }
-
     // Topics resolve through the same table as the /help command, so the two
-    // surfaces cannot drift apart. An unrecognised topic deliberately falls
-    // through to dice parsing rather than returning help.
-    if let Some(topic) = normalized.strip_prefix("help ")
-        && let Some(topic_help) = help_text::generate_topic_help(topic.trim())
-    {
-        return Ok(CommandResponse::private(topic_help));
+    // surfaces cannot drift apart
+    if let Some(help) = help_text::roll_help(&normalized) {
+        return Ok(CommandResponse::private(help));
     }
 
     match normalized.as_str() {

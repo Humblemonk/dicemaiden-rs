@@ -2252,6 +2252,38 @@ mm 5e - 3
 mm 5t
 mm e
 mm e t
+mm e +5
+mm e+5
+mm e -1
+mm e*2
+mm e /2
+mm 2e+1d6
+mm 2e 3t +1
+mm t +3
+mm 3t-2
+mm 2e -1d4
+mm e+5; 1d1
+mm e +5 ; 2d1
+mm+5; 1d1
+mm e +5 ! x; 1d1
+mm + 5 ! x; 1d1
+mm e+5 ! hit; 1d1; 1d1
+mm + 5; 1d1
+mm e +5 ! Fire
+mm + 5 ! Fire
+mm e + 5 ! Agility
+MM E +5 ! Fire
+3 mm e +5 ! Fire
+mm 0e +5
+mm 500e +1
+mm 501e +1
+1d1; mm e +5 ! Fire
+1d1 ! x; mm e+5 ! Y; 2d1 ! Z
+(Hit!) mm e +5 ! Fire
+s mm e +5
+p mm e +5 ! Fire
+mm e+5!Fire
+mm 2t -1 ! Dodge
 mm t
 mnm
 mnm +5
@@ -3289,3 +3321,83 @@ dh + 4
 4d1 kl2 + 1d1
 1d1 adv1 + 1d1
 1d1 dis1 + 1d1
+3 2hsk + 1
+3 ex5 + 2
+3 ex5+2
+2 age + 3
+2 age +3
+2 sil3 + 1
+2 sp4 + 1
+2 snm5 + 1
+2 4yz + 1
+2 vtm5h2 + 1
+2 ol5 + 1
+2 bnw3 + 2
+3 conan + 2
+2 hsh + 1
+2 sil3*2
+(Attack) 2 age + 3
+p 2 sil3 + 1
+2 1 + 1
+mm + 5 e
+mm +5 e
+mm + 5 2e
+mm - 1 t
+mm * 2 3t
+mm e + 5 e
+mm e + 5 t
+mm +5 e t
+mm 2e 3t + 5 e
+mm + 5 e ! Fire
+mm + 5 e; 1d1
+mm + 1d6 e
+mm + 5 500e
+mm + 5 501e
+3 mm + 5 e
+3 conan2tn12f3 + 5
+3 conan2tn12f3 * 2
+3 conan2cd4 + 1
+8d6l + 2
+8d6l + 1d6
+8d6l * 2
+8d6l / 2
+1d6l - 1
+8d6l -2
+8d6l + 2 ! Dodge
+(Dodge) 8d6l + 2
+3 8d6l + 2
+4 + 8d6l + 1
+0d6l + 2
+500d6l + 1
+501d6l + 1
+1d20 + -5
+1d20 - -5
+1d20+-5
+1d20 + - 5
+4d1 + -1
+4d1 - -1
+2d1 + -1d1
+4d1 k2 + -1
+4d1 + -1 t1
+1d1 + -2147483647
+1d1 - -2147483647
+1d1 + -2147483648
+1d20 * -2
+cpr + -2
+attack + -2
+mm e + -5
+4d10 t7 + -1
+3 1d20 + -5
+1d20 + -5 ! Hit + -5 dmg
+4d6+2k3
+1d20 + 99999999999
+ww4c1
+ww4c2 + 1d6
+ww4c2 + 2d6
+ww6c5
+3 ww4c2
+1d1 t1 f1
+2d1 t1 f1
+1d1 !
+3 1d1 !
+1d1 ! ; 1d1

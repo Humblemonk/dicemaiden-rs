@@ -922,6 +922,19 @@ fn test_shard_env_selects_each_mode() {
                 total_shards: 256,
             },
         ),
+        // The last process of a layout ends on the last shard (48..=63 of 64)
+        (
+            &[
+                ("SHARD_COUNT", "15"),
+                ("SHARD_START", "48"),
+                ("TOTAL_SHARDS", "64"),
+            ],
+            ShardStrategy::MultiProcess {
+                shard_start: 48,
+                shard_count: 15,
+                total_shards: 64,
+            },
+        ),
         // Empty values count as unset
         (
             &[
@@ -973,6 +986,41 @@ fn test_shard_env_refuses_values_that_do_not_parse() {
         ),
         // Without SHARD_COUNT the others are unused, but junk is still a typo
         (&[("SHARD_START", "abc")], "SHARD_START"),
+        // A multi-process range past the last shard: Discord closes the extra
+        // shard and Serenity retries it forever. SHARD_COUNT read as a count is
+        // the likely slip (48..=64 of 0..=63).
+        (
+            &[
+                ("SHARD_COUNT", "16"),
+                ("SHARD_START", "48"),
+                ("TOTAL_SHARDS", "64"),
+            ],
+            "TOTAL_SHARDS=64",
+        ),
+        (
+            &[
+                ("SHARD_COUNT", "0"),
+                ("SHARD_START", "64"),
+                ("TOTAL_SHARDS", "64"),
+            ],
+            "TOTAL_SHARDS=64",
+        ),
+        (
+            &[
+                ("SHARD_COUNT", "0"),
+                ("SHARD_START", "0"),
+                ("TOTAL_SHARDS", "0"),
+            ],
+            "TOTAL_SHARDS=0",
+        ),
+        (
+            &[
+                ("SHARD_COUNT", "10"),
+                ("SHARD_START", "4294967290"),
+                ("TOTAL_SHARDS", "4294967295"),
+            ],
+            "TOTAL_SHARDS",
+        ),
     ];
     for (vars, named) in cases {
         let error = shard_env(vars).expect_err(&format!("{vars:?} should fail"));

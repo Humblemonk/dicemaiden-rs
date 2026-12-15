@@ -87,6 +87,12 @@ static ADVANTAGE_REGEX: Lazy<Regex> =
 static WHITESPACE_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"\s+").expect("Failed to compile WHITESPACE_REGEX"));
 
+/// `+ -5` or `- -5`: an operator followed by a negative number, as a modifier
+/// copied off a character sheet reads (see [`fold_negative_operands`]).
+static NEGATIVE_OPERAND_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"([+-])(\s*)-\s*(\d)").expect("Failed to compile NEGATIVE_OPERAND_REGEX")
+});
+
 /// Internal operator token for `number / dice`, emitted by the tokenizer ahead of
 /// the number. It contains a space so no whitespace-split user token can equal it.
 const NUMBER_DIVIDED_BY_ROLL_OP: &str = "÷ roll";
@@ -559,16 +565,24 @@ fn is_plain_dice_modifier(modifier: &Modifier) -> bool {
     modifier_kind(modifier) != ModifierKind::System
 }
 
-/// `input` with its dice text lowercased, so `1D20`, `4d6 K3` and a phone's
-/// `P 1d20` read as typed in lowercase. Labels (`(Big Hit)`) and comments
-/// (`! Fire`, up to the next `;`) keep their case. ASCII only: no other letter
-/// means anything in dice syntax, and full Unicode lowercasing can change the
-/// length of the text.
-fn lowercase_dice_text(input: &str) -> String {
-    let mut out = String::with_capacity(input.len());
+/// Which part of the input a character belongs to.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TextPart {
+    Dice,
+    /// `(Big Hit)`, parentheses included except the closing one
+    Label,
+    /// `! Fire`, from the `!` up to the next `;`
+    Comment,
+}
+
+/// Each character of `input` with the part it belongs to. The parser and the
+/// request echo both read the input through this, so they agree on where a
+/// comment ends: the echo once cut at the first `!` through to the end, and
+/// `1d20 ! hit; 2d6 x3` reported an error in `2d6 x3` while echoing `1d20`.
+pub(crate) fn text_parts(input: &str) -> impl Iterator<Item = (char, TextPart)> + '_ {
     let mut in_label = false;
     let mut in_comment = false;
-    for ch in input.chars() {
+    input.chars().map(move |ch| {
         match ch {
             '(' if !in_comment => in_label = true,
             ')' if in_label => in_label = false,
@@ -576,13 +590,29 @@ fn lowercase_dice_text(input: &str) -> String {
             ';' if in_comment => in_comment = false,
             _ => {}
         }
-        out.push(if in_label || in_comment {
-            ch
+        let part = if in_comment {
+            TextPart::Comment
+        } else if in_label {
+            TextPart::Label
         } else {
-            ch.to_ascii_lowercase()
-        });
-    }
-    out
+            TextPart::Dice
+        };
+        (ch, part)
+    })
+}
+
+/// `input` with its dice text lowercased, so `1D20`, `4d6 K3` and a phone's
+/// `P 1d20` read as typed in lowercase. Labels (`(Big Hit)`) and comments
+/// (`! Fire`, up to the next `;`) keep their case. ASCII only: no other letter
+/// means anything in dice syntax, and full Unicode lowercasing can change the
+/// length of the text.
+fn lowercase_dice_text(input: &str) -> String {
+    text_parts(input)
+        .map(|(ch, part)| match part {
+            TextPart::Dice => ch.to_ascii_lowercase(),
+            TextPart::Label | TextPart::Comment => ch,
+        })
+        .collect()
 }
 
 fn parse_rolls(input: &str) -> Result<Vec<DiceRoll>> {
@@ -698,13 +728,8 @@ fn is_valid_roll_set_expression(expr: &str) -> bool {
         return true;
     }
 
-    // Check for D6 Legends patterns specifically
-    if let Some(before_d6l) = expr.strip_suffix("d6l") {
-        // Pattern like "5d6l" or "12d6l"
-        // Remove "d6l"
-        if let Ok(count) = before_d6l.parse::<u32>() {
-            return count > 0; // Valid if positive number
-        }
+    if is_d6_legends_token(expr) {
+        return true;
     }
 
     // Check if the expression starts with a game system alias
@@ -725,6 +750,19 @@ fn is_valid_roll_set_expression(expr: &str) -> bool {
                 return true; // "gb" or "gb "
             }
         }
+    }
+
+    // An alias followed by math (`ex5 + 2`, `age +3`, `sil3*2`). The whole text is
+    // no alias, and the checks below want a `d` in it, so `3 ex5 + 2` said "Invalid
+    // dice expression: 3" while `ex5 + 2` rolls. A leading operator (`+ 6`) is
+    // arithmetic, not an alias: it is left to the checks below. A Conan skill test
+    // drops math (`3 conan2tn12f3 + 5` rolled without the 5), so it is refused.
+    if let Some(op) = expr.find(['+', '-', '*', '/']).filter(|&op| op > 0)
+        && let alias = expr[..op].trim()
+        && !super::aliases::is_conan_skill_test(alias)
+        && super::aliases::expand_alias(alias).is_some()
+    {
+        return true;
     }
 
     // THEN reject expressions that start with operators (but not advantage/disadvantage)
@@ -809,7 +847,8 @@ fn parse_single_dice_expression(input: &str) -> Result<DiceRoll> {
     remaining = parse_flags(&mut dice, remaining);
     remaining = parse_label(&mut dice, remaining);
     remaining = parse_comment(&mut dice, remaining);
-    remaining = remaining.trim();
+    let folded = fold_negative_operands(remaining.trim());
+    let remaining = folded.as_ref();
 
     // Handle D6 System alias expansion BEFORE general alias expansion
     // This prevents the "d6s5" -> "5d6 + 1d6ie" from being mis-parsed
@@ -1008,6 +1047,18 @@ fn transfer_dice_metadata(source: &DiceRoll, target: &mut DiceRoll) {
     if source.label.is_some() {
         target.label.clone_from(&source.label);
     }
+}
+
+/// Fold a negative number into the operator before it: `1d20 + -5` is
+/// `1d20 - 5` and `1d20 - -5` is `1d20 + 5`. Players copy a negative modifier off
+/// a character sheet, and the second sign was read as an operator with nothing
+/// before it, so the roll errored. Runs after the comment is taken, so `! text`
+/// is never touched.
+fn fold_negative_operands(expression: &str) -> std::borrow::Cow<'_, str> {
+    NEGATIVE_OPERAND_REGEX.replace_all(expression, |captures: &regex::Captures| {
+        let sign = if &captures[1] == "+" { "-" } else { "+" };
+        format!("{sign}{}{}", &captures[2], &captures[3])
+    })
 }
 
 fn normalize_whitespace(input: &str) -> String {
@@ -1262,10 +1313,20 @@ fn process_final_token(parts: &mut Vec<String>, current_token: &str) -> Result<(
     Ok(())
 }
 
+/// A D6 Legends pool (`5d6l`, `12d6l`): an alias, not dice with an `l` modifier.
+fn is_d6_legends_token(token: &str) -> bool {
+    token
+        .strip_suffix("d6l")
+        .and_then(|count| count.parse::<u32>().ok())
+        .is_some_and(|count| count > 0)
+}
+
 // Check if a dice expression has modifiers attached
 fn has_attached_modifiers(input: &str) -> bool {
-    // Check if it's just a simple dice expression
-    if DICE_ONLY_REGEX.is_match(input) {
+    // Check if it's just a simple dice expression. A D6 Legends pool stays whole
+    // too: split into `8d6` and `l`, it failed whenever spaced math followed
+    // (`8d6l + 2`), while `8d6l+2` rolled.
+    if DICE_ONLY_REGEX.is_match(input) || is_d6_legends_token(input) {
         return false;
     }
 
@@ -1901,6 +1962,11 @@ fn parse_all_modifiers(dice: &mut DiceRoll, parts: &[String]) -> Result<()> {
             continue;
         }
 
+        // An operator whose operand was neither a number nor dice
+        if matches!(part.as_str(), "+" | "-" | "*" | "/") {
+            return Err(missing_operand(part, parts.get(i + 1)));
+        }
+
         // Check if this part is combined modifiers before parsing as single
         if is_combined_modifiers_token(part) {
             let modifier_parts = split_combined_modifiers(part)?;
@@ -1917,6 +1983,20 @@ fn parse_all_modifiers(dice: &mut DiceRoll, parts: &[String]) -> Result<()> {
         i += 1;
     }
     Ok(())
+}
+
+/// The error for an operator with no number or dice after it. It said "Invalid
+/// modifier '+' - contains operator", blaming the `+` for `1d20 + 99999999999` (a
+/// number too large) or `4d6+2k3` (an operand that isn't one).
+fn missing_operand(operator: &str, operand: Option<&String>) -> anyhow::Error {
+    match operand {
+        Some(number) if number.bytes().all(|b| b.is_ascii_digit()) => anyhow!(
+            "{number} is too large: a number can be at most {}",
+            i32::MAX
+        ),
+        Some(operand) => anyhow!("`{operator}` needs a number or dice after it, got `{operand}`"),
+        None => anyhow!("`{operator}` needs a number or dice after it"),
+    }
 }
 
 /// Modifier prefixes recognised by [`is_combined_modifiers_token`], in match order.

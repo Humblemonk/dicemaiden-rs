@@ -159,6 +159,20 @@ static MM_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^mm(?:\s+(\d*)([et])(?:\s+(\d*)([et]))?)?$").expect("Failed to compile MM_REGEX")
 });
 
+// A Marvel roll followed by math, spaced or glued: `mm e + 5`, `mm e +5`, `mm 2e-1d4`.
+// Splitting only on ` + ` left `mm e +5` to the parser, which read the `e` as a
+// generic explode the Marvel roller ignores, so the edge was silently lost. The
+// math stops before any `;` or `!`: aliases are expanded on the whole input, so
+// taking later `;` parts into the math errored or dropped them, and taking the
+// `! comment` in lowercased it (`mm +5 ! Fire` showed "fire"). Edges and troubles
+// written after the math (`mm + 5 e`) are the third group: left in the math, the
+// parser read that `e` as a generic explode too and the edge was lost. They add
+// to those before the math (`mm 2e 3t + 5 e` is net no edge).
+static MM_MATH_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(mm(?:\s+\d*[et](?:\s+\d*[et])?)?)\s*([-+*/][^;!]*?)((?:\s+\d*[et]){0,2})\s*$")
+        .expect("Failed to compile MM_MATH_REGEX")
+});
+
 static CPR_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^cpr(?:\s*([+-]\s*\d+))?$").expect("Failed to compile CPR_REGEX"));
 
@@ -203,6 +217,13 @@ static CONAN_TN_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^conan([1-9])?(tn\d+(?:f\d+)?(?:c\d+)?)$")
         .expect("Failed to compile CONAN_TN_REGEX")
 });
+
+/// Whether `input` is a packed Conan skill test (`conan2tn12f3`). Its roll ignores
+/// math written after it (a known gap), so a roll set of it with math is refused
+/// rather than rolled without the number.
+pub(crate) fn is_conan_skill_test(input: &str) -> bool {
+    CONAN_TN_REGEX.is_match(input)
+}
 
 static CONAN_COMBAT_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^cd(\d+)$").expect("Failed to compile CONAN_COMBAT_REGEX"));
@@ -1197,65 +1218,55 @@ fn expand_marvel_multiverse_alias(input: &str) -> Option<String> {
     }
 
     // IMPORTANT: Use the existing MM_REGEX first - it's stricter than our custom parsing
-    if let Some(captures) = MM_REGEX.captures(input) {
-        // Summed in i64 so two i32-sized counts cannot overflow. A count too big
-        // for i32 (the regex admits only digits, so a failed parse is an overflow)
-        // never cancels: it goes to the parser as written, which rejects it.
-        // Falling back to 1 made `mm 99999999999e` roll one edge.
-        let mut edges = 0i64;
-        let mut troubles = 0i64;
-        for (count_group, kind_group) in [(1, 2), (3, 4)] {
-            let (Some(count), Some(kind)) = (captures.get(count_group), captures.get(kind_group))
-            else {
-                continue;
-            };
-            let count = match count.as_str() {
-                "" => 1,
-                digits => match digits.parse::<i32>() {
-                    Ok(count) => i64::from(count),
-                    Err(_) => return Some(format!("3d6 mm{}{digits}", kind.as_str())),
-                },
-            };
-            match kind.as_str() {
-                "e" => edges += count,
-                "t" => troubles += count,
-                _ => {}
-            }
-        }
-
-        // Edges and troubles cancel one for one ("you only need to deal with what's
-        // left") and the roller loops only over what is left, so the parser's cap
-        // applies to the net count: `mm 501e 500t` is one edge.
-        let expansion = match edges.cmp(&troubles) {
-            Ordering::Greater => format!("3d6 mme{}", edges - troubles),
-            Ordering::Less => format!("3d6 mmt{}", troubles - edges),
-            Ordering::Equal => "3d6 mm".to_string(),
-        };
-        return Some(expansion);
+    if MM_REGEX.is_match(input) {
+        return Some(marvel_roll(input.split_whitespace().skip(1)));
     }
 
-    // ONLY handle mathematical modifiers if we have a clear pattern
-    // This is more conservative - only handle obvious mathematical expressions
-    if input.starts_with("mm ") {
-        // Look for patterns like "mm 5e - 3" or "mm + 5"
-        // Split on mathematical operators but be very conservative
-        if let Some(op_pos) = input
-            .find(" + ")
-            .or_else(|| input.find(" - "))
-            .or_else(|| input.find(" * "))
-            .or_else(|| input.find(" / "))
-        {
-            let mm_part = &input[..op_pos];
-            let math_part = &input[op_pos..];
-
-            // Try to expand the MM part using the strict regex
-            if let Some(expanded_mm) = expand_marvel_multiverse_alias(mm_part) {
-                return Some(format!("{expanded_mm}{math_part}"));
-            }
-        }
+    // Math after the roll (`mm 5e - 3`, `mm e +5`, `mm + 5 e`): the edges and
+    // troubles from both sides of the math make the Marvel roll, and the math
+    // passes through as written.
+    if let Some(captures) = MM_MATH_REGEX.captures(input) {
+        let words = captures[1].split_whitespace().skip(1);
+        let roll = marvel_roll(words.chain(captures[3].split_whitespace()));
+        return Some(format!("{roll} {}", captures[2].trim_end()));
     }
 
     None
+}
+
+/// The Marvel roll for its edge and trouble words (`e`, `2e`, `t`, `3t`), which
+/// the caller's regex has checked.
+fn marvel_roll<'a>(words: impl Iterator<Item = &'a str>) -> String {
+    // Summed in i64 so i32-sized counts cannot overflow. A count too big for i32
+    // (the regex admits only digits, so a failed parse is an overflow) never
+    // cancels: it goes to the parser as written, which rejects it. Falling back
+    // to 1 made `mm 99999999999e` roll one edge.
+    let mut edges = 0i64;
+    let mut troubles = 0i64;
+    for word in words {
+        let (digits, kind) = word.split_at(word.len() - 1);
+        let count = match digits {
+            "" => 1,
+            digits => match digits.parse::<i32>() {
+                Ok(count) => i64::from(count),
+                Err(_) => return format!("3d6 mm{kind}{digits}"),
+            },
+        };
+        if kind == "e" {
+            edges += count;
+        } else {
+            troubles += count;
+        }
+    }
+
+    // Edges and troubles cancel one for one ("you only need to deal with what's
+    // left") and the roller loops only over what is left, so the parser's cap
+    // applies to the net count: `mm 501e 500t` is one edge.
+    match edges.cmp(&troubles) {
+        Ordering::Greater => format!("3d6 mme{}", edges - troubles),
+        Ordering::Less => format!("3d6 mmt{}", troubles - edges),
+        Ordering::Equal => "3d6 mm".to_string(),
+    }
 }
 
 /// Expand A5E (Level Up Advanced 5th Edition) aliases

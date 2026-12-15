@@ -92,6 +92,23 @@ impl ShardEnv {
         }
         let [shard_count, shard_start, total_shards] = values;
 
+        // Multi-process mode boots shard_start..=shard_start + shard_count, and
+        // Discord numbers shards 0..TOTAL_SHARDS. It closes a session for a shard
+        // past that ("Invalid shard"), which Serenity 0.12 also retries forever,
+        // as above. Reading SHARD_COUNT as a count (48 + 16 of 64) is the slip.
+        if !use_autosharding
+            && let (Some(count), Some(start), Some(total)) =
+                (shard_count, shard_start, total_shards)
+            && start.checked_add(count).is_none_or(|last| last >= total)
+        {
+            bail!(
+                "SHARD_START={start} with SHARD_COUNT={count} boots shards past \
+                 TOTAL_SHARDS={total}. This process runs shards SHARD_START through \
+                 SHARD_START + SHARD_COUNT (SHARD_COUNT is one less than the shards it \
+                 runs), and the last must be below TOTAL_SHARDS"
+            );
+        }
+
         Ok(ShardEnv {
             use_autosharding,
             shard_count,

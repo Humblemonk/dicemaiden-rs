@@ -44,8 +44,6 @@ pub mod rng;
 pub mod roller;
 
 use anyhow::Result;
-use once_cell::sync::Lazy;
-use regex::Regex;
 use std::fmt;
 
 pub use rng::{create_enhanced_rng, create_fast_rng, create_seeded_rng, get_dice_rng};
@@ -418,8 +416,10 @@ impl RollResult {
                 .rolls
                 .iter()
                 .map(|&roll| {
+                    // Plain: the dice sit in a code span, where `**M**` showed
+                    // its asterisks instead of bold
                     if group.marvel_logo && roll == -1 {
-                        "**M**".to_string() // Marvel logo in bold
+                        "M".to_string()
                     } else {
                         roll.to_string()
                     }
@@ -508,20 +508,26 @@ impl RollResult {
         } else if let Some(successes) = self.successes
             && !self.headline_shows_die
         {
-            let mut result = format!("**{successes}** successes");
+            let mut result = format!(
+                "**{successes}** {}",
+                noun(successes, "success", "successes")
+            );
             if let Some(failures) = self.failures
                 && failures > 0
             {
-                result.push_str(&format!(" ({failures} failures)"));
+                let failures_noun = noun(failures, "failure", "failures");
+                result.push_str(&format!(" ({failures} {failures_noun})"));
             }
             if let Some(botches) = self.botches
                 && botches > 0
             {
-                result.push_str(&format!(" ({botches} botches)"));
+                let botches_noun = noun(botches, "botch", "botches");
+                result.push_str(&format!(" ({botches} {botches_noun})"));
             }
             result
         } else if let Some(botches) = self.botches {
-            format!("**{}** total, **{}** botches", self.total, botches)
+            let botches_noun = noun(botches, "botch", "botches");
+            format!("**{}** total, **{botches}** {botches_noun}", self.total)
         } else {
             format!("**{}**", self.total)
         }
@@ -561,8 +567,9 @@ impl RollResult {
     /// Add comment and notes to the output
     fn add_comment_and_notes(&self, output: &mut String) {
         // Only add comment if not suppressed
+        // A bare `!` leaves an empty comment: no `Reason: ``` for it
         if !self.suppress_comment
-            && let Some(comment) = &self.comment
+            && let Some(comment) = self.comment.as_ref().filter(|c| !c.is_empty())
         {
             output.push_str(&format!(" Reason: `{comment}`"));
         }
@@ -641,14 +648,23 @@ fn roll_set_total(results: &[RollResult]) -> i64 {
         .sum()
 }
 
+/// The noun for `count` things: `one` for exactly one, else `many` ("1 success",
+/// "0 successes", "2 successes").
+pub(crate) fn noun<T: PartialEq + From<u8>>(
+    count: T,
+    one: &'static str,
+    many: &'static str,
+) -> &'static str {
+    if count == T::from(1) { one } else { many }
+}
+
 /// A roll set's Total as shown. A set of pass/fail tests whose headlines show
 /// the die (`3 ms45`: 14, 53, 25) counts passes, so its Total says so
 /// ("2 successes"); a bare 2 under three die values read as a wrong sum.
 fn roll_set_total_text(results: &[RollResult]) -> String {
     let total = roll_set_total(results);
     if results.iter().all(|r| r.headline_shows_die) {
-        let noun = if total == 1 { "success" } else { "successes" };
-        format!("{total} {noun}")
+        format!("{total} {}", noun(total, "success", "successes"))
     } else {
         total.to_string()
     }
@@ -659,7 +675,10 @@ fn format_roll_set_results(results: &[RollResult]) -> String {
     let mut output = String::new();
 
     // Extract the comment from the first roll to show once for the entire set
-    let set_comment = results.first().and_then(|r| r.comment.as_ref());
+    let set_comment = results
+        .first()
+        .and_then(|r| r.comment.as_ref())
+        .filter(|c| !c.is_empty());
 
     for (i, result) in results.iter().enumerate() {
         if i > 0 {
@@ -745,27 +764,22 @@ fn format_standard_multiple_results(results: &[RollResult]) -> String {
     format_results_with_separator(results, |result| result.to_string())
 }
 
-static COMMENT_SUFFIX_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"\s*!\s*.*$").expect("Failed to compile COMMENT_SUFFIX_REGEX"));
-
-/// The flags (`p`, `s`, `nr`, `ul`, any case, any whitespace after) and the
-/// `(label)` that may open an expression. A `!` inside the label is part of it.
-static LEADING_FLAGS_AND_LABEL_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)^\s*(?:(?:p|s|nr|ul)\s+)*(?:\([^)]*\))?")
-        .expect("Failed to compile LEADING_FLAGS_AND_LABEL_REGEX")
-});
-
-/// Extract the dice expression without the comment portion (everything from
-/// the `!`). The comment starts after any leading flags and label: cut at the
-/// first `!` instead, `s (Hit!) 1d20` echoed as `s (Hit`.
+/// The expression without its comments: each `!` up to the next `;`, with the
+/// spaces before it. Labels stay, a `!` inside one included (`s (Hit!) 1d20`).
 pub(crate) fn strip_comment_from_expression(expr: &str) -> String {
-    let head = LEADING_FLAGS_AND_LABEL_REGEX
-        .find(expr)
-        .map_or(0, |prefix| prefix.end());
-    let (prefix, rest) = expr.split_at(head);
-    format!("{prefix}{}", COMMENT_SUFFIX_REGEX.replace(rest, ""))
-        .trim()
-        .to_string()
+    let mut out = String::with_capacity(expr.len());
+    let mut was_comment = false;
+    for (ch, part) in parser::text_parts(expr) {
+        let is_comment = part == parser::TextPart::Comment;
+        if is_comment && !was_comment {
+            out.truncate(out.trim_end().len());
+        }
+        if !is_comment {
+            out.push(ch);
+        }
+        was_comment = is_comment;
+    }
+    out.trim().to_string()
 }
 
 /// A roll set: several results, each labelled "Set N" (or the user's label and
@@ -955,7 +969,10 @@ fn format_ultra_compact_results(results: &[RollResult]) -> String {
         } else if let Some(successes) = result.successes
             && !result.headline_shows_die
         {
-            format!("**{successes}** successes")
+            format!(
+                "**{successes}** {}",
+                noun(successes, "success", "successes")
+            )
         } else {
             format!("**{}**", result.total)
         }

@@ -14,7 +14,7 @@
 (Attack) fitd4	OK	[4d6 mods=[ForgedDark] label=Some("Attack") comment=None flags=----]
 (Bad) sw15	ERR	Invalid dice expression: sw15
 (Combat Roll) +ms50 ! Attacking the alien	OK	[2d100 mods=[Mothership(Some(50), true)] label=Some("Combat Roll") comment=Some("Attacking the alien") flags=----]
-(Complex) 1d20 * / 2	ERR	Invalid modifier '*' - contains operator
+(Complex) 1d20 * / 2	ERR	`*` needs a number or dice after it, got `/`
 (Damage) 2d6	OK	[2d6 mods=[] label=Some("Damage") comment=None flags=----]
 (Damage) 2d6 ! Fire	OK	[2d6 mods=[] label=Some("Damage") comment=Some("Fire") flags=----]
 (Damage) 3d6 + 2d6 ! Sneak attack damage	OK	[3d6 mods=[AddDice(DiceRoll { count: 2, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=Some("Damage") comment=Some("Sneak attack damage") flags=----]
@@ -46,7 +46,7 @@
 (Label) 4d1 t1 ! comment text	OK	[4d1 mods=[Target(1)] label=Some("Label") comment=Some("comment text") flags=----]
 (Label) 4d1 t2 ! note	OK	[4d1 mods=[Target(2)] label=Some("Label") comment=Some("note") flags=----]
 (Label) p s 2d6 ! Comment	ERR	Invalid dice expression: p
-(Math) 2d6 + + 5	ERR	Invalid modifier '+' - contains operator
+(Math) 2d6 + + 5	ERR	`+` needs a number or dice after it, got `+`
 (Melee Attack) 6wod7c ! Using claws	OK	[6d10 mods=[Failure(1), Target(7), Cancel] label=Some("Melee Attack") comment=Some("Using claws") flags=----]
 (Resistance) fitd0 ! Taking stress damage	OK	[2d6 mods=[ForgedDarkZero] label=Some("Resistance") comment=Some("Taking stress damage") flags=----]
 (Save) 1d20 !	OK	[1d20 mods=[] label=Some("Save") comment=Some("") flags=----]
@@ -75,20 +75,20 @@
 +d% * 0	OK	[2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Multiply(0)] label=None comment=None flags=----]
 +d% * 1	OK	[2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Multiply(1)] label=None comment=None flags=----]
 +d% * 2	OK	[2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Multiply(2)] label=None comment=None flags=----]
-+d% + +d%	ERR	Invalid modifier '+' - contains operator
++d% + +d%	ERR	`+` needs a number or dice after it, got `+`
 +d% + 0	OK	[2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Add(0)] label=None comment=None flags=----]
 +d% + 100	OK	[2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Add(100)] label=None comment=None flags=----]
 +d% + 1d6	OK	[2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 +d% + 25	OK	[2d10 mods=[KeepLow(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Add(25)] label=None comment=None flags=----]
 +d% + 3df	ERR	Invalid complex dice expression: 3df
 +d% + 4cod	ERR	Invalid complex dice expression: 4cod
-+d% + cpr	ERR	Invalid modifier '+' - contains operator
++d% + cpr	ERR	`+` needs a number or dice after it, got `cpr`
 +d20	OK	[2d20 mods=[KeepHigh(1)] label=None comment=None flags=----]
 +d20 * 2	OK	[2d20 mods=[KeepHigh(1), Multiply(2)] label=None comment=None flags=----]
 +d20 + 5	OK	[2d20 mods=[KeepHigh(1), Add(5)] label=None comment=None flags=----]
 +d20 + d10	OK	[2d20 mods=[KeepHigh(1), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 +d20 + d10 + 5	OK	[2d20 mods=[KeepHigh(1), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(5)] label=None comment=None flags=----]
-+d20 + something	ERR	Invalid modifier '+' - contains operator
++d20 + something	ERR	`+` needs a number or dice after it, got `something`
 +d20+5	OK	[2d20 mods=[KeepHigh(1), Add(5)] label=None comment=None flags=----]
 +d20+5 ! comment	OK	[2d20 mods=[KeepHigh(1), Add(5)] label=None comment=Some("comment") flags=----]
 +d20+5 ! testing	OK	[2d20 mods=[KeepHigh(1), Add(5)] label=None comment=Some("testing") flags=----]
@@ -105,11 +105,11 @@
 -a5e +5 ex1	OK	[2d20 mods=[KeepLow(1), Add(5), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 -a5e +5 ex3	OK	[2d20 mods=[KeepLow(1), Add(5), AddDice(DiceRoll { count: 1, sides: 8, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 -d%	OK	[2d10 mods=[KeepHigh(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10)] label=None comment=None flags=----]
--d% + -d%	ERR	Invalid modifier '+' - contains operator
+-d% + -d%	ERR	`+` needs a number or dice after it, got `-`
 -d% + 200	OK	[2d10 mods=[KeepHigh(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Add(200)] label=None comment=None flags=----]
--d% + gb	ERR	Invalid modifier '+' - contains operator
--d% + sw8	ERR	Invalid modifier '+' - contains operator
--d% + wit	ERR	Invalid modifier '+' - contains operator
+-d% + gb	ERR	`+` needs a number or dice after it, got `gb`
+-d% + sw8	ERR	`+` needs a number or dice after it, got `sw8`
+-d% + wit	ERR	`+` needs a number or dice after it, got `wit`
 -d% - 0	OK	[2d10 mods=[KeepHigh(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Subtract(0)] label=None comment=None flags=----]
 -d% - 10	OK	[2d10 mods=[KeepHigh(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Subtract(10)] label=None comment=None flags=----]
 -d% - 15	OK	[2d10 mods=[KeepHigh(1), Multiply(10), AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(10), Subtract(15)] label=None comment=None flags=----]
@@ -568,8 +568,8 @@ tbe65 e4	OK	[1d100 mods=[BrokenEmpires(65, 0), Explode(Some(4))] label=None comm
 1d6 !	OK	[1d6 mods=[] label=None comment=Some("") flags=----]
 1d6 ! 	OK	[1d6 mods=[] label=None comment=Some("") flags=----]
 1d6 * 2	OK	[1d6 mods=[Multiply(2)] label=None comment=None flags=----]
-1d6 + 	ERR	Invalid modifier '+' - contains operator
-1d6 + + 5	ERR	Invalid modifier '+' - contains operator
+1d6 + 	ERR	`+` needs a number or dice after it
+1d6 + + 5	ERR	`+` needs a number or dice after it, got `+`
 1d6 + 1d3 killing (fractional notation)	ERR	Invalid keep value in 'killing'
 1d6 + 1d6 + 1d6 + 1d6	OK	[1d6 mods=[AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 1d6 + 1d6 t4f1ie6 + 1d6 e6k1	OK	[1d6 mods=[AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Explode(Some(6)), KeepHigh(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
@@ -601,8 +601,8 @@ tbe65 e4	OK	[1d100 mods=[BrokenEmpires(65, 0), Explode(Some(4))] label=None comm
 1d6 wng	OK	[1d6 mods=[WrathGlory(None, false, 1)] label=None comment=None flags=----]
 1d6 ww	OK	[1d6 mods=[WildWords(None)] label=None comment=None flags=----]
 1d6*2	OK	[1d6 mods=[Multiply(2)] label=None comment=None flags=----]
-1d6+	ERR	Invalid modifier '+' - contains operator
-1d6++5	ERR	Invalid modifier '+' - contains operator
+1d6+	ERR	`+` needs a number or dice after it
+1d6++5	ERR	`+` needs a number or dice after it, got `+`
 1d6+2d6	OK	[1d6 mods=[AddDice(DiceRoll { count: 2, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 1d6+3d10 t7	OK	[1d6 mods=[AddDice(DiceRoll { count: 3, sides: 10, modifiers: [Target(7)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 1d6+5	OK	[1d6 mods=[Add(5)] label=None comment=None flags=----]
@@ -2252,6 +2252,38 @@ mm 5e - 3	OK	[3d6 mods=[MarvelMultiverse(5, 0), Subtract(3)] label=None comment=
 mm 5t	OK	[3d6 mods=[MarvelMultiverse(0, 5)] label=None comment=None flags=----]
 mm e	OK	[3d6 mods=[MarvelMultiverse(1, 0)] label=None comment=None flags=----]
 mm e t	OK	[3d6 mods=[MarvelMultiverse(0, 0)] label=None comment=None flags=----]
+mm e +5	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=None flags=----]
+mm e+5	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=None flags=----]
+mm e -1	OK	[3d6 mods=[MarvelMultiverse(1, 0), Subtract(1)] label=None comment=None flags=----]
+mm e*2	OK	[3d6 mods=[MarvelMultiverse(1, 0), Multiply(2)] label=None comment=None flags=----]
+mm e /2	OK	[3d6 mods=[MarvelMultiverse(1, 0), Divide(2)] label=None comment=None flags=----]
+mm 2e+1d6	OK	[3d6 mods=[MarvelMultiverse(2, 0), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+mm 2e 3t +1	OK	[3d6 mods=[MarvelMultiverse(0, 1), Add(1)] label=None comment=None flags=----]
+mm t +3	OK	[3d6 mods=[MarvelMultiverse(0, 1), Add(3)] label=None comment=None flags=----]
+mm 3t-2	OK	[3d6 mods=[MarvelMultiverse(0, 3), Subtract(2)] label=None comment=None flags=----]
+mm 2e -1d4	OK	[3d6 mods=[MarvelMultiverse(2, 0), SubtractDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+mm e+5; 1d1	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=None flags=---- | 1d1 mods=[] label=None comment=None flags=----]
+mm e +5 ; 2d1	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=None flags=---- | 2d1 mods=[] label=None comment=None flags=----]
+mm+5; 1d1	OK	[3d6 mods=[MarvelMultiverse(0, 0), Add(5)] label=None comment=None flags=---- | 1d1 mods=[] label=None comment=None flags=----]
+mm e +5 ! x; 1d1	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("x") flags=---- | 1d1 mods=[] label=None comment=None flags=----]
+mm + 5 ! x; 1d1	OK	[3d6 mods=[MarvelMultiverse(0, 0), Add(5)] label=None comment=Some("x") flags=---- | 1d1 mods=[] label=None comment=None flags=----]
+mm e+5 ! hit; 1d1; 1d1	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("hit") flags=---- | 1d1 mods=[] label=None comment=None flags=---- | 1d1 mods=[] label=None comment=None flags=----]
+mm + 5; 1d1	OK	[3d6 mods=[MarvelMultiverse(0, 0), Add(5)] label=None comment=None flags=---- | 1d1 mods=[] label=None comment=None flags=----]
+mm e +5 ! Fire	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("Fire") flags=----]
+mm + 5 ! Fire	OK	[3d6 mods=[MarvelMultiverse(0, 0), Add(5)] label=None comment=Some("Fire") flags=----]
+mm e + 5 ! Agility	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("Agility") flags=----]
+MM E +5 ! Fire	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("Fire") flags=----]
+3 mm e +5 ! Fire	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=Some("Set 1") comment=Some("Fire") flags=---- | 3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=Some("Set 2") comment=Some("Fire") flags=---- | 3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=Some("Set 3") comment=Some("Fire") flags=----]
+mm 0e +5	OK	[3d6 mods=[MarvelMultiverse(0, 0), Add(5)] label=None comment=None flags=----]
+mm 500e +1	OK	[3d6 mods=[MarvelMultiverse(500, 0), Add(1)] label=None comment=None flags=----]
+mm 501e +1	ERR	Maximum 500 edges allowed
+1d1; mm e +5 ! Fire	OK	[1d1 mods=[] label=None comment=None flags=---- | 3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("Fire") flags=----]
+1d1 ! x; mm e+5 ! Y; 2d1 ! Z	OK	[1d1 mods=[] label=None comment=Some("x") flags=---- | 3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("Y") flags=---- | 2d1 mods=[] label=None comment=Some("Z") flags=----]
+(Hit!) mm e +5 ! Fire	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=Some("Hit!") comment=Some("Fire") flags=----]
+s mm e +5	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=None flags=-s--]
+p mm e +5 ! Fire	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("Fire") flags=p---]
+mm e+5!Fire	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("Fire") flags=----]
+mm 2t -1 ! Dodge	OK	[3d6 mods=[MarvelMultiverse(0, 2), Subtract(1)] label=None comment=Some("Dodge") flags=----]
 mm t	OK	[3d6 mods=[MarvelMultiverse(0, 1)] label=None comment=None flags=----]
 mnm	OK	[1d20 mods=[MutantsMasterminds] label=None comment=None flags=----]
 mnm +5	OK	[1d20 mods=[Add(5), MutantsMasterminds] label=None comment=None flags=----]
@@ -2723,10 +2755,10 @@ a5e -2 ex1	OK	[1d20 mods=[Subtract(2), AddDice(DiceRoll { count: 1, sides: 4, mo
 cs 3 + 2	OK	[1d20 mods=[CypherSystem(3), Add(2)] label=None comment=None flags=----]
 cs 3 - 2	OK	[1d20 mods=[CypherSystem(3), Subtract(2)] label=None comment=None flags=----]
 cs 7	OK	[1d20 mods=[CypherSystem(7)] label=None comment=None flags=----]
-wfrp100 + 9223372036854775807	ERR	Invalid modifier '+' - contains operator
+wfrp100 + 9223372036854775807	ERR	9223372036854775807 is too large: a number can be at most 2147483647
 wfrp50 - 9223372036854775807	OK	[1d100 mods=[Wfrp(0)] label=None comment=None flags=----]
-tdh9223372036854775807 +1	ERR	Invalid modifier '+' - contains operator
-tdh0 -9223372036854775808	ERR	Invalid modifier '-' - contains operator
+tdh9223372036854775807 +1	ERR	9223372036854775807 is too large: a number can be at most 2147483647
+tdh0 -9223372036854775808	ERR	9223372036854775808 is too large: a number can be at most 2147483647
 ms45 + 10	OK	[1d100 mods=[Mothership(Some(55), false)] label=None comment=None flags=----]
 ms45 - 10	OK	[1d100 mods=[Mothership(Some(35), false)] label=None comment=None flags=----]
 +ms45 + 10	OK	[2d100 mods=[Mothership(Some(55), true)] label=None comment=None flags=----]
@@ -2765,7 +2797,7 @@ wng 4d6 k3	OK	[1d6 mods=[WrathGlory(None, false, 1), AddDice(DiceRoll { count: 4
 4d6 ww + 1d6 ww	OK	[4d6 mods=[WildWords(None), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), WildWords(None)] label=None comment=None flags=----]
 Ms20 - 30	ERR	Mothership target can't be below 1, got -10
 3 ms20 - 30	ERR	Mothership target can't be below 1, got -10
-ms45 + 99999999999999999999	ERR	Invalid modifier '+' - contains operator
+ms45 + 99999999999999999999	ERR	99999999999999999999 is too large: a number can be at most 2147483647
 1wh6+	OK	[1d6 mods=[Target(6)] label=None comment=None flags=----]
 4wh2+	OK	[4d6 mods=[Target(2)] label=None comment=None flags=----]
 8wh3+	OK	[8d6 mods=[Target(3)] label=None comment=None flags=----]
@@ -3289,3 +3321,83 @@ dh + 4	OK	[1d10 mods=[ExplodeIndefinite(Some(10)), DarkHeresy, Add(4)] label=Non
 4d1 kl2 + 1d1	OK	[4d1 mods=[KeepLow(2), AddDice(DiceRoll { count: 1, sides: 1, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 1d1 adv1 + 1d1	OK	[1d1 mods=[Advantage(1), AddDice(DiceRoll { count: 1, sides: 1, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 1d1 dis1 + 1d1	OK	[1d1 mods=[Disadvantage(1), AddDice(DiceRoll { count: 1, sides: 1, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+3 2hsk + 1	OK	[2d6 mods=[HeroSystem(Killing), Add(1)] label=Some("Set 1") comment=None flags=---- | 2d6 mods=[HeroSystem(Killing), Add(1)] label=Some("Set 2") comment=None flags=---- | 2d6 mods=[HeroSystem(Killing), Add(1)] label=Some("Set 3") comment=None flags=----]
+3 ex5 + 2	OK	[5d10 mods=[Target(7), Target(10), Add(2)] label=Some("Set 1") comment=None flags=---- | 5d10 mods=[Target(7), Target(10), Add(2)] label=Some("Set 2") comment=None flags=---- | 5d10 mods=[Target(7), Target(10), Add(2)] label=Some("Set 3") comment=None flags=----]
+3 ex5+2	OK	[5d10 mods=[Target(7), Target(10), Add(2)] label=Some("Set 1") comment=None flags=---- | 5d10 mods=[Target(7), Target(10), Add(2)] label=Some("Set 2") comment=None flags=---- | 5d10 mods=[Target(7), Target(10), Add(2)] label=Some("Set 3") comment=None flags=----]
+2 age + 3	OK	[2d6 mods=[AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(3)] label=Some("Set 1") comment=None flags=---- | 2d6 mods=[AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(3)] label=Some("Set 2") comment=None flags=----]
+2 age +3	OK	[2d6 mods=[AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(3)] label=Some("Set 1") comment=None flags=---- | 2d6 mods=[AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(3)] label=Some("Set 2") comment=None flags=----]
+2 sil3 + 1	OK	[1d6 mods=[Silhouette(3), Add(1)] label=Some("Set 1") comment=None flags=---- | 1d6 mods=[Silhouette(3), Add(1)] label=Some("Set 2") comment=None flags=----]
+2 sp4 + 1	OK	[4d10 mods=[Target(8), ExplodeIndefinite(Some(10)), Add(1)] label=Some("Set 1") comment=None flags=---- | 4d10 mods=[Target(8), ExplodeIndefinite(Some(10)), Add(1)] label=Some("Set 2") comment=None flags=----]
+2 snm5 + 1	OK	[5d6 mods=[ExplodeIndefinite(Some(6)), Target(4), Add(1)] label=Some("Set 1") comment=None flags=---- | 5d6 mods=[ExplodeIndefinite(Some(6)), Target(4), Add(1)] label=Some("Set 2") comment=None flags=----]
+2 4yz + 1	OK	[4d6 mods=[Target(6), Add(1)] label=Some("Set 1") comment=None flags=---- | 4d6 mods=[Target(6), Add(1)] label=Some("Set 2") comment=None flags=----]
+2 vtm5h2 + 1	OK	[5d10 mods=[VampireMasquerade5(5, 2), Add(1)] label=Some("Set 1") comment=None flags=---- | 5d10 mods=[VampireMasquerade5(5, 2), Add(1)] label=Some("Set 2") comment=None flags=----]
+2 ol5 + 1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(1)] label=Some("Set 1") comment=None flags=---- | 1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(1)] label=Some("Set 2") comment=None flags=----]
+2 bnw3 + 2	OK	[3d6 mods=[BraveNewWorld(0), Add(2)] label=Some("Set 1") comment=None flags=---- | 3d6 mods=[BraveNewWorld(0), Add(2)] label=Some("Set 2") comment=None flags=----]
+3 conan + 2	OK	[2d20 mods=[ConanSkill(2), Add(2)] label=Some("Set 1") comment=None flags=---- | 2d20 mods=[ConanSkill(2), Add(2)] label=Some("Set 2") comment=None flags=---- | 2d20 mods=[ConanSkill(2), Add(2)] label=Some("Set 3") comment=None flags=----]
+2 hsh + 1	OK	[3d6 mods=[HeroSystem(Hit), Add(1)] label=Some("Set 1") comment=None flags=---- | 3d6 mods=[HeroSystem(Hit), Add(1)] label=Some("Set 2") comment=None flags=----]
+2 sil3*2	OK	[1d6 mods=[Silhouette(3), Multiply(2)] label=Some("Set 1") comment=None flags=---- | 1d6 mods=[Silhouette(3), Multiply(2)] label=Some("Set 2") comment=None flags=----]
+(Attack) 2 age + 3	OK	[2d6 mods=[AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(3)] label=Some("Attack 1") comment=None flags=---- | 2d6 mods=[AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(3)] label=Some("Attack 2") comment=None flags=----]
+p 2 sil3 + 1	OK	[1d6 mods=[Silhouette(3), Add(1)] label=Some("Set 1") comment=None flags=p--- | 1d6 mods=[Silhouette(3), Add(1)] label=Some("Set 2") comment=None flags=p---]
+2 1 + 1	ERR	Invalid dice expression: 2
+mm + 5 e	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=None flags=----]
+mm +5 e	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=None flags=----]
+mm + 5 2e	OK	[3d6 mods=[MarvelMultiverse(2, 0), Add(5)] label=None comment=None flags=----]
+mm - 1 t	OK	[3d6 mods=[MarvelMultiverse(0, 1), Subtract(1)] label=None comment=None flags=----]
+mm * 2 3t	OK	[3d6 mods=[MarvelMultiverse(0, 3), Multiply(2)] label=None comment=None flags=----]
+mm e + 5 e	OK	[3d6 mods=[MarvelMultiverse(2, 0), Add(5)] label=None comment=None flags=----]
+mm e + 5 t	OK	[3d6 mods=[MarvelMultiverse(0, 0), Add(5)] label=None comment=None flags=----]
+mm +5 e t	OK	[3d6 mods=[MarvelMultiverse(0, 0), Add(5)] label=None comment=None flags=----]
+mm 2e 3t + 5 e	OK	[3d6 mods=[MarvelMultiverse(0, 0), Add(5)] label=None comment=None flags=----]
+mm + 5 e ! Fire	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=Some("Fire") flags=----]
+mm + 5 e; 1d1	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=None comment=None flags=---- | 1d1 mods=[] label=None comment=None flags=----]
+mm + 1d6 e	OK	[3d6 mods=[MarvelMultiverse(1, 0), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+mm + 5 500e	OK	[3d6 mods=[MarvelMultiverse(500, 0), Add(5)] label=None comment=None flags=----]
+mm + 5 501e	ERR	Maximum 500 edges allowed
+3 mm + 5 e	OK	[3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=Some("Set 1") comment=None flags=---- | 3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=Some("Set 2") comment=None flags=---- | 3d6 mods=[MarvelMultiverse(1, 0), Add(5)] label=Some("Set 3") comment=None flags=----]
+3 conan2tn12f3 + 5	ERR	Invalid dice expression: 3
+3 conan2tn12f3 * 2	ERR	Invalid dice expression: 3
+3 conan2cd4 + 1	OK	[2d20 mods=[ConanSkill(2), AddDice(DiceRoll { count: 4, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), ConanCombat(4), Add(1)] label=Some("Set 1") comment=None flags=---- | 2d20 mods=[ConanSkill(2), AddDice(DiceRoll { count: 4, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), ConanCombat(4), Add(1)] label=Some("Set 2") comment=None flags=---- | 2d20 mods=[ConanSkill(2), AddDice(DiceRoll { count: 4, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), ConanCombat(4), Add(1)] label=Some("Set 3") comment=None flags=----]
+8d6l + 2	OK	[7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=None comment=None flags=----]
+8d6l + 1d6	OK	[7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+8d6l * 2	OK	[7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Multiply(2)] label=None comment=None flags=----]
+8d6l / 2	OK	[7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Divide(2)] label=None comment=None flags=----]
+1d6l - 1	OK	[1d6 mods=[Target(4), Failure(1), ExplodeIndefinite(Some(6)), Subtract(1)] label=None comment=None flags=----]
+8d6l -2	OK	[7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(2)] label=None comment=None flags=----]
+8d6l + 2 ! Dodge	OK	[7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=None comment=Some("Dodge") flags=----]
+(Dodge) 8d6l + 2	OK	[7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=Some("Dodge") comment=None flags=----]
+3 8d6l + 2	OK	[7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=Some("Set 1") comment=None flags=---- | 7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=Some("Set 2") comment=None flags=---- | 7d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=Some("Set 3") comment=None flags=----]
+4 + 8d6l + 1	OK	[7d6 mods=[Target(4), Add(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(1)] label=None comment=None flags=----]
+0d6l + 2	ERR	Unable to parse combined modifier: 'l' at position: 'l'. Expected valid modifier pattern.
+500d6l + 1	OK	[499d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(1)] label=None comment=None flags=----]
+501d6l + 1	OK	[500d6 mods=[Target(4), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [Target(4), Failure(1), ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(1)] label=None comment=None flags=----]
+1d20 + -5	OK	[1d20 mods=[Subtract(5)] label=None comment=None flags=----]
+1d20 - -5	OK	[1d20 mods=[Add(5)] label=None comment=None flags=----]
+1d20+-5	OK	[1d20 mods=[Subtract(5)] label=None comment=None flags=----]
+1d20 + - 5	OK	[1d20 mods=[Subtract(5)] label=None comment=None flags=----]
+4d1 + -1	OK	[4d1 mods=[Subtract(1)] label=None comment=None flags=----]
+4d1 - -1	OK	[4d1 mods=[Add(1)] label=None comment=None flags=----]
+2d1 + -1d1	OK	[2d1 mods=[SubtractDice(DiceRoll { count: 1, sides: 1, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+4d1 k2 + -1	OK	[4d1 mods=[KeepHigh(2), Subtract(1)] label=None comment=None flags=----]
+4d1 + -1 t1	OK	[4d1 mods=[Subtract(1), Target(1)] label=None comment=None flags=----]
+1d1 + -2147483647	OK	[1d1 mods=[Subtract(2147483647)] label=None comment=None flags=----]
+1d1 - -2147483647	OK	[1d1 mods=[Add(2147483647)] label=None comment=None flags=----]
+1d1 + -2147483648	ERR	2147483648 is too large: a number can be at most 2147483647
+1d20 * -2	ERR	`*` needs a number or dice after it, got `-`
+cpr + -2	OK	[1d10 mods=[CyberpunkRed, Subtract(2)] label=None comment=None flags=----]
+attack + -2	OK	[1d20 mods=[Subtract(2)] label=None comment=None flags=----]
+mm e + -5	OK	[3d6 mods=[MarvelMultiverse(1, 0), Subtract(5)] label=None comment=None flags=----]
+4d10 t7 + -1	OK	[4d10 mods=[Target(7), Subtract(1)] label=None comment=None flags=----]
+3 1d20 + -5	OK	[1d20 mods=[Subtract(5)] label=Some("Set 1") comment=None flags=---- | 1d20 mods=[Subtract(5)] label=Some("Set 2") comment=None flags=---- | 1d20 mods=[Subtract(5)] label=Some("Set 3") comment=None flags=----]
+1d20 + -5 ! Hit + -5 dmg	OK	[1d20 mods=[Subtract(5)] label=None comment=Some("Hit + -5 dmg") flags=----]
+4d6+2k3	ERR	`+` needs a number or dice after it, got `2k3`
+1d20 + 99999999999	ERR	99999999999 is too large: a number can be at most 2147483647
+ww4c1	OK	[4d6 mods=[WildWords(Some(1))] label=None comment=None flags=----]
+ww4c2 + 1d6	OK	[4d6 mods=[WildWords(Some(2)), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+ww4c2 + 2d6	OK	[4d6 mods=[WildWords(Some(2)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+ww6c5	OK	[6d6 mods=[WildWords(Some(5))] label=None comment=None flags=----]
+3 ww4c2	OK	[4d6 mods=[WildWords(Some(2))] label=Some("Set 1") comment=None flags=---- | 4d6 mods=[WildWords(Some(2))] label=Some("Set 2") comment=None flags=---- | 4d6 mods=[WildWords(Some(2))] label=Some("Set 3") comment=None flags=----]
+1d1 t1 f1	OK	[1d1 mods=[Target(1), Failure(1)] label=None comment=None flags=----]
+2d1 t1 f1	OK	[2d1 mods=[Target(1), Failure(1)] label=None comment=None flags=----]
+1d1 !	OK	[1d1 mods=[] label=None comment=Some("") flags=----]
+3 1d1 !	OK	[1d1 mods=[] label=Some("Set 1") comment=Some("") flags=---- | 1d1 mods=[] label=Some("Set 2") comment=Some("") flags=---- | 1d1 mods=[] label=Some("Set 3") comment=Some("") flags=----]
+1d1 ! ; 1d1	OK	[1d1 mods=[] label=None comment=Some("") flags=---- | 1d1 mods=[] label=None comment=None flags=----]
