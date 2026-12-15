@@ -257,13 +257,15 @@ fn try_parse_roll_set(input: &str, metadata: Option<&DiceRoll>) -> Result<Option
     if let Some(refusal) = super::aliases::alias_refusal(bare) {
         return Err(anyhow!(refusal));
     }
-    if let Some(expanded) = super::aliases::expand_alias(bare)
+    // With math after it too (`3 dndstats + 2`): the alias part is still a set.
+    let alias = alias_before_math(bare).unwrap_or(bare);
+    if let Some(expanded) = super::aliases::expand_alias(alias)
         && let Some(inner) = SET_REGEX.captures(&expanded)
         && is_valid_roll_set_expression(&inner[2])
     {
         return Err(anyhow!(
             "`{}` already rolls {} sets; roll it on its own",
-            bare,
+            alias,
             &inner[1]
         ));
     }
@@ -705,6 +707,15 @@ fn parse_rolls(input: &str) -> Result<Vec<DiceRoll>> {
     Ok(vec![result_dice])
 }
 
+/// The alias at the front of `expr` when math follows it (`ex5 + 2`, `sil3*2`):
+/// the text before the first operator, if that text is an alias. A leading
+/// operator (`+ 6`) is arithmetic, not an alias.
+fn alias_before_math(expr: &str) -> Option<&str> {
+    let op = expr.find(['+', '-', '*', '/']).filter(|&op| op > 0)?;
+    let alias = expr[..op].trim();
+    super::aliases::expand_alias(alias).map(|_| alias)
+}
+
 /// Whether `expr`, the part after a roll set's count (`6 4d6 k3`), looks like a
 /// dice expression or alias rather than arithmetic such as `6 + 6`.
 fn is_valid_roll_set_expression(expr: &str) -> bool {
@@ -757,10 +768,8 @@ fn is_valid_roll_set_expression(expr: &str) -> bool {
     // dice expression: 3" while `ex5 + 2` rolls. A leading operator (`+ 6`) is
     // arithmetic, not an alias: it is left to the checks below. A Conan skill test
     // drops math (`3 conan2tn12f3 + 5` rolled without the 5), so it is refused.
-    if let Some(op) = expr.find(['+', '-', '*', '/']).filter(|&op| op > 0)
-        && let alias = expr[..op].trim()
+    if let Some(alias) = alias_before_math(expr)
         && !super::aliases::is_conan_skill_test(alias)
-        && super::aliases::expand_alias(alias).is_some()
     {
         return true;
     }

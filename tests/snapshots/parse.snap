@@ -2780,6 +2780,10 @@ ms45 + 155	OK	[1d100 mods=[Mothership(Some(200), false)] label=None comment=None
 ms45 + 156	ERR	Mothership target must be 1-200, got 201
 3 dndstats ! hi	ERR	`dndstats` already rolls 6 sets; roll it on its own
 3 (Stats) dndstats	ERR	`dndstats` already rolls 6 sets; roll it on its own
+3 dndstats + 2	ERR	`dndstats` already rolls 6 sets; roll it on its own
+2 dndstats * 2	ERR	`dndstats` already rolls 6 sets; roll it on its own
+3 dndstats - 1	ERR	`dndstats` already rolls 6 sets; roll it on its own
+3 (Stats) dndstats + 2 ! hi	ERR	`dndstats` already rolls 6 sets; roll it on its own
 alien4s10	OK	[4d6 mods=[Alien, AddDice(DiceRoll { count: 10, sides: 6, modifiers: [AlienStress { level: 10, pushed: false }], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 fitd0 + 1	ERR	Forged in the Dark reads the highest die, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)
 ww4 + 1	ERR	Wild Words reads the highest die, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)
