@@ -2780,6 +2780,10 @@ ms45 + 155	always-ok n=Some(1)
 ms45 + 156	always-err {"Mothership target must be 1-200, got 201"}
 3 dndstats ! hi	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
 3 (Stats) dndstats	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
+3 dndstats + 2	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
+2 dndstats * 2	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
+3 dndstats - 1	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
+3 (Stats) dndstats + 2 ! hi	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
 alien4s10	always-ok n=Some(1)
 fitd0 + 1	always-err {"Forged in the Dark reads the highest die, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)"}
 ww4 + 1	always-err {"Wild Words reads the highest die, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)"}

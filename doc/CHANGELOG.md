@@ -23,7 +23,8 @@
   "Invalid modifier '+' - contains operator".
 - Results and notes count one thing in the singular: "1 success", "1 failure",
   "1 botch", "1 die botched", "Cut 1 highest die", "Wild die exploded 1 time",
-  "1 pair of 10s".
+  "1 pair of 10s", "1 special effect",
+  "1 failure (1s) cancelled by 1 success (10s)".
 - Wild Words dice removed by a cut (`ww4c2`) now show struck through. Before, only the
   note said which were cut.
 - A comment mark with no text (`1d20 !`) no longer shows an empty `Reason:`.

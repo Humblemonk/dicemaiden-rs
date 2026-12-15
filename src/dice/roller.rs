@@ -3108,15 +3108,14 @@ fn handle_conan_skill_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollRes
         // ride along in the same note rather than costing a second line.
         if result.successes.is_some() {
             result.notes.push(if combat_specials > 0 {
-                let plural = if combat_specials == 1 { "" } else { "s" };
-                format!("{combat_dice_total} damage, {combat_specials} effect{plural}")
+                let effects = noun(combat_specials, "effect", "effects");
+                format!("{combat_dice_total} damage, {combat_specials} {effects}")
             } else {
                 format!("{combat_dice_total} damage")
             });
         } else if combat_specials > 0 {
-            result
-                .notes
-                .push(format!("{combat_specials} special effects"));
+            let effects = noun(combat_specials, "special effect", "special effects");
+            result.notes.push(format!("{combat_specials} {effects}"));
         }
 
         // Add the interpretation rule note
@@ -3189,7 +3188,8 @@ fn handle_conan_combat_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollRe
     apply_arithmetic_modifiers(&dice.modifiers, &mut result.total)?;
 
     if specials > 0 {
-        result.notes.push(format!("{specials} special effects"));
+        let effects = noun(specials, "special effect", "special effects");
+        result.notes.push(format!("{specials} {effects}"));
     }
     result
         .notes
@@ -3361,8 +3361,10 @@ fn apply_cancel_modifier(result: &mut RollResult) -> Result<()> {
         let new_failures = current_failures - cancellations;
         result.failures = Some(std::cmp::max(0, new_failures));
 
+        let failures = noun(cancellations, "failure", "failures");
+        let successes = noun(cancellations, "success", "successes");
         result.notes.push(format!(
-            "**CANCELLED**: {cancellations} failures (1s) cancelled by {cancellations} successes (10s)",
+            "**CANCELLED**: {cancellations} {failures} (1s) cancelled by {cancellations} {successes} (10s)",
         ));
     }
 
