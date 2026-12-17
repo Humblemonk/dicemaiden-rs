@@ -61,8 +61,8 @@ Modifiers apply in stages, not in the order you type them:
 - On success counting, math written before `t#` applies to each die before counting
   (`4d10 + 1 t7`), and math after it applies to the success count (`4d10 t7 + 1`).
   A number in front of the dice goes on the success count: `4 + 4d10 + 1 t7` adds 1 to
-  each die and 4 to the successes. With only `f#` or `b#` and no `t#`, a number in front
-  can't be combined with math before them
+  each die and 4 to the successes. With only `f#` or `b#` and no `t#`, math before them
+  applies to each die, and math after `b#` to the total
 - Dice added with `+2d10` join the pool the roll's `t#` counts (`6d10 t7 + 2d10` counts
   all 8 dice). Modifiers written after the added dice apply to those dice alone:
   `7d6 t4 + 1d6 t4f1ie6` counts the last die on its own (the D6 Legends wild die), and its

@@ -109,6 +109,19 @@ impl ShardEnv {
             );
         }
 
+        // In manual mode SHARD_COUNT is the count, so 0 runs no shard: the
+        // startup log took `0 - 1`, which panics in a debug build, and then
+        // booted none. In multi-process mode 0 is one shard, as intended.
+        if !use_autosharding
+            && shard_count == Some(0)
+            && (shard_start.is_none() || total_shards.is_none())
+        {
+            bail!(
+                "SHARD_COUNT=0 runs no shards. Set it to the number of shards, or unset it \
+                 for one shard"
+            );
+        }
+
         Ok(ShardEnv {
             use_autosharding,
             shard_count,

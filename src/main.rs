@@ -104,9 +104,12 @@ impl EventHandler for Handler {
             info!("Starting command registration...");
         }
 
+        // GuildId::new panics on 0, which killed this handler before the
+        // commands were registered; 0 is no guild, as an unparsable value is
         let guild_id = env::var("GUILD_ID")
             .ok()
-            .and_then(|id| id.parse().ok())
+            .and_then(|id| id.trim().parse::<u64>().ok())
+            .filter(|&id| id != 0)
             .map(GuildId::new);
 
         // Only register commands from shard 0 globally to avoid conflicts across all processes
@@ -483,11 +486,21 @@ async fn main() -> Result<()> {
         info!("Unverified bot mode: 1 shard per 5 seconds");
     }
 
+    // The shards this process runs. In multi-process mode SHARD_COUNT is one
+    // less (see the multi_process arm of start_client_with_shard_strategy), so
+    // the "all shards ready" log fired one shard early and named the wrong
+    // count, and 16 shards (SHARD_COUNT=15) were checked as 15 below.
+    let shards_in_process = if shard_strategy == "multi_process" {
+        shard_count.saturating_add(1)
+    } else {
+        shard_count
+    };
+
     // Validate that shard count is a multiple of 16 for large bot sharding
-    if shard_count >= 16 && shard_count % 16 != 0 {
+    if shards_in_process >= 16 && shards_in_process % 16 != 0 {
         warn!(
-            "SHARD_COUNT ({}) is not a multiple of 16. This is required for Discord's large bot sharding.",
-            shard_count
+            "{} shards is not a multiple of 16. This is required for Discord's large bot sharding.",
+            shards_in_process
         );
         warn!(
             "Consider using 16, 32, 48, 64, etc. shards if you need large bot sharding approval."
@@ -504,7 +517,7 @@ async fn main() -> Result<()> {
         // Sent in each shard's IDENTIFY, so no extra presence update on every reconnect
         .activity(ActivityData::listening("/roll"))
         .event_handler(Handler {
-            shard_count,
+            shard_count: shards_in_process,
             guild_counts: Arc::clone(&guild_counts),
         })
         .await

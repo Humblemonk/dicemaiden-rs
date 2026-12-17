@@ -986,6 +986,12 @@ fn test_shard_env_refuses_values_that_do_not_parse() {
         ),
         // Without SHARD_COUNT the others are unused, but junk is still a typo
         (&[("SHARD_START", "abc")], "SHARD_START"),
+        // Manual mode runs SHARD_COUNT shards: 0 is none (it underflowed a log line)
+        (&[("SHARD_COUNT", "0")], "SHARD_COUNT=0"),
+        (
+            &[("SHARD_COUNT", "0"), ("SHARD_START", "80")],
+            "SHARD_COUNT=0",
+        ),
         // A multi-process range past the last shard: Discord closes the extra
         // shard and Serenity retries it forever. SHARD_COUNT read as a count is
         // the likely slip (48..=64 of 0..=63).

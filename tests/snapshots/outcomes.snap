@@ -45,7 +45,7 @@
 (Label) 4d1 t1	always-ok n=Some(1)
 (Label) 4d1 t1 ! comment text	always-ok n=Some(1)
 (Label) 4d1 t2 ! note	always-ok n=Some(1)
-(Label) p s 2d6 ! Comment	always-err {"Invalid dice expression: p"}
+(Label) p s 2d6 ! Comment	always-ok n=Some(1)
 (Math) 2d6 + + 5	always-err {"`+` needs a number or dice after it, got `+`"}
 (Melee Attack) 6wod7c ! Using claws	always-ok n=Some(1)
 (Resistance) fitd0 ! Taking stress damage	always-ok n=Some(1)
@@ -140,7 +140,7 @@
 0.5hsk	always-ok n=Some(1)
 0d1	always-err {"Cannot roll 0 dice"}
 0d6	always-err {"Cannot roll 0 dice"}
-0d6l	always-err {"Unable to parse combined modifier: 'l' at position: 'l'. Expected valid modifier pattern."}
+0d6l	always-err {"Cannot roll 0 dice"}
 1 +d20	always-err {"Set count must be between 2 and 20"}
 1 1d6	always-err {"Set count must be between 2 and 20"}
 1 4d1	always-err {"Set count must be between 2 and 20"}
@@ -179,7 +179,7 @@
 10d1 adv1	always-ok n=Some(1)
 10d1 adv2 dis1	always-ok n=Some(1)
 10d1 b1t4	always-ok n=Some(1)
-10d1 c	always-ok n=Some(1)
+10d1 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 10d1 d1	always-ok n=Some(1)
 10d1 dis1	always-ok n=Some(1)
 10d1 e1	always-ok n=Some(1)
@@ -269,13 +269,13 @@
 1d1 adv2 k1	always-ok n=Some(1)
 1d1 adv3	always-ok n=Some(1)
 1d1 adv5	always-ok n=Some(1)
-1d1 b0	always-ok n=Some(1)
+1d1 b0	always-err {"Botch value must be greater than 0"}
 1d1 b1	always-ok n=Some(1)
 1d1 b1t1	always-ok n=Some(1)
 1d1 b2	always-ok n=Some(1)
 1d1 b3	always-ok n=Some(1)
 1d1 b5	always-ok n=Some(1)
-1d1 c	always-ok n=Some(1)
+1d1 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 1d1 c f1	always-ok n=Some(1)
 1d1 d0	always-err {"Cannot drop 0 dice"}
 1d1 d1	always-ok n=Some(1)
@@ -297,7 +297,7 @@
 1d1 e2	always-ok n=Some(1)
 1d1 e3	always-ok n=Some(1)
 1d1 e5	always-ok n=Some(1)
-1d1 f0	always-ok n=Some(1)
+1d1 f0	always-err {"Failure value must be greater than 0"}
 1d1 f1	always-ok n=Some(1)
 1d1 f1t1	always-ok n=Some(1)
 1d1 f2	always-ok n=Some(1)
@@ -385,10 +385,10 @@
 1d1+5 t6	always-ok n=Some(1)
 1d1+5 t6f1	always-ok n=Some(1)
 1d10	always-ok n=Some(1)
-1d10 c	always-ok n=Some(1)
+1d10 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 1d10 cpr	always-ok n=Some(1)
 1d10 cpr + 5	always-ok n=Some(1)
-1d10 dh	always-ok n=Some(1)
+1d10 dh	always-err {"Dark Heresy rolls its own dice: write `dh 2d10` without dice in front"}
 1d10 e10 i1	always-ok n=Some(1)
 1d10 f1 t8 c	always-ok n=Some(1)
 1d10 i1 e10	always-ok n=Some(1)
@@ -419,11 +419,11 @@
 1d100 tbe98e2147483647	always-ok n=Some(1)
 1d100 tbe98e2147483648	always-err {"Broken Empires Expertise is too large"}
 1d1 tbe65e4	always-err {"The Broken Empires skill test requires exactly 1d100"}
-1d100 wfrp60 favor2	always-err {"Favor can only be spent on a Broken Empires skill test"}
-1d100 ms60 favor2	always-err {"Favor can only be spent on a Broken Empires skill test"}
-1d100 wfrp60 tbe60	always-err {"The Broken Empires skill test only supports difficulty, +N/-N, Favor, and Expertise; it cannot be combined with other modifiers or game systems"}
-1d100 tbe60 wfrp60	always-err {"The Broken Empires skill test only supports difficulty, +N/-N, Favor, and Expertise; it cannot be combined with other modifiers or game systems"}
-1d100 tbe60 tbe70	always-err {"Only one Broken Empires skill test per roll"}
+1d100 wfrp60 favor2	always-err {"`wfrp` and `favor` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 ms60 favor2	always-err {"`ms` and `favor` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 wfrp60 tbe60	always-err {"`wfrp` and `tbe` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 tbe60 wfrp60	always-err {"`tbe` and `wfrp` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 tbe60 tbe70	always-err {"Write `tbe` once per roll"}
 tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N/-N, Favor, and Expertise; it cannot be combined with other modifiers or game systems"}
 1d100 wfrp0	always-ok n=Some(1)
 1d100 wfrp1	always-ok n=Some(1)
@@ -450,7 +450,7 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d20 * 2	always-ok n=Some(1)
 1d20 + 10	always-ok n=Some(1)
 1d20 + 1d4	always-ok n=Some(1)
-1d20 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `1d20` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d20 t7 + 1d6`)"}
+1d20 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `1d20` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d20 t4 + 1d6`)"}
 1d20 + 2	always-ok n=Some(1)
 1d20 + 3	always-ok n=Some(1)
 1d20 + 5	always-ok n=Some(1)
@@ -572,11 +572,11 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 1d6 + + 5	always-err {"`+` needs a number or dice after it, got `+`"}
 1d6 + 1d3 killing (fractional notation)	always-err {"Invalid keep value in 'killing'"}
 1d6 + 1d6 + 1d6 + 1d6	always-ok n=Some(1)
-1d6 + 1d6 t4f1ie6 + 1d6 e6k1	always-err {"A target after `+ 1d6` counts only those dice, and `1d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d6 t7 + 1d6`)"}
+1d6 + 1d6 t4f1ie6 + 1d6 e6k1	always-err {"A target after `+ 1d6` counts only those dice, and `1d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d6 t4 + 1d6`)"}
 1d6 + 4 - 2	always-ok n=Some(1)
 1d6 + 5	always-ok n=Some(1)
 1d6 adv1 + 4 - 2	always-ok n=Some(1)
-1d6 c	always-ok n=Some(1)
+1d6 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 1d6 cd	always-ok n=Some(1)
 1d6 cpd	always-ok n=Some(1)
 1d6 dis1 + 4 - 2	always-ok n=Some(1)
@@ -702,7 +702,7 @@ tbe65 e4	always-err {"The Broken Empires skill test only supports difficulty, +N
 4d1 b1 *0	always-ok n=Some(1)
 4d1 b1 -5 *2	always-ok n=Some(1)
 3d1 *1000000000 b1	always-err {"Result is too large"}
-4d1 f1 +5	always-ok n=Some(1)
+4d1 f1 +5	always-err {"A failure count (`f#`) takes no math after it or in front of the dice; math before it applies to each die (`4d10 + 1 f1`), or add a target (`t#`)"}
 2 1d1 +2147483646	always-ok n=Some(2)
 2 3d1 t5 +2147483646	always-err {"Result is too large"}
 1d1+2*0+3	always-ok n=Some(1)
@@ -797,14 +797,14 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 2d1 adv2 k1	always-ok n=Some(1)
 2d1 adv3	always-ok n=Some(1)
 2d1 adv5	always-ok n=Some(1)
-2d1 b0	always-ok n=Some(1)
+2d1 b0	always-err {"Botch value must be greater than 0"}
 2d1 b1	always-ok n=Some(1)
 2d1 b1t1	always-ok n=Some(1)
 2d1 b1t4	always-ok n=Some(1)
 2d1 b2	always-ok n=Some(1)
 2d1 b3	always-ok n=Some(1)
 2d1 b5	always-ok n=Some(1)
-2d1 c	always-ok n=Some(1)
+2d1 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 2d1 c f1	always-ok n=Some(1)
 2d1 d0	always-err {"Cannot drop 0 dice"}
 2d1 d1	always-ok n=Some(1)
@@ -828,7 +828,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 2d1 e2	always-ok n=Some(1)
 2d1 e3	always-ok n=Some(1)
 2d1 e5	always-ok n=Some(1)
-2d1 f0	always-ok n=Some(1)
+2d1 f0	always-err {"Failure value must be greater than 0"}
 2d1 f1	always-ok n=Some(1)
 2d1 f1t1	always-ok n=Some(1)
 2d1 f1t4	always-ok n=Some(1)
@@ -1022,7 +1022,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 2d6 ie6 adv1 + 5	always-ok n=Some(1)
 2d6 ie6 adv1 k1	always-ok n=Some(1)
 2d6 ie6 d1	always-ok n=Some(1)
-2d6 k2 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `2d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d6 t7 + 1d6`)"}
+2d6 k2 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `2d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d6 t4 + 1d6`)"}
 2d6 k2 d0	always-err {"Cannot drop 0 dice"}
 2d6 k2 l	always-err {"Unrecognized modifier pattern: 'l' in 'l'"}
 2d6 lf4	always-ok n=Some(1)
@@ -1075,7 +1075,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 3 10d1 adv1	always-ok n=Some(3)
 3 10d1 adv2 dis1	always-ok n=Some(3)
 3 10d1 b1t4	always-ok n=Some(3)
-3 10d1 c	always-ok n=Some(3)
+3 10d1 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 3 10d1 d1	always-ok n=Some(3)
 3 10d1 dis1	always-ok n=Some(3)
 3 10d1 e1	always-ok n=Some(3)
@@ -1280,14 +1280,14 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 4d1 adv2 k1	always-ok n=Some(1)
 4d1 adv3	always-ok n=Some(1)
 4d1 adv5	always-ok n=Some(1)
-4d1 b0	always-ok n=Some(1)
+4d1 b0	always-err {"Botch value must be greater than 0"}
 4d1 b1	always-ok n=Some(1)
 4d1 b1t1	always-ok n=Some(1)
 4d1 b1t4	always-ok n=Some(1)
 4d1 b2	always-ok n=Some(1)
 4d1 b3	always-ok n=Some(1)
 4d1 b5	always-ok n=Some(1)
-4d1 c	always-ok n=Some(1)
+4d1 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 4d1 c f1	always-ok n=Some(1)
 4d1 d0	always-err {"Cannot drop 0 dice"}
 4d1 d1	always-ok n=Some(1)
@@ -1311,7 +1311,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 4d1 e2	always-ok n=Some(1)
 4d1 e3	always-ok n=Some(1)
 4d1 e5	always-ok n=Some(1)
-4d1 f0	always-ok n=Some(1)
+4d1 f0	always-err {"Failure value must be greater than 0"}
 4d1 f1	always-ok n=Some(1)
 4d1 f1 ! comment text	always-ok n=Some(1)
 4d1 f1 ; 2d1 + 1	always-ok n=Some(2)
@@ -1424,7 +1424,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 4d10 t6ds10	always-ok n=Some(1)
 4d10 t6ds6	always-ok n=Some(1)
 4d10 t8 + 1	always-ok n=Some(1)
-4d10 t8 c	always-ok n=Some(1)
+4d10 t8 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 4d10 t8 f1 + 2	always-ok n=Some(1)
 4d10 t8 ie10	always-ok n=Some(1)
 4d10 t8 ie10 r7	always-ok n=Some(1)
@@ -1465,7 +1465,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 4d6 dis2 * 2	always-ok n=Some(1)
 4d6 e	always-ok n=Some(1)
 4d6 e6	always-ok n=Some(1)
-4d6 e6 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `4d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `4d6 t7 + 1d6`)"}
+4d6 e6 + 1d6 t4f1ie6	always-err {"A target after `+ 1d6` counts only those dice, and `4d6` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `4d6 t4 + 1d6`)"}
 4d6 e6 ie6	always-ok n=Some(1)
 4d6 f1 b1	always-ok n=Some(1)
 4d6 fitd	always-ok n=Some(1)
@@ -1562,7 +1562,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 500d1000	always-ok n=Some(1)
 500d1000 i500	always-ok n=Some(1)
 500d6	always-ok n=Some(1)
-500d6 adv1	always-err {"Maximum 500 dice allowed (advantage/disadvantage adds 1 dice)"}
+500d6 adv1	always-err {"Maximum 500 dice allowed (advantage/disadvantage adds 1 die)"}
 501d1	always-err {"Maximum 500 dice allowed"}
 501d6	always-err {"Maximum 500 dice allowed"}
 50d6 e6	always-ok n=Some(1)
@@ -1660,14 +1660,14 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 6d1 adv2 k1	always-ok n=Some(1)
 6d1 adv3	always-ok n=Some(1)
 6d1 adv5	always-ok n=Some(1)
-6d1 b0	always-ok n=Some(1)
+6d1 b0	always-err {"Botch value must be greater than 0"}
 6d1 b1	always-ok n=Some(1)
 6d1 b1t1	always-ok n=Some(1)
 6d1 b1t4	always-ok n=Some(1)
 6d1 b2	always-ok n=Some(1)
 6d1 b3	always-ok n=Some(1)
 6d1 b5	always-ok n=Some(1)
-6d1 c	always-ok n=Some(1)
+6d1 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 6d1 c f1	always-ok n=Some(1)
 6d1 d0	always-err {"Cannot drop 0 dice"}
 6d1 d1	always-ok n=Some(1)
@@ -1688,7 +1688,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 6d1 e2	always-ok n=Some(1)
 6d1 e3	always-ok n=Some(1)
 6d1 e5	always-ok n=Some(1)
-6d1 f0	always-ok n=Some(1)
+6d1 f0	always-err {"Failure value must be greater than 0"}
 6d1 f1	always-ok n=Some(1)
 6d1 f1t1	always-ok n=Some(1)
 6d1 f1t4	always-ok n=Some(1)
@@ -1795,7 +1795,7 @@ p 10 + 2 + 2d1	always-ok n=Some(1)
 6d10 t7 ie10	always-ok n=Some(1)
 6d10b	always-ok n=Some(1)
 6d10b1	always-ok n=Some(1)
-6d10c	always-ok n=Some(1)
+6d10c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 6d10km3	always-ok n=Some(1)
 6d10t7	always-ok n=Some(1)
 6d10tl7	always-ok n=Some(1)
@@ -1869,7 +1869,7 @@ A5E ed2 should parse	always-err {"Invalid dice expression: a5e"}
 A5E ed3 should parse	always-err {"Invalid dice expression: a5e"}
 CRITICAL BUG: '1 d20+3' must fail - single roll sets not allowed	always-err {"Invalid dice expression: critical"}
 CRITICAL BUG: '21 d20+3' must fail - too many roll sets not allowed	always-err {"Invalid dice expression: critical"}
-Conan 2d20 skill	always-err {"Unknown modifier: skill"}
+Conan 2d20 skill	always-err {"`conan` rolls its own dice; write it without dice after it"}
 Cyberpunk Red damage only works with d6 dice	always-err {"Invalid dice expression: cyberpunk"}
 Cyberpunk Red mechanics only work with 1d10	always-err {"Invalid dice expression: cyberpunk"}
 Daggerheart GM d20 roll	always-err {"Invalid dice expression: daggerheart"}
@@ -2002,7 +2002,7 @@ cd4	always-ok n=Some(1)
 cd4 + 3	always-ok n=Some(1)
 cod	always-err {"Invalid dice expression: cod"}
 conan	always-ok n=Some(1)
-conan + 2	always-ok n=Some(1)
+conan + 2	always-err {"Conan rolls (`conan tn12`) can't take this math; a Conan skill test counts successes"}
 conan2cd4	always-ok n=Some(1)
 conan2cd4 + 5	always-ok n=Some(1)
 conan3cd4	always-ok n=Some(1)
@@ -2012,7 +2012,7 @@ conan4cd6	always-ok n=Some(1)
 conan tn0	always-err {"Target number must be 1-20, got 0"}
 conan tn1	always-ok n=Some(1)
 conan tn12	always-ok n=Some(1)
-conan tn12 + 2	always-ok n=Some(1)
+conan tn12 + 2	always-err {"Conan rolls (`conan tn12`) can't take this math; a Conan skill test counts successes"}
 conan tn12 ! Feat of strength	always-ok n=Some(1)
 conan tn12c1	always-err {"Complication range must be 2-20, got 1"}
 conan tn12c2	always-ok n=Some(1)
@@ -2028,7 +2028,7 @@ conan tn20	always-ok n=Some(1)
 conan tn21	always-err {"Target number must be 1-20, got 21"}
 conan tn3f5	always-err {"Focus 5 cannot exceed target number 3"}
 conan1	always-ok n=Some(1)
-conan10	always-err {"Invalid dice expression: conan10"}
+conan10	always-err {"A Conan roll uses 1 to 9 d20s (`conan4`); a Target Number is written `tn10`"}
 conan2tn12f3	always-ok n=Some(1)
 conan3	always-ok n=Some(1)
 conan3cd5 tn12f3	always-ok n=Some(1)
@@ -2058,11 +2058,11 @@ cpd500	always-ok n=Some(1)
 cpd501	always-err {"Maximum 500 dice allowed"}
 cpd6	always-ok n=Some(1)
 cpr	always-ok n=Some(1)
-cpr * 3	always-ok n=Some(1)
+cpr * 3	always-err {"Cyberpunk Red rolls (`cpr`) can't take this math; write the roll first, then add or subtract (`cpr + 2`)"}
 cpr + 10	always-ok n=Some(1)
 cpr + 5	always-ok n=Some(1)
 cpr - 4	always-ok n=Some(1)
-cpr / 2	always-ok n=Some(1)
+cpr / 2	always-err {"Cyberpunk Red rolls (`cpr`) can't take this math; write the roll first, then add or subtract (`cpr + 2`)"}
 cs	always-err {"Invalid dice expression: cs"}
 cs 0	always-err {"Cypher System difficulty level must be 1-10, got 0"}
 cs 1	always-ok n=Some(1)
@@ -2315,7 +2315,7 @@ nr 4d6 k3	always-ok n=Some(1)
 nr 6 2d6	always-ok n=Some(6)
 nr fitd2	always-ok n=Some(1)
 nr p 1d20	always-ok n=Some(1)
-nr s 2d6	always-ok n=Some(1)
+nr s 2d6	always-err {"`s` shows only the result and `nr` only the dice; use one of them"}
 nr sw8	always-ok n=Some(1)
 nr ul 2d6	always-ok n=Some(1)
 ol	always-err {"Invalid dice expression: ol"}
@@ -2361,8 +2361,8 @@ p s 2d6	always-ok n=Some(1)
 p s 5 4d6 k3	always-ok n=Some(5)
 p s 5 4d6 k3 ! Character stats	always-ok n=Some(5)
 p s fitd3	always-ok n=Some(1)
-p s nr 2d6	always-ok n=Some(1)
-p s nr ul 2d6	always-ok n=Some(1)
+p s nr 2d6	always-err {"`s` shows only the result and `nr` only the dice; use one of them"}
+p s nr ul 2d6	always-err {"`s` shows only the result and `nr` only the dice; use one of them"}
 p s nr ul invalid 2d6	always-err {"Invalid dice expression: invalid"}
 p s ul 2d6	always-ok n=Some(1)
 p ul 2d6	always-ok n=Some(1)
@@ -2387,8 +2387,8 @@ s 4wod8c	always-ok n=Some(1)
 s 5 d6	always-ok n=Some(5)
 s ess2d8s	always-ok n=Some(1)
 s fitd4	always-ok n=Some(1)
-s nr 2d6	always-ok n=Some(1)
-s nr ul 2d6	always-ok n=Some(1)
+s nr 2d6	always-err {"`s` shows only the result and `nr` only the dice; use one of them"}
+s nr ul 2d6	always-err {"`s` shows only the result and `nr` only the dice; use one of them"}
 s s 2d6	always-ok n=Some(1)
 s ul 2d6	always-ok n=Some(1)
 s ul 8d6 e6	always-ok n=Some(1)
@@ -2398,9 +2398,9 @@ save +8	always-ok n=Some(1)
 save -1	always-ok n=Some(1)
 sil	always-ok n=Some(1)
 sil + 3	always-ok n=Some(1)
-sil0	always-err {"Invalid dice expression: sil0"}
+sil0	always-err {"Silhouette rolls 1 to 10 dice (`sil3`)"}
 sil10	always-ok n=Some(1)
-sil11	always-err {"Invalid dice expression: sil11"}
+sil11	always-err {"Silhouette rolls 1 to 10 dice (`sil3`)"}
 sil3	always-ok n=Some(1)
 sil5	always-ok n=Some(1)
 skill	always-ok n=Some(1)
@@ -2513,10 +2513,10 @@ wfrp67 + 20	always-ok n=Some(1)
 wfrp67 - 30	always-ok n=Some(1)
 wh	always-err {"Invalid dice expression: wh"}
 wit	always-ok n=Some(1)
-wit * 2	always-ok n=Some(1)
+wit * 2	always-err {"Witcher rolls (`wit`) can't take this math; write the roll first, then add or subtract (`wit + 2`)"}
 wit + 5	always-ok n=Some(1)
 wit - 3	always-ok n=Some(1)
-wit / 2	always-ok n=Some(1)
+wit / 2	always-err {"Witcher rolls (`wit`) can't take this math; write the roll first, then add or subtract (`wit + 2`)"}
 wng	always-ok n=Some(1)
 wng 4d6	always-ok n=Some(1)
 wng 4d6 !	always-ok n=Some(1)
@@ -2568,10 +2568,10 @@ yz	always-err {"Invalid dice expression: yz"}
 4 + 4d1 + 1 f1	always-err {"A number in front of the dice can't be combined with math before `f#` or `b#` unless there is also a target (`t#`)"}
 4 + 4d1 + 1 b1	always-err {"A number in front of the dice can't be combined with math before `f#` or `b#` unless there is also a target (`t#`)"}
 10 - 4d1 + 1 f1	always-err {"A number in front of the dice can't be combined with math before `f#` or `b#` unless there is also a target (`t#`)"}
-4 + 4d1 f1	always-ok n=Some(1)
-4 + 4d1 f1 + 1	always-ok n=Some(1)
+4 + 4d1 f1	always-err {"A failure count (`f#`) takes no math after it or in front of the dice; math before it applies to each die (`4d10 + 1 f1`), or add a target (`t#`)"}
+4 + 4d1 f1 + 1	always-err {"A failure count (`f#`) takes no math after it or in front of the dice; math before it applies to each die (`4d10 + 1 f1`), or add a target (`t#`)"}
 4 + 4d1 + 1 tl3	always-ok n=Some(1)
-4 + 4d1 t2 + 1 f1	always-ok n=Some(1)
+4 + 4d1 t2 + 1 f1	always-err {"Math between two counts (`t#`, `f#`, `b#`) applies to neither; write it before the first to change each die, or after the last to change the count"}
 4 + 4d1 + 1 t2 f1	always-ok n=Some(1)
 4 + 4d1 + 1 t2 b1	always-ok n=Some(1)
 4 + 4d1 + 1 t2ds2	always-ok n=Some(1)
@@ -2633,7 +2633,7 @@ mm 1000e 499t	always-err {"Maximum 500 edges allowed"}
 mm 99999999999e 99999999999t	always-err {"Maximum 500 edges allowed"}
 mm 2147483647e 1e	always-err {"Maximum 500 edges allowed"}
 1d1 + 2147483646 ess3	always-err {"Result is too large"}
-1d1*2147483647 esss5	always-err {"Result is too large"}
+1d1*2147483647 esss5	always-err {"Essence20 rolls (`ess1d8`) can't take this math; write the roll first, then add or subtract (`ess1d8 + 2`)"}
 1d1 - 2147483647 mnm	always-err {"Result is too large"}
 1d1 - 2147483639 mnm	always-ok n=Some(1)
 1d1 - 2147483638 mnm	always-ok n=Some(1)
@@ -2641,18 +2641,18 @@ mm 2147483647e 1e	always-err {"Maximum 500 edges allowed"}
 alien3s4294967295p	always-err {"Invalid dice expression: alien3s4294967295p"}
 alien3s9p	always-ok n=Some(1)
 2d1 t1 + 1d1	always-ok n=Some(1)
-2d1 t1 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
-2d1 t1 * 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
-2d1 t1 / 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
-2d1 - 1d1 t1	always-err {"A target after `- 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
-2d1 * 1d1 t1	always-err {"A target after `* 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
-2d1 tl1 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
-2d1 t1ds1 * 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
-2d1 tl1ds1 / 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
-4d1 f1 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
-4d1 b1 * 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
+2d1 t1 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d1` adds a die to the pool); use a number with `-`, `*` or `/`"}
+2d1 t1 * 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d1` adds a die to the pool); use a number with `-`, `*` or `/`"}
+2d1 t1 / 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d1` adds a die to the pool); use a number with `-`, `*` or `/`"}
+2d1 - 1d1 t1	always-err {"A target after `- 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t1 + 1d1`)"}
+2d1 * 1d1 t1	always-err {"A target after `* 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t1 + 1d1`)"}
+2d1 tl1 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d1` adds a die to the pool); use a number with `-`, `*` or `/`"}
+2d1 t1ds1 * 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d1` adds a die to the pool); use a number with `-`, `*` or `/`"}
+2d1 tl1ds1 / 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d1` adds a die to the pool); use a number with `-`, `*` or `/`"}
+4d1 f1 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d1` adds a die to the pool); use a number with `-`, `*` or `/`"}
+4d1 b1 * 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d1` adds a die to the pool); use a number with `-`, `*` or `/`"}
 4d1 f1 + 1d1	always-ok n=Some(1)
-2d1 tn12 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the pool); use a number with `-`, `*` or `/`"}
+2d1 tn12 - 1d1	always-err {"Dice can only be added to a success-counting roll (`+ 1d1` adds a die to the pool); use a number with `-`, `*` or `/`"}
 2d1 t1 - 1	always-ok n=Some(1)
 2d1 t1 + 1d1 - 1	always-ok n=Some(1)
 8d6l	always-ok n=Some(1)
@@ -2780,10 +2780,10 @@ ms45 + 155	always-ok n=Some(1)
 ms45 + 156	always-err {"Mothership target must be 1-200, got 201"}
 3 dndstats ! hi	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
 3 (Stats) dndstats	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
-3 dndstats + 2	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
-2 dndstats * 2	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
-3 dndstats - 1	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
-3 (Stats) dndstats + 2 ! hi	always-err {"`dndstats` already rolls 6 sets; roll it on its own"}
+3 dndstats + 2	always-err {"`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own"}
+2 dndstats * 2	always-err {"`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own"}
+3 dndstats - 1	always-err {"`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own"}
+3 (Stats) dndstats + 2 ! hi	always-err {"`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own"}
 alien4s10	always-ok n=Some(1)
 fitd0 + 1	always-err {"Forged in the Dark reads the highest die, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)"}
 ww4 + 1	always-err {"Wild Words reads the highest die, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)"}
@@ -2797,8 +2797,8 @@ vtm8h0	always-ok n=Some(1)
 vtm8h5	always-ok n=Some(1)
 wng 4d6 + 1d6	always-ok n=Some(1)
 ww4 + 1d6	always-ok n=Some(1)
-wng 4d6 k3	always-ok n=Some(1)
-4d6 ww + 1d6 ww	always-ok n=Some(1)
+wng 4d6 k3	always-err {"After `wng` write only dice and math (`wng 4d6 + 2`)"}
+4d6 ww + 1d6 ww	always-err {"Write `ww` once per roll"}
 Ms20 - 30	always-err {"Mothership target can't be below 1, got -10"}
 3 ms20 - 30	always-err {"Mothership target can't be below 1, got -10"}
 ms45 + 99999999999999999999	always-err {"99999999999999999999 is too large: a number can be at most 2147483647"}
@@ -2826,14 +2826,14 @@ wfrp10 - 30	always-ok n=Some(1)
 wfrp0	always-err {"Invalid dice expression: wfrp0"}
 wfrp101	always-err {"Invalid dice expression: wfrp101"}
 wfrp100 + 500	always-ok n=Some(1)
-1d20 conan2 tbe60	always-err {"The Broken Empires skill test requires exactly 1d100"}
-1d6 cd1 tbe60	always-err {"The Broken Empires skill test requires exactly 1d100"}
-1d100 tbe60 ms60	always-err {"The Broken Empires skill test only supports difficulty, +N/-N, Favor, and Expertise; it cannot be combined with other modifiers or game systems"}
-1d100 tbe60 cpr	always-err {"The Broken Empires skill test only supports difficulty, +N/-N, Favor, and Expertise; it cannot be combined with other modifiers or game systems"}
-1d100 tbe60 wit	always-err {"The Broken Empires skill test only supports difficulty, +N/-N, Favor, and Expertise; it cannot be combined with other modifiers or game systems"}
-1d100 tbe60 mnm	always-err {"The Broken Empires skill test only supports difficulty, +N/-N, Favor, and Expertise; it cannot be combined with other modifiers or game systems"}
-1d100 tbe60 alien	always-err {"The Broken Empires skill test only supports difficulty, +N/-N, Favor, and Expertise; it cannot be combined with other modifiers or game systems"}
-1d100 tbe60 fitd	always-err {"The Broken Empires skill test only supports difficulty, +N/-N, Favor, and Expertise; it cannot be combined with other modifiers or game systems"}
+1d20 conan2 tbe60	always-err {"`conan` and `tbe` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d6 cd1 tbe60	always-err {"`cd` and `tbe` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 tbe60 ms60	always-err {"`tbe` and `ms` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 tbe60 cpr	always-err {"`tbe` and `cpr` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 tbe60 wit	always-err {"`tbe` and `wit` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 tbe60 mnm	always-err {"`tbe` and `mnm` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 tbe60 alien	always-err {"`tbe` and `alien` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 tbe60 fitd	always-err {"`tbe` and `fitd` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
 sw2	always-err {"Invalid dice expression: sw2"}
 sw5	always-err {"Invalid dice expression: sw5"}
 sil1	always-ok n=Some(1)
@@ -2843,9 +2843,9 @@ sil1	always-ok n=Some(1)
 2lf6	always-err {"Invalid dice expression: 2lf6"}
 0lf4	always-err {"Invalid dice expression: 0lf4"}
 25lf4	always-err {"Invalid dice expression: 25lf4"}
-ex0	always-err {"Invalid dice expression: ex0"}
-ex5t0	always-err {"Invalid dice expression: ex5t0"}
-ex5t11	always-err {"Invalid dice expression: ex5t11"}
+ex0	always-err {"An Exalted pool needs at least 1 die, a target (`t#`, 7 if not written) of 1-10, and a double success (`d#` or `ds#`) of 1-10 no lower than the target: `ex7t8d9`"}
+ex5t0	always-err {"An Exalted pool needs at least 1 die, a target (`t#`, 7 if not written) of 1-10, and a double success (`d#` or `ds#`) of 1-10 no lower than the target: `ex7t8d9`"}
+ex5t11	always-err {"An Exalted pool needs at least 1 die, a target (`t#`, 7 if not written) of 1-10, and a double success (`d#` or `ds#`) of 1-10 no lower than the target: `ex7t8d9`"}
 2lf4x	always-err {"Invalid dice expression: 2lf4x"}
 1lf2	always-ok n=Some(1)
 20lf5	always-ok n=Some(1)
@@ -3007,14 +3007,14 @@ p s 1d1	always-ok n=Some(1)
 2d1 tn1 + 1d1 t1	always-ok n=Some(1)
 6d1 t1 + 2d1 t2	always-ok n=Some(1)
 6d1 t1 + 2d1 t2 + 1d1	always-ok n=Some(1)
-6d1 + 2d1 t1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d1 t7 + 2d1`)"}
-6d1 + 2d1 tl1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d1 t7 + 2d1`)"}
-6d1 + 2d1 t1ds1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d1 t7 + 2d1`)"}
+6d1 + 2d1 t1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d1 t1 + 2d1`)"}
+6d1 + 2d1 tl1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d1 tl1 + 2d1`)"}
+6d1 + 2d1 t1ds1	always-err {"A target after `+ 2d1` counts only those dice, and `6d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d1 t1ds1 + 2d1`)"}
 6d1 + 2d1 f1	always-err {"A failure or botch count after `+ 2d1` counts only those dice, and `6d1` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `6d1 f1 + 2d1`)"}
 6d1 + 2d1 b1	always-err {"A failure or botch count after `+ 2d1` counts only those dice, and `6d1` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `6d1 b1 + 2d1`)"}
-2d1 + 1d1 tn1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
-2d1 k1 + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
-2d1 gb + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t7 + 1d1`)"}
+2d1 + 1d1 tn1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 tn1 + 1d1`)"}
+2d1 k1 + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t1 + 1d1`)"}
+2d1 gb + 1d1 t1	always-err {"A target after `+ 1d1` counts only those dice, and `2d1` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `2d1 t1 + 1d1`)"}
 2d1 + 1d1 hsn	always-err {"A game-system modifier after `+ 1d1` applies to those dice alone, and `2d1` has no system to read the result. Write it before the `+` to apply it to the whole roll"}
 2d6 + 1d3 hsn	always-err {"A game-system modifier after `+ 1d3` applies to those dice alone, and `2d6` has no system to read the result. Write it before the `+` to apply it to the whole roll"}
 6d1 t5 shadowrun6	always-ok n=Some(1)
@@ -3087,7 +3087,7 @@ gb 1d8 + 1d6 t4	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`);
 gb 2d6 + 1d6 e6	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
 3 gb 1d1 k1	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put other modifiers before it (`3d8 k1 gb`)"}
 2 +d20 e20	always-err {"Advantage `+d20` can't take `e20` directly; write `2d20 k1` in place of `+d20`"}
-4 -d20 kl1	always-err {"Disadvantage `-d20` can't take `kl1` directly; write `2d20 kl1` in place of `-d20`"}
+4 -d20 kl1	always-err {"Disadvantage `-d20` already keeps one die (`2d20 kl1`); write the dice out with the keep you want"}
 3 +d4 ie4	always-err {"Advantage `+d4` can't take `ie4` directly; write `2d4 k1` in place of `+d4`"}
 5 -d6 e6	always-err {"Disadvantage `-d6` can't take `e6` directly; write `2d6 kl1` in place of `-d6`"}
 2 +d1 e1	always-err {"Advantage `+d1` can't take `e1` directly; write `2d1 k1` in place of `+d1`"}
@@ -3173,11 +3173,11 @@ dh 4d1 + 5	always-ok n=Some(1)
 1hsk1	always-ok n=Some(1)
 +d20 e20	always-err {"Advantage `+d20` can't take `e20` directly; write `2d20 k1` in place of `+d20`"}
 +d1 e1	always-err {"Advantage `+d1` can't take `e1` directly; write `2d1 k1` in place of `+d1`"}
--d1 kl1	always-err {"Disadvantage `-d1` can't take `kl1` directly; write `2d1 kl1` in place of `-d1`"}
+-d1 kl1	always-err {"Disadvantage `-d1` already keeps one die (`2d1 kl1`); write the dice out with the keep you want"}
 +d20 e20 k1	always-err {"Advantage `+d20` can't take `e20 k1` directly; write `2d20 k1` in place of `+d20`"}
 +d% e100	always-err {"Advantage `+d%` can't take `e100` directly"}
 -d% e100	always-err {"Disadvantage `-d%` can't take `e100` directly"}
-2 -d1 kl1	always-err {"Disadvantage `-d1` can't take `kl1` directly; write `2d1 kl1` in place of `-d1`"}
+2 -d1 kl1	always-err {"Disadvantage `-d1` already keeps one die (`2d1 kl1`); write the dice out with the keep you want"}
 SW8; 1D1	always-ok n=Some(2)
 p SW8; 1d1	always-ok n=Some(2)
 (Atk) 1D1 + 5; 1D1	always-ok n=Some(2)
@@ -3251,13 +3251,13 @@ gb 3d8 gb	always-err {"After `gb` write only dice and math (`gb 3d8 + 2`); put o
 4df df	always-err {"Use one Fudge modifier, like `4df`"}
 2d1 plot plot	always-err {"Use one plot die modifier, like `3dp`"}
 3dp plot	always-err {"Use one plot die modifier, like `3dp`"}
-1d1 gb + 3d1 gb	always-ok n=Some(1)
+1d1 gb + 3d1 gb	always-err {"Write `gb` once, before the dice, for the whole roll: `gb 1d8 + 1d6`"}
 1d1 gb + 3d1 gb gb	always-err {"Use one Godbound modifier, `gb` or `gbs`"}
 4d1 fudge + 4d1 fudge df	always-err {"Use one Fudge modifier, like `4df`"}
 1d1 plot + 2d1 plot plot	always-err {"Use one plot die modifier, like `3dp`"}
 (Stats) 3 p 1d1	always-ok n=Some(3)
 s 3 p 1d1	always-ok n=Some(3)
-s 3 nr 1d1	always-ok n=Some(3)
+s 3 nr 1d1	always-err {"`s` shows only the result and `nr` only the dice; use one of them"}
 ul 3 p 1d1	always-ok n=Some(3)
 4d1 - 2 t1	always-ok n=Some(1)
 4d1 - 2 b1	always-ok n=Some(1)
@@ -3274,7 +3274,7 @@ vtm2h3	always-err {"VtM Hunger dice (3) can't be more than the pool (2)"}
 vtm1h2	always-err {"VtM Hunger dice (2) can't be more than the pool (1)"}
 nr 3 1d1	always-ok n=Some(3)
 nr 3 1d1 ! hi	always-ok n=Some(3)
-(Stats) nr 3 1d1	always-err {"Invalid dice expression: nr"}
+(Stats) nr 3 1d1	always-ok n=Some(3)
 4d1 - 2d1 k1	always-ok n=Some(1)
 4d1 - 2d1 kl1	always-ok n=Some(1)
 4d1 * 2d1 k1	always-ok n=Some(1)
@@ -3305,11 +3305,11 @@ dh + 4	always-ok n=Some(1)
 4d1 / 2d1 ie1	always-ok n=Some(1)
 4d1 - 2d1 dis1	always-ok n=Some(1)
 4d1 - 2d1 i	always-ok n=Some(1)
-4d1 * 2d1 i1	always-ok n=Some(1)
+4d1 * 2d1 i1	always-err {"Dice after `*` or `/` can't implode (`i`); implode the dice you add or subtract"}
 4d1 - 2d1 ir1	always-ok n=Some(1)
 4d1 / 2d1 irg1	always-ok n=Some(1)
 4d1 * 2d1 irx1	always-ok n=Some(1)
-4d1 - 2d1 c	always-err {"A game-system modifier after `- 2d1` applies to those dice alone, and `4d1` has no system to read the result. Write it before the `-` to apply it to the whole roll"}
+4d1 - 2d1 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
 6d6 d1 d2 k3 d1	always-ok n=Some(1)
 8d6 d1d2d1	always-ok n=Some(1)
 3 6d6 d2 d1	always-ok n=Some(3)
@@ -3337,7 +3337,7 @@ dh + 4	always-ok n=Some(1)
 2 vtm5h2 + 1	always-ok n=Some(2)
 2 ol5 + 1	always-ok n=Some(2)
 2 bnw3 + 2	always-ok n=Some(2)
-3 conan + 2	always-ok n=Some(3)
+3 conan + 2	always-err {"Conan rolls (`conan tn12`) can't take this math; a Conan skill test counts successes"}
 2 hsh + 1	always-ok n=Some(2)
 2 sil3*2	always-ok n=Some(2)
 (Attack) 2 age + 3	always-ok n=Some(2)
@@ -3371,7 +3371,7 @@ mm + 5 501e	always-err {"Maximum 500 edges allowed"}
 (Dodge) 8d6l + 2	always-ok n=Some(1)
 3 8d6l + 2	always-ok n=Some(3)
 4 + 8d6l + 1	always-ok n=Some(1)
-0d6l + 2	always-err {"Unable to parse combined modifier: 'l' at position: 'l'. Expected valid modifier pattern."}
+0d6l + 2	always-err {"Cannot roll 0 dice"}
 500d6l + 1	always-ok n=Some(1)
 501d6l + 1	always-ok n=Some(1)
 1d20 + -5	always-ok n=Some(1)
@@ -3440,4 +3440,210 @@ mm 2e e 3t t	always-ok n=Some(1)
 3 ex5t8 irx6 - 1	always-ok n=Some(3)
 3 3lf3f k2 + 1	always-err {"Lasers & Feelings counts dice against your number, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)"}
 3 conan4 tn14f5 + 2	always-err {"Invalid dice expression: 3"}
-3 conan3cd5 tn12f3 + 1	always-ok n=Some(3)
+3 conan3cd5 tn12f3 + 1	always-err {"Conan rolls (`conan tn12`) can't take this math; a Conan skill test counts successes"}
+5 + dd66	always-err {"Write the math after `dd66`, not in front of it"}
+10 - dd66	always-err {"Write the math after `dd66`, not in front of it"}
+2 * dd34	always-err {"Write the math after `dd34`, not in front of it"}
+100 / dd66	always-err {"A number divided by dice (like `100/2d6`) only works on a plain dice roll, not with success counting or a game system"}
+5 + 1d20*2	always-ok n=Some(1)
+ms 45	always-ok n=Some(1)
+ms 1	always-ok n=Some(1)
+ms 200	always-ok n=Some(1)
+ms 201	always-err {"Mothership target must be 1-200, got 201"}
+ms 0	always-err {"Mothership target must be 1-200, got 0"}
+MS 45 + 10	always-ok n=Some(1)
++ms 45	always-ok n=Some(1)
+-ms 45	always-ok n=Some(1)
+3 ms 45	always-ok n=Some(3)
+(ms 45) ms 30 ! conan 4	always-ok n=Some(1)
+p ms 45; cd 4	always-ok n=Some(2)
+cd 4	always-ok n=Some(1)
+cd 1	always-ok n=Some(1)
+cd 4 + 1	always-ok n=Some(1)
+conan 4	always-ok n=Some(1)
+conan 1	always-ok n=Some(1)
+conan 9	always-ok n=Some(1)
+conan 12	always-err {"A Conan roll uses 1 to 9 d20s (`conan4`); a Target Number is written `tn12`"}
+conan 4 tn14f5	always-ok n=Some(1)
+3 conan 4 tn12	always-ok n=Some(3)
+sil 3	always-ok n=Some(1)
+sil 1	always-ok n=Some(1)
+sil 3 + 2	always-ok n=Some(1)
+3 sil 3	always-ok n=Some(3)
+ex7 t8	always-ok n=Some(1)
+ex7 d8	always-ok n=Some(1)
+ex7 ds8	always-ok n=Some(1)
+ex7 t8 ds9	always-ok n=Some(1)
+ex7 t8 d9	always-ok n=Some(1)
+ex7 t8 ! go	always-ok n=Some(1)
+5 + +d% + 1	always-err {"Unexpected `+ +` between `5` and the dice"}
+sil3 k1	always-err {"Silhouette rolls (`sil3`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+5d6 sil	always-err {"Silhouette rolls its own dice: write `sil3` without dice in front"}
+sw8 ie4	always-err {"Savage Worlds rolls (`sw8`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+6d10 sw8	always-err {"Savage Worlds rolls its own dice: write `sw8` without dice in front"}
+bnw3 k1	always-err {"Brave New World rolls (`bnw3`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+3d10 bnw	always-err {"Brave New World rolls its own dice: write `bnw3` without dice in front"}
+mm e6	always-err {"Marvel Multiverse rolls (`mm 2e`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+4d6 mm	always-err {"Marvel Multiverse rolls its own dice: write `mm 2e` without dice in front"}
+mnm t15	always-err {"Mutants & Masterminds rolls (`mnm`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+2d20 mnm	always-ok n=Some(1)
+d6s4 e	always-err {"D6 System rolls (`d6s4`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+ms45 k1	always-err {"Mothership rolls (`ms45`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+ms45 * 2	always-err {"Mothership rolls (`ms45`) can't take this math; a skill bonus goes on the target (`ms45 + 10`)"}
+ms45 + 1d10	always-err {"Mothership rolls (`ms45`) can't take added dice"}
+ms45 10	always-err {"Mothership rolls (`ms45`) can't take this math; a skill bonus goes on the target (`ms45 + 10`)"}
+ms45 + 10 * 2	always-err {"Mothership rolls (`ms45`) can't take this math; a skill bonus goes on the target (`ms45 + 10`)"}
+3d100 ms	always-err {"Mothership rolls its own dice: write `ms45` without dice in front"}
+wfrp67 + 20 + 10	always-err {"Warhammer Fantasy rolls (`wfrp45`) can't take this math; one bonus goes on the target (`wfrp45 + 20`)"}
+wfrp67 * 2	always-err {"Warhammer Fantasy rolls (`wfrp45`) can't take this math; one bonus goes on the target (`wfrp45 + 20`)"}
+wfrp67 + 1d10	always-err {"Warhammer Fantasy rolls (`wfrp45`) can't take added dice"}
+2d100 wfrp45	always-err {"Warhammer Fantasy rolls its own dice: write `wfrp45` without dice in front"}
+conan t12	always-err {"Conan rolls (`conan tn12`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+conan k1	always-err {"Conan rolls (`conan tn12`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+conan tn12 - 1d20	always-err {"Conan rolls (`conan tn12`) take only added d6s, as combat dice; write extra d20s in the count, like `conan3 tn12`"}
+conan tn12 + 1d20	always-err {"Conan rolls (`conan tn12`) take only added d6s, as combat dice; write extra d20s in the count, like `conan3 tn12`"}
+conan3cd5 + 2	always-ok n=Some(1)
+conan3cd5 tn12f3 + 1	always-err {"Conan rolls (`conan tn12`) can't take this math; a Conan skill test counts successes"}
+3d20 conan	always-err {"Conan rolls its own dice: write `conan tn12` without dice in front"}
+conan3 cd5	always-ok n=Some(1)
+cd4 k2	always-err {"Conan combat dice rolls (`cd4`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+cd4 + 1d6	always-err {"Conan combat dice rolls (`cd4`) can't take added dice"}
+cd4 + 1	always-ok n=Some(1)
+3d6 cd4	always-err {"Conan combat dice rolls its own dice: write `cd4` without dice in front"}
+vtm7h2 t7	always-err {"Vampire rolls (`vtm7h2`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+vtm7h2 k3	always-err {"Vampire rolls (`vtm7h2`) can't take keep, drop, explode, reroll or success-counting modifiers"}
+vtm7h2 e	always-ok n=Some(1)
+4df k2	always-ok n=Some(1)
+4df + 1d6	always-err {"Fudge rolls (`4df`) can't take added dice"}
+4df * 2	always-err {"Fudge rolls (`4df`) can't take this math; write the roll first, then add or subtract (`4df + 2`)"}
+4d1 fudge + 4d1 fudge	always-err {"Fudge rolls (`4df`) can't take added dice"}
+3dp * 2	always-err {"Plot dice rolls (`3dp`) can't take this math; write the roll first, then add or subtract (`3dp + 2`)"}
+wit + 3 * 2	always-err {"Witcher rolls (`wit`) can't take this math; write the roll first, then add or subtract (`wit + 2`)"}
+ess1d8 * 2	always-err {"Essence20 rolls (`ess1d8`) can't take this math; write the roll first, then add or subtract (`ess1d8 + 2`)"}
+tdh4 * 2	always-err {"The Darkest House rolls (`tdh4`) can't take this math; write the roll first, then add or subtract (`tdh4 + 2`)"}
+dh 2d10 k1	always-err {"After `dh` write only dice and math (`dh 4d10 + 2`)"}
+gb 3d8 ul p	always-err {"Flags go at the start of the roll: `ul p gb 3d8`"}
+10d6 t5 shadowrun2	always-err {"Shadowrun rolls its own dice: write `sr6` without dice in front"}
+4d6 dh	always-err {"Dark Heresy rolls its own dice: write `dh 2d10` without dice in front"}
+4d10 f0	always-err {"Failure value must be greater than 0"}
+4d10 b0	always-err {"Botch value must be greater than 0"}
+4d10 t7f0	always-err {"Failure value must be greater than 0"}
+4d1 f1 + 5	always-err {"A failure count (`f#`) takes no math after it or in front of the dice; math before it applies to each die (`4d10 + 1 f1`), or add a target (`t#`)"}
+4d10 + 1 f1	always-ok n=Some(1)
+4d1 + 1 b1 + 2	always-err {"Math before `b#` applies to each die, so math after it can't be added too; use one or the other, or add a target (`t#`)"}
+4d1 b1 + 2	always-ok n=Some(1)
+s 3 nr 1d6	always-err {"`s` shows only the result and `nr` only the dice; use one of them"}
+s nr 1d6	always-err {"`s` shows only the result and `nr` only the dice; use one of them"}
+() 1d6	always-ok n=Some(1)
+1d20 ! ‏	always-ok n=Some(1)
+1d20 + 2d6 i5	always-ok n=Some(1)
+1d20 - 2d6 i5	always-ok n=Some(1)
+1d20 * 2d6 i5	always-err {"Dice after `*` or `/` can't implode (`i`); implode the dice you add or subtract"}
+(A) p 1d6	always-ok n=Some(1)
+(A) p s 1d6	always-ok n=Some(1)
+3 3 1d6	always-err {"Use one roll set count, like `3 1d6`"}
+3 (lbl) ex5	always-ok n=Some(3)
+3 (lbl) ex5 + 2	always-ok n=Some(3)
+3 dndstats k2	always-err {"`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own"}
++d20 k1	always-err {"Advantage `+d20` already keeps one die (`2d20 k1`); write the dice out with the keep you want"}
++d20 kl1	always-err {"Advantage `+d20` already keeps one die (`2d20 k1`); write the dice out with the keep you want"}
+conan0	always-err {"A Conan roll uses 1 to 9 d20s (`conan4`)"}
+conan10cd2	always-err {"A Conan roll uses 1 to 9 d20s (`conan4`); a Target Number is written `tn10`"}
+5 + +d20 + 1	always-ok n=Some(1)
+10/0+1d1+2	always-err {"Cannot divide by zero"}
+6d10 + 2d10 t8	always-err {"A target after `+ 2d10` counts only those dice, and `6d10` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `6d10 t8 + 2d10`)"}
+1d20 - 2d6 tl3	always-err {"A target after `- 2d6` counts only those dice, and `1d20` has no target to add them to. To count every die, write the target on the roll and add the dice (for example `1d20 tl3 + 2d6`)"}
+2d6 + 1d6 e	always-ok n=Some(1)
+2d6 + 1d6 b	always-err {"A failure or botch count after `+ 1d6` counts only those dice, and `2d6` has no success count to take it from. To count every die, write it on the roll and add the dice (for example `2d6 b + 1d6`)"}
+2d6 e + 1d6	always-ok n=Some(1)
+1d20 + 1d1 d6s500	always-err {"A game-system modifier after `+ 1d1` applies to those dice alone, and `1d20` has no system to read the result. Write it before the `+` to apply it to the whole roll"}
+4d10 t7 + 2 t8	always-err {"Math between two counts (`t#`, `f#`, `b#`) applies to neither; write it before the first to change each die, or after the last to change the count"}
+4d10 t7 + 1 f1	always-err {"Math between two counts (`t#`, `f#`, `b#`) applies to neither; write it before the first to change each die, or after the last to change the count"}
+4d10 t8 + 1 b1	always-err {"Math between two counts (`t#`, `f#`, `b#`) applies to neither; write it before the first to change each die, or after the last to change the count"}
+4d10 + 1 t7 f1	always-ok n=Some(1)
+4d10 t7 f1 + 2	always-ok n=Some(1)
+1d8 + 1d6 gb	always-err {"Write `gb` once, before the dice, for the whole roll: `gb 1d8 + 1d6`"}
+4d10 t8 c f1	always-ok n=Some(1)
+4d10 c t8 f1 + 2	always-ok n=Some(1)
+4d10 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
+4d10 t8 + 2d10 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
+4d10 t8 f1 + 2d10 c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
+conan 3 cd 5	always-ok n=Some(1)
+conan3 cd5 tn12f3	always-ok n=Some(1)
+conan cd4	always-err {"Write a combined attack as one word with its d20 count: `conan3cd5`"}
+conan tn12 cd4	always-err {"Write a combined attack as one word with its d20 count: `conan3cd5`"}
+2hsn + 2d6 i6	always-err {"Hero System and Wild Words rolls can't implode (`i`)"}
+2hsn i1	always-err {"Hero System and Wild Words rolls can't implode (`i`)"}
+ww4 i1	always-err {"Hero System and Wild Words rolls can't implode (`i`)"}
+5d6l c	always-err {"Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"}
+4d10 c c t8 f1	always-err {"Use one cancel (`c`), after the counts: `4d10 t8 f1 c`"}
+10 - 4df	always-err {"Fudge rolls (`4df`) can't take this math; write the roll first, then add or subtract (`4df + 2`)"}
+10 - tdh4	always-err {"The Darkest House rolls (`tdh4`) can't take this math; write the roll first, then add or subtract (`tdh4 + 2`)"}
+hsh 3d6	always-err {"`hsh` rolls its own dice; write it without dice after it"}
+hsk 2d6	always-err {"`hsk` rolls its own dice; write it without dice after it"}
+hsn 3d6	always-err {"`hsn` rolls its own dice; write it without dice after it"}
+sil 3d6	always-err {"`sil` rolls its own dice; write it without dice after it"}
+mm 3d6	always-err {"`mm` rolls its own dice; write it without dice after it"}
+mnm 1d20	always-err {"`mnm` rolls its own dice; write it without dice after it"}
+conan 2d20	always-err {"`conan` rolls its own dice; write it without dice after it"}
+age 3d6	always-err {"`age` rolls its own dice; write it without dice after it"}
+4wod8c + 2d10 c	always-ok n=Some(1)
+4d10 t8 f1 c + 1d10 c	always-ok n=Some(1)
+conan3cd5 cd5	always-err {"Use one set of combat dice, like `cd4` or `conan3cd5`"}
+cd4 cd4	always-err {"Use one set of combat dice, like `cd4` or `conan3cd5`"}
+4d1 i1 + 1 b1	always-ok n=Some(1)
+4d1 i1 - 5 b1	always-ok n=Some(1)
+conan3cd5 + 2d6 i3	always-err {"Conan reads added dice as rolled; implode, target and failure modifiers on them don't apply"}
+conan tn12 + 2d20 t4	always-err {"Conan rolls (`conan tn12`) take only added d6s, as combat dice; write extra d20s in the count, like `conan3 tn12`"}
+conan3cd5 + 2d6 k1	always-ok n=Some(1)
+4d1 + 2d1 i1 + 1 b1	always-ok n=Some(1)
+4d6 + 2d6 i2 + 1 b1	always-ok n=Some(1)
+sil 11	always-err {"Silhouette rolls 1 to 10 dice (`sil3`)"}
+sil 0	always-err {"Silhouette rolls 1 to 10 dice (`sil3`)"}
+ex7 d8 t9	always-err {"An Exalted pool needs at least 1 die, a target (`t#`, 7 if not written) of 1-10, and a double success (`d#` or `ds#`) of 1-10 no lower than the target: `ex7t8d9`"}
+ex11	always-ok n=Some(1)
+dndstats + 2	always-err {"`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own"}
+dndstats k2	always-err {"`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own"}
+dndstats e	always-err {"`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own"}
+ms45 ms30	always-err {"Write `ms` once per roll"}
+wfrp45 wfrp30	always-err {"Write `wfrp` once per roll"}
+sil3 sil3	always-err {"Write `sil` once per roll"}
+sw8 sw8	always-err {"Write `sw` once per roll"}
+conan3 conan3	always-err {"Write `conan` once per roll"}
+conan3 tn12 tn14	always-err {"Write `tn` once per roll"}
+1d20 mnm mnm	always-err {"Write `mnm` once per roll"}
+3d6 bnw bnw	always-err {"Write `bnw` once per roll"}
+cpr cpr	always-err {"Write `cpr` once per roll"}
+wit wit	always-err {"Write `wit` once per roll"}
+2lf4 lf4	always-err {"Write `lf` once per roll"}
+d6s4 d6s4	always-err {"Write `d6s` once per roll"}
+vtm5h1 vtm5h1	always-err {"Unknown modifier: vtm5h1"}
+dh dh	always-err {"Write `dh` once per roll"}
+cs 4 cs4	always-err {"Invalid dice expression: cs"}
+ess1d8 ess4	always-err {"Write `ess` once per roll"}
+2d6 fitd fitd0	always-err {"Write `fitd` once per roll"}
+tbe60 favor2 favor1	always-err {"Write `favor` once per roll"}
+4d6 alien alien	always-err {"Write `alien` once per roll"}
+ex5d6	always-err {"An Exalted pool needs at least 1 die, a target (`t#`, 7 if not written) of 1-10, and a double success (`d#` or `ds#`) of 1-10 no lower than the target: `ex7t8d9`"}
+ex5ds11	always-err {"An Exalted pool needs at least 1 die, a target (`t#`, 7 if not written) of 1-10, and a double success (`d#` or `ds#`) of 1-10 no lower than the target: `ex7t8d9`"}
+1d20 cs4 cs4	always-err {"Write `cs` once per roll"}
+1d6 sil3 bnw	always-err {"`sil` and `bnw` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+4d6 ww alien	always-err {"`ww` and `alien` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+4d6 alien aliens1	always-err {"`alien` and `aliens` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+1d100 ms45 wfrp45	always-err {"`ms` and `wfrp` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+2d6 fitd sw8	always-err {"`fitd` and `sw` don't combine on one roll; roll them separately, like `1d20 cs4; 4d6 ww`"}
+conan tn12 + 2d20 k1	always-err {"Conan rolls (`conan tn12`) take only added d6s, as combat dice; write extra d20s in the count, like `conan3 tn12`"}
+ms 45.5	always-err {"A Mothership stat is a whole number: `ms45`"}
++ms45.5	always-err {"A Mothership stat is a whole number: `ms45`"}
+conan2 + 1d20	always-err {"Conan rolls (`conan tn12`) take only added d6s, as combat dice; write extra d20s in the count, like `conan3 tn12`"}
+conan3cd5 + 1d20	always-err {"Conan rolls (`conan tn12`) take only added d6s, as combat dice; write extra d20s in the count, like `conan3 tn12`"}
+conan tn12 + 2d6	always-ok n=Some(1)
+conan tn12 + 1d8	always-err {"Conan rolls (`conan tn12`) take only added d6s, as combat dice; write extra d20s in the count, like `conan3 tn12`"}
+conan3cd5 - 1d6	always-err {"Conan rolls (`conan tn12`) take only added d6s, as combat dice; write extra d20s in the count, like `conan3 tn12`"}
+2d20 conan2 3d8 cd3	always-err {"Write a combined attack as one word with its d20 count: `conan3cd5`"}
+5 + +d20	always-ok n=Some(1)
+5++d20+1	always-ok n=Some(1)
+10 - -d20	always-ok n=Some(1)
+5 + +d20 e20	always-err {"Unexpected `+ +` between `5` and the dice"}
+5 + +d20 kl1	always-err {"Unexpected `+ +` between `5` and the dice"}
+10 - +d20 kl1 * 2	always-err {"Advantage `+d20` already keeps one die (`2d20 k1`); write the dice out with the keep you want"}

@@ -39,11 +39,23 @@ static GB_DICE_REGEX: Lazy<Regex> = Lazy::new(|| {
         .expect("Failed to compile GB_DICE_REGEX")
 });
 
-// Dice after `gb`/`gbs` that GB_DICE_REGEX can't read (`gb 1d8 k1`). Without a
-// refusal the parser expands the bare keyword to `1d20 gb` and adds the typed
-// dice to it, so the damage silently included a d20.
-static GB_UNREADABLE_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(gbs?)\s+\d*d\d").expect("Failed to compile GB_UNREADABLE_REGEX"));
+// Dice after a keyword that takes them (`gb 1d8`, `dh 4d10`, `wng 4d6`) that its
+// alias can't read (`gb 1d8 k1`, `dh 2d10 k1`). Without a refusal the parser
+// expands the bare keyword (`1d20 gb`, `1d10 dh`, `1d6 wng`) and adds the typed
+// dice to it as an operand: the damage silently included a d20, and a keep
+// written after the dice kept the keyword's one die.
+static KEYWORD_DICE_UNREADABLE_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(gbs?|dh|wng(?:\s+w\d+)?(?:\s+dn\d+)?)\s+\d*d\d")
+        .expect("Failed to compile KEYWORD_DICE_UNREADABLE_REGEX")
+});
+
+// Dice after an alias that rolls its own (`hsh 3d6`, `sil 3d6`, `mm 3d6`,
+// `conan 2d20`): the alias rolled its dice and the typed ones were added on top,
+// so `hsh 3d6` rolled six dice and `hsk 2d6` three.
+static OWN_DICE_KEYWORD_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(hs[nkh]|sil|mm|mnm|conan|age)\s+\d*d\d")
+        .expect("Failed to compile OWN_DICE_KEYWORD_REGEX")
+});
 
 static GB_SIMPLE_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^(gbs?)(?:\s*([+-]\s*\d+))?$").expect("Failed to compile GB_SIMPLE_REGEX")
@@ -211,6 +223,50 @@ static CS_REGEX: Lazy<Regex> = Lazy::new(|| {
 static BNW_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^bnw(\d+)$").expect("Failed to compile BNW_REGEX"));
 
+// An alias written with a space before its number (`ms 45`, `cd 4`, `conan 4`,
+// `sil 3`). Each of these aliases also rolls bare, and a bare number after a roll
+// is read as `+ N`, so the spaced form rolled without its number: `ms 45` against
+// the default 50, `cd 4` as one die + 4. Only a whole number is glued: in
+// `conan 2d20` the number starts a dice term.
+static SPACED_ALIAS_NUMBER_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"\b(ms|cd|conan|sil)\s+([0-9]+)\b")
+        .expect("Failed to compile SPACED_ALIAS_NUMBER_REGEX")
+});
+
+// Exalted's target and double suffixes written apart from the pool (`ex7 t8`,
+// `ex7 d8`, `ex7 t8 ds9`): read as general modifiers, `t8` counted on top of the
+// pool's own target 7 and `d8` dropped eight dice.
+static SPACED_EXALTED_SUFFIX_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"\b(ex[0-9]+)((?:\s*(?:t|ds?)[0-9]+)+)\b")
+        .expect("Failed to compile SPACED_EXALTED_SUFFIX_REGEX")
+});
+
+// A Conan combined attack written apart (`conan3 cd5`, and `conan 3 cd 5` once
+// its numbers are glued): read as a skill roll plus a raw combat token, it
+// rolled the d20s and dropped the combat dice without a word.
+static SPACED_CONAN_ATTACK_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"\b(conan[0-9]+)\s+(cd[0-9]+)\b")
+        .expect("Failed to compile SPACED_CONAN_ATTACK_REGEX")
+});
+
+/// `dice_text` with spaced alias numbers and suffixes written as the one-word
+/// alias they mean: `ms 45` is `ms45`, `ex7 t8` is `ex7t8`, `conan3 cd5` is
+/// `conan3cd5`. Only for dice text: a label or comment is never rewritten.
+pub(crate) fn glue_spaced_alias_numbers(dice_text: &str) -> String {
+    let glued = SPACED_ALIAS_NUMBER_REGEX.replace_all(dice_text, "$1$2");
+    let glued = SPACED_CONAN_ATTACK_REGEX.replace_all(&glued, "$1$2");
+    SPACED_EXALTED_SUFFIX_REGEX
+        .replace_all(&glued, |captures: &regex::Captures| {
+            let suffixes: String = captures[2].split_whitespace().collect();
+            format!("{}{suffixes}", &captures[1])
+        })
+        .into_owned()
+}
+
+// The d20 count of a Conan roll, in range or not (`conan12`, `conan 12` glued)
+static CONAN_COUNT_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^conan(\d+)").expect("Failed to compile CONAN_COUNT_REGEX"));
+
 static CONAN_SKILL_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^conan([1-9])$").expect("Failed to compile CONAN_SKILL_REGEX"));
 
@@ -237,6 +293,10 @@ static CONAN_COMBINED_REGEX: Lazy<Regex> = Lazy::new(|| {
 
 static SIL_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^sil(\d+)$").expect("Failed to compile SIL_REGEX"));
+
+// D6 Legends with no dice, alone or before math (`0d6l`, `0d6l + 2`)
+static D6L_ZERO_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^0+d6l(?:$|[\s+*/-])").expect("Failed to compile D6L_ZERO_REGEX"));
 
 static D6L_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^(\d+)d6l$").expect("Failed to compile D6L_REGEX"));
@@ -1388,8 +1448,84 @@ fn count_or_one(count: &str) -> &str {
 pub fn alias_refusal(input: &str) -> Option<String> {
     alien_push_refusal(input)
         .or_else(|| mothership_target_refusal(input))
-        .or_else(|| godbound_refusal(input))
+        .or_else(|| keyword_dice_refusal(input))
         .or_else(|| vtm_hunger_refusal(input))
+        .or_else(|| conan_count_refusal(input))
+        .or_else(|| alias_range_refusal(input))
+        .or_else(|| dndstats_refusal(input))
+        // As `0d6` and the glued `0d6l+2` say; the alias didn't match, so
+        // `0d6l` said "Unable to parse combined modifier: 'l'"
+        .or_else(|| {
+            D6L_ZERO_REGEX
+                .is_match(&input.trim().to_lowercase())
+                .then(|| "Cannot roll 0 dice".to_string())
+        })
+}
+
+/// An Exalted, Mothership or Silhouette alias with a number it can't take matched no alias
+/// and said "Invalid dice expression: sil11", quoting the glued form of what was
+/// typed (`sil 11`) rather than saying what is allowed.
+fn alias_range_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let word = input.split_whitespace().next()?;
+    if expand_alias(word).is_some() {
+        return None;
+    }
+    let exalted = [
+        &EX_T_DS_REGEX,
+        &EX_T_D_REGEX,
+        &EX_D_REGEX,
+        &EX_DS_FULL_REGEX,
+        &EX_DS_SIMPLE_REGEX,
+        &EX_REGEX,
+    ];
+    if exalted.iter().any(|regex| regex.is_match(word)) {
+        return Some(
+            "An Exalted pool needs at least 1 die, a target (`t#`, 7 if not written) of 1-10, \
+             and a double success (`d#` or `ds#`) of 1-10 no lower than the target: `ex7t8d9`"
+                .to_string(),
+        );
+    }
+    // `ms 45.5` said "Invalid dice expression: ms45.5"
+    let mothership_stat = word.trim_start_matches(['+', '-']).strip_prefix("ms");
+    if mothership_stat.is_some_and(|stat| {
+        stat.contains('.') && stat.chars().all(|c| c.is_ascii_digit() || c == '.')
+    }) {
+        return Some("A Mothership stat is a whole number: `ms45`".to_string());
+    }
+    SIL_REGEX
+        .is_match(word)
+        .then(|| "Silhouette rolls 1 to 10 dice (`sil3`)".to_string())
+}
+
+/// `dndstats` is six sets of `4d6 k3` on its own. With anything after it, the
+/// set count was read as a bonus: `dndstats + 2` rolled one `4d6 k3` + 8.
+fn dndstats_refusal(input: &str) -> Option<String> {
+    let rest = input.trim().to_lowercase();
+    let rest = rest.strip_prefix("dndstats")?;
+    (!rest.trim().is_empty()).then(|| {
+        "`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own"
+            .to_string()
+    })
+}
+
+/// A Conan roll outside 1-9 d20s matched no alias and said "Invalid dice
+/// expression: conan12". `conan 12` is most likely a Target Number.
+fn conan_count_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let count = &CONAN_COUNT_REGEX.captures(&input)?[1];
+    let count = count.parse::<u32>().ok();
+    if count.is_some_and(|n| (1..=super::CONAN_MAX_POOL).contains(&n)) {
+        return None;
+    }
+    let target_hint = count
+        .filter(|n| (1..=20).contains(n))
+        .map(|n| format!("; a Target Number is written `tn{n}`"))
+        .unwrap_or_default();
+    Some(format!(
+        "A Conan roll uses 1 to {} d20s (`conan4`){target_hint}",
+        super::CONAN_MAX_POOL
+    ))
 }
 
 /// VtM Hunger replaces dice of the pool, so it can't outnumber them. The
@@ -1405,30 +1541,53 @@ fn vtm_hunger_refusal(input: &str) -> Option<String> {
 
 /// Godbound takes dice and math after its keyword; any other modifier there
 /// made the parser add a hidden d20 instead.
-fn godbound_refusal(input: &str) -> Option<String> {
+fn keyword_dice_refusal(input: &str) -> Option<String> {
     let input = input.trim().to_lowercase();
-    if GB_DICE_REGEX.is_match(&input) {
+    let readable = |text: &str| {
+        GB_DICE_REGEX.is_match(text) || DH_REGEX.is_match(text) || WNG_REGEX.is_match(text)
+    };
+    if readable(&input) {
         return None;
     }
-    let keyword = &GB_UNREADABLE_REGEX.captures(&input)?[1];
-    // A flag written last (`gb 3d8 ul`) goes first, not before `gb`. Only
-    // when the flag is the whole problem: `gb 3d8 k1 ul` moved to the front
+    if let Some(captures) = OWN_DICE_KEYWORD_REGEX.captures(&input) {
+        return Some(format!(
+            "`{}` rolls its own dice; write it without dice after it",
+            &captures[1]
+        ));
+    }
+    let keyword = &KEYWORD_DICE_UNREADABLE_REGEX.captures(&input)?[1];
+    // Flags written last (`gb 3d8 ul p`) go first, not after the dice. Only
+    // when the flags are the whole problem: `gb 3d8 k1 ul` moved to the front
     // still fails on `k1`, so it gets the advice about modifiers instead.
     let tokens: Vec<&str> = input.split_whitespace().collect();
-    if let Some(flag) = tokens
+    let (flags, rest): (Vec<&str>, Vec<&str>) = tokens
         .iter()
-        .find(|t| super::parser::ROLL_FLAGS.contains(t))
-    {
-        let rest: Vec<&str> = tokens.iter().copied().filter(|t| t != flag).collect();
-        let rest = rest.join(" ");
-        if GB_DICE_REGEX.is_match(&rest) {
-            return Some(format!(
-                "Flags go at the start of the roll: `{flag} {rest}`"
-            ));
-        }
+        .partition(|t| super::parser::ROLL_FLAGS.contains(t));
+    let rest = rest.join(" ");
+    if !flags.is_empty() && readable(&rest) {
+        return Some(format!(
+            "Flags go at the start of the roll: `{} {rest}`",
+            flags.join(" ")
+        ));
     }
+    // A raw `gb` reads the dice before it; `dh` and `wng` need theirs after
+    let before = if keyword.starts_with("gb") {
+        format!("; put other modifiers before it (`3d8 k1 {keyword}`)")
+    } else {
+        String::new()
+    };
+    let example = if keyword.starts_with("gb") {
+        "3d8"
+    } else {
+        "4d10"
+    };
+    let example = if keyword.starts_with("wng") {
+        "4d6"
+    } else {
+        example
+    };
     Some(format!(
-        "After `{keyword}` write only dice and math (`{keyword} 3d8 + 2`); put other modifiers before it (`3d8 k1 {keyword}`)"
+        "After `{keyword}` write only dice and math (`{keyword} {example} + 2`){before}"
     ))
 }
 

@@ -299,11 +299,14 @@ fn test_stacked_keep_and_drop_stay_within_latency_budget() {
 fn test_stacked_system_tokens_stay_within_budget() {
     const MAX_NOTES_BYTES: usize = 1_000_000;
 
-    let refused = ["gb", "gbs", "df", "fudge", "plot"];
-    let rolled = [
-        "t4", "tl4", "t4ds6", "tl4ds1", "f1", "b1", "b", "c", "hsn", "hsh", "dh", "alien",
-        "aliens1", "fitd", "tdh", "tdhc", "cs1", "ess1", "esss1", "tn12", "wng", "wngdn2",
+    // A game-system token may be written once (a second was ignored), `dh`
+    // needs the exploding d10s its alias writes, and `c` a failure count. Only
+    // counts add up when stacked.
+    let refused = [
+        "gb", "gbs", "df", "fudge", "plot", "dh", "c", "hsn", "hsh", "alien", "aliens1", "fitd",
+        "tdh", "tdhc", "cs1", "ess1", "esss1", "tn12", "wng", "wngdn2",
     ];
+    let rolled = ["t4", "tl4", "t4ds6", "tl4ds1", "f1", "b1", "b"];
 
     for token in refused {
         let expression = stacked_to_input_limit(&|_| format!(" {token}"));

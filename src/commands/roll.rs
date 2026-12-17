@@ -236,7 +236,9 @@ fn escape_markdown(text: &str) -> String {
 /// them reversed the rest of the reply. Only the echo changes: the dice were
 /// already parsed from the original input.
 fn strip_bidi_controls(text: &str) -> String {
-    text.chars().filter(|&c| !is_bidi_control(c)).collect()
+    text.chars()
+        .filter(|&c| !dice::is_bidi_control(c))
+        .collect()
 }
 
 /// `text` with each bidirectional control character written as its code
@@ -244,20 +246,13 @@ fn strip_bidi_controls(text: &str) -> String {
 fn name_bidi_controls(text: &str) -> String {
     let mut named = String::with_capacity(text.len());
     for c in text.chars() {
-        if is_bidi_control(c) {
+        if dice::is_bidi_control(c) {
             named.push_str(&format!("U+{:04X}", u32::from(c)));
         } else {
             named.push(c);
         }
     }
     named
-}
-
-fn is_bidi_control(c: char) -> bool {
-    matches!(
-        c,
-        '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'
-    )
 }
 
 /// Megabytes as `MB`, or `GB` from 1024 MB up. The three copies this replaced

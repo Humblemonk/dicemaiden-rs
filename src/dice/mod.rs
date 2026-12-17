@@ -567,9 +567,10 @@ impl RollResult {
     /// Add comment and notes to the output
     fn add_comment_and_notes(&self, output: &mut String) {
         // Only add comment if not suppressed
-        // A bare `!` leaves an empty comment: no `Reason: ``` for it
+        // A bare `!`, or one with only bidi controls after it (which the reply
+        // drops), leaves an empty comment: no `Reason: ``` for it
         if !self.suppress_comment
-            && let Some(comment) = self.comment.as_ref().filter(|c| !c.is_empty())
+            && let Some(comment) = self.comment.as_ref().filter(|c| shows_text(c))
         {
             output.push_str(&format!(" Reason: `{comment}`"));
         }
@@ -596,6 +597,22 @@ impl fmt::Display for RollResult {
         self.add_comment_and_notes(&mut output);
         write!(f, "{output}")
     }
+}
+
+/// A bidirectional control character. Replies drop them from the user's
+/// text (a right-to-left override reversed the rest of the reply), so text made
+/// only of them shows as nothing.
+pub fn is_bidi_control(c: char) -> bool {
+    matches!(
+        c,
+        '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'
+    )
+}
+
+/// Whether `text` shows anything once a reply drops its bidi controls.
+pub(crate) fn shows_text(text: &str) -> bool {
+    text.chars()
+        .any(|c| !c.is_whitespace() && !is_bidi_control(c))
 }
 
 pub fn parse_and_roll(input: &str) -> Result<Vec<RollResult>> {
@@ -678,7 +695,7 @@ fn format_roll_set_results(results: &[RollResult]) -> String {
     let set_comment = results
         .first()
         .and_then(|r| r.comment.as_ref())
-        .filter(|c| !c.is_empty());
+        .filter(|c| shows_text(c));
 
     for (i, result) in results.iter().enumerate() {
         if i > 0 {
@@ -940,20 +957,40 @@ pub fn format_multiple_results_within(results: &[RollResult], budget: usize) -> 
         }
     }
 
-    // Level 2: Ultra-compact format (totals only)
-    let level2_output = format_ultra_compact_results(results);
-    if level2_output.len() <= room {
-        return with_notice(level2_output);
-    }
-
-    // Level 3: Summary format
-    let level3_output = format_summary_results(results);
-    if level3_output.len() <= room {
-        return with_notice(level3_output);
+    // Levels 2 and 3: the values only, then a summary. An `nr` roll asked for
+    // no result, so it gets neither: it showed its total here.
+    let compact = if results.iter().all(|r| r.no_results) {
+        vec!["The dice don't fit in one message".to_string()]
+    } else {
+        vec![
+            format_ultra_compact_results(results),
+            format_summary_results(results),
+        ]
+    };
+    // The user's comment stays while there is room: these levels dropped it
+    // (`10 alien4s3 ! x`). Not for `;` parts, where it names only the first.
+    let reason = (results.len() == 1 || is_roll_set(results))
+        .then(|| {
+            results
+                .iter()
+                .find_map(|r| r.comment.as_deref().filter(|c| shows_text(c)))
+        })
+        .flatten()
+        .map(|comment| format!(" Reason: `{comment}`"));
+    for output in &compact {
+        if let Some(reason) = &reason
+            && output.len() + reason.len() <= room
+        {
+            return with_notice(format!("{output}{reason}"));
+        }
+        if output.len() <= room {
+            return with_notice(output.clone());
+        }
     }
 
     // Level 4: Emergency truncation
-    truncate_to(level3_output, budget, TextUnit::Bytes)
+    let last = compact.into_iter().last().unwrap_or_default();
+    truncate_to(last, budget, TextUnit::Bytes)
 }
 
 /// Format ultra-compact results (totals only, minimal text)

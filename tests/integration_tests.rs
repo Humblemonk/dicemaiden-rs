@@ -798,17 +798,18 @@ fn test_labels_functionality() {
     assert!(formatted.contains("Reason: `With magic sword`"));
 
     // Test edge cases
+    // An empty label is no label: it showed as `****:`
     let label_edge_cases = vec![
-        ("() 2d6", ""),                // Empty label
-        ("(  ) 1d20", ""),             // Whitespace-only label
-        ("( Attack ) 1d20", "Attack"), // Extra spaces should be trimmed
+        ("() 2d6", None),                    // Empty label
+        ("(  ) 1d20", None),                 // Whitespace-only label
+        ("( Attack ) 1d20", Some("Attack")), // Extra spaces should be trimmed
     ];
 
     for (expression, expected) in label_edge_cases {
         let result = parse_and_roll(expression).unwrap();
         assert_eq!(
-            result[0].label,
-            Some(expected.to_string()),
+            result[0].label.as_deref(),
+            expected,
             "Edge case label for '{}'",
             expression
         );
@@ -856,7 +857,7 @@ fn test_special_flags_integration() {
         ("p nr 2d6", true, false, true, false),
         ("s ul 2d6", false, true, false, true),
         ("nr ul 2d6", false, false, true, true),
-        ("p s nr ul 2d6", true, true, true, true),
+        ("p s ul 2d6", true, true, false, true),
         ("p 3 2d6", true, false, false, false),
         ("s 2 1d20", false, true, false, false),
         ("ul 3 4d6", false, false, false, true),

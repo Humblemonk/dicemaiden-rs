@@ -51,14 +51,15 @@ formatting). Core types live in `dice/mod.rs`; all randomness in `dice/rng.rs`.
   |---|---|---|
   | `k` `kl` `d` `e` `ie` `r` `adv` | total | total |
   | `t` `tl` `t#ds#` 2d20 test (`Modifier::sets_success_count`) | each die | success count |
-  | `f#` without `t#` | each die | ignored, leading number too (known gap) |
-  | `b#` without `t#` | each die | total; ignored if math also comes before |
-  | Between two targets | | ignored |
-  | Other game systems | read the arm; `ignored_numbers.snap` lists those that ignore math | |
+  | `f#` without `t#` | each die | refused, leading number too |
+  | `b#` without `t#` | each die | total; refused if math also comes before |
+  | Between two targets | | refused |
+  | Other game systems | read the arm; `validate_system_rolls` refuses what a system ignores | |
 
   A leading number (`4 + 4d10 t7`) goes on the success count of a success-counting roll, is
-  rejected on an `f#`/`b#`-only roll with math before the target, is ignored on any other
-  `f#`-only roll (`4 + 4d1 f1` shows -4), and otherwise goes in front of the user's math.
+  refused on an `f#`-only roll and on an `f#`/`b#`-only roll with math before the target,
+  and otherwise goes in front of the user's math. A roll's math is never silently dropped:
+  the parser refuses what the roller would ignore.
 
 ## Real-Play Check
 
@@ -72,8 +73,8 @@ rulebook modifies a roll (flat numbers, a bigger pool, rerolls).
   properly.
 - **Fails**: internal tokens only aliases produce (`2d1 sw8`, `1d6 sil3`, `3d6 mme2`) and
   combinations the system gives no meaning (`k1` on a keep-highest pool, `t7` on VtM). Don't
-  design behavior for it, and don't change what it does today. Only make sure it can't panic,
-  hang or overflow (the fuzz test covers this), then list it as deferred.
+  design behavior for it: refuse it with a clear error. Every input either rolls exactly what
+  it says or errors; a silently ignored number or modifier is a bug even here (P3).
 - Borderline? Report the finding with its verdict and let the user decide before building.
   Code reviews should give each finding a verdict too.
 - Change how a game system rolls only from the publisher's rulebook or SRD, read directly.
@@ -93,14 +94,15 @@ rulebook modifies a roll (flat numbers, a bigger pool, rerolls).
   display or stats, a wrong result only in a rare corner of a real roll.
 - **P3**: inputs that fail the real-play check, cleanup, docs and style. A failing input that
   panics, hangs or overflows is still P0. Wrong stats or display that needs a contradictory
-  sharding env (`USE_AUTOSHARDING` plus `SHARD_START`) is P3 too, unless it crashes or hangs
-  shards or damages another process's data.
+  sharding env (`USE_AUTOSHARDING` plus `SHARD_START`) is operator misconfig, not a bug, unless
+  it crashes or hangs shards or damages another process's data.
 - List P2 and P3 briefly; don't fix either without asking.
 
-**Zero bugs** means zero known P0–P2. P3s don't count toward it: fixing them changes behavior
-for no player, and a fix is now the likeliest source of new bugs (2.2.6's fixes brought in a
-P1 and a P2). After two whole-codebase hunts in a row find no P0–P2, stop hunting; from then
-on only a user report, a failing gate or a property gap starts bug work.
+**Zero bugs** means zero known P0–P3. Not bugs: by-design decisions, feature requests,
+operator misconfig, and suspicions blocked on a rulebook (see the Real-Play Check). A fix is
+the likeliest source of new bugs (2.2.6's fixes brought in a P1 and a P2), so a P3 fix refuses
+rather than redesigns. After two whole-codebase hunts in a row find nothing new, stop hunting;
+from then on only a user report, a failing gate or a property gap starts bug work.
 
 **Independent review.** Review a change to `parser.rs`, `roller.rs`, `aliases.rs`, roll output
 in `commands/roll.rs`, `main.rs` startup, `/purge`, or a release in a session that didn't write
@@ -141,6 +143,8 @@ JSCPD clones. Build from the shared helpers and write only what is specific to t
   user's math is in it; a plain `+=` wraps in release (`1d6 + 2147483646 ess3`)
 - `budget::charge(n)?` — before any draw that grows a pool without a fixed bound; one request
   may draw 50,000 dice (stacked `e` doubled the pool per `e` and took down the process)
+- `system_roll` (`parser.rs`) — declare what the new roller ignores (other dice, keep/explode/
+  targets, dice operands, numbers); `validate_system_rolls` refuses it instead of dropping it
 
 `CONTRIBUTING.md` § Shared helpers is the canonical list; update it if a helper changes.
 Behavioral variants belong in a parameter, never a twin function (see `RerollDirection`,
@@ -161,12 +165,11 @@ Behavioral variants belong in a parameter, never a twin function (see `RerollDir
   `seeded_rolls.snap` — exact results at four fixed seeds (covers systems with fixed dice,
   e.g. Savage Worlds, Wrath & Glory).
   `ignored_numbers.snap` lists every expression where an added `+ 0` vs `+ 1000` (leading or
-  trailing) changes nothing: known gaps. It should only shrink. A new line is a number your
-  change started dropping; fix the change, don't regenerate. A removed line is a fixed gap
-  *or* a probe that no longer rolls at all — check which.
+  trailing) changes nothing. It is empty and must stay so: a line is a number your change
+  started dropping; fix the change, don't regenerate.
   `property_gaps.snap` (`tests/property_tests.rs`) lists every corpus line that breaks a rule
   all rolls follow (a `! comment`, capitals, spacing, glued math, a `;` part, a roll set, or
-  `+ 7` must not change the roll beyond the obvious). Same rule: it should only shrink.
+  `+ 7` must not change the roll beyond the obvious). Same rule: it is empty, keep it so.
 - After regenerating snapshots, **read the diff** — every changed line is a change a user
   will see. Never regenerate just to turn a red test green.
 - For any parser or roller change, run `tools/diff-vs-release.sh HEAD` and account for every
