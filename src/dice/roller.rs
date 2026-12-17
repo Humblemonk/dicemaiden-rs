@@ -239,7 +239,8 @@ pub fn roll_dice_with_rng(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
 
     if pool_size > MAX_DICE_POOL {
         return Err(anyhow!(
-            "Maximum {MAX_DICE_POOL} dice allowed (advantage/disadvantage adds {extra_dice} dice)"
+            "Maximum {MAX_DICE_POOL} dice allowed (advantage/disadvantage adds {extra_dice} {})",
+            noun(extra_dice, "die", "dice")
         ));
     }
     budget::charge(extra_dice)?;
@@ -567,13 +568,21 @@ fn counts_own_dice(operand: &DiceRoll) -> bool {
 
 /// The `f#`/`b#` written on an operand, for the error that shows where to move it.
 /// Every one is named, so the example moves all of them (`b1 f1`), not the first.
-fn failure_or_botch_text(operand: &DiceRoll) -> String {
+/// The counting modifiers on `operand` as written: its targets (`t8`, `tl3ds1`,
+/// `tn12`), or its failure and botch counts (`f1 b`). The advice for a target
+/// once always said `t7`, whatever the operand had.
+fn counting_text(operand: &DiceRoll, targets: bool) -> String {
     operand
         .modifiers
         .iter()
         .filter_map(|modifier| match modifier {
-            Modifier::Failure(n) => Some(format!("f{n}")),
-            Modifier::Botch(n) => Some(n.map_or("b".to_string(), |n| format!("b{n}"))),
+            Modifier::Target(n) if targets => Some(format!("t{n}")),
+            Modifier::TargetLower(n) if targets => Some(format!("tl{n}")),
+            Modifier::TargetWithDoubleSuccess(t, d) if targets => Some(format!("t{t}ds{d}")),
+            Modifier::TargetLowerWithDoubleSuccess(t, d) if targets => Some(format!("tl{t}ds{d}")),
+            Modifier::TwoD20Test { target, .. } if targets => Some(format!("tn{target}")),
+            Modifier::Failure(n) if !targets => Some(format!("f{n}")),
+            Modifier::Botch(n) if !targets => Some(n.map_or("b".to_string(), |n| format!("b{n}"))),
             _ => None,
         })
         .collect::<Vec<_>>()
@@ -610,15 +619,16 @@ fn validate_operand_modifiers(dice: &DiceRoll) -> Result<()> {
                  `{roll_text}` has no success count to take it from. To count every die, write \
                  it on the roll and add the dice (for example `{roll_text} {} + {operand_text}`)",
                 operator.symbol(),
-                failure_or_botch_text(operand),
+                counting_text(operand, false),
             ));
         }
         if counts_own_dice(operand) && !adds_to_count {
             return Err(anyhow!(
                 "A target after `{} {operand_text}` counts only those dice, and `{roll_text}` has \
                  no target to add them to. To count every die, write the target on the roll and \
-                 add the dice (for example `{roll_text} t7 + {operand_text}`)",
+                 add the dice (for example `{roll_text} {} + {operand_text}`)",
                 operator.symbol(),
+                counting_text(operand, true),
             ));
         }
         if !roll_has_system && operand.modifiers.iter().any(is_system_modifier) {
@@ -665,11 +675,13 @@ fn merge_operand_counts(result: &mut RollResult, operand: &RollResult) -> Result
 /// (`4wod8c + 2d10 t8 c` seed 21 gave 2 successes where `6wod8c` gives 1).
 fn with_roll_failure_counts(operand: &DiceRoll, roll_modifiers: &[Modifier]) -> DiceRoll {
     let mut operand = operand.clone();
-    if !counts_own_dice(&operand) {
-        return operand;
-    }
+    // Before the early return: an operand without its own target kept its `c`
+    // and noted that it had no failures to cancel (`4wod8c + 2d10 c`)
     if roll_modifiers.iter().any(|m| matches!(m, Modifier::Cancel)) {
         operand.modifiers.retain(|m| !matches!(m, Modifier::Cancel));
+    }
+    if !counts_own_dice(&operand) {
+        return operand;
     }
     let has_failures = operand
         .modifiers
@@ -794,6 +806,16 @@ fn apply_dice_operand(
         merge_operand_failures(result, &operand_result, roll_modifiers);
     }
 
+    // An added operand's imploded dice come off the total with the roll's own:
+    // a total rebuilt from the dice (per-die math before `b#`) kept them in, so
+    // `4d1 + 2d1 i1 + 1 b1` showed 12 where its dice add up to 10. Its own
+    // total already left them out, and the roll's were subtracted before this.
+    if matches!(operator, DiceOperator::Add) {
+        result
+            .implosion_rolls
+            .extend(&operand_result.implosion_rolls);
+    }
+
     add_dice_group(result, dice_spec, &operand_result, operator.group_label());
     Ok(())
 }
@@ -870,6 +892,24 @@ fn add_dice_group(
         marvel_logo: false,
     };
     result.dice_groups.push(dice_group);
+
+    // The operand's imploded dice come off its own dice, so they show with the
+    // opposite sign when the operand is subtracted. Without them `1d20 + 2d6
+    // i5` showed `[17] + [6, 5] = 23`. The parser refuses implosion on a `*`
+    // or `/` operand, which this display can't group.
+    if !additional_result.implosion_rolls.is_empty() {
+        let sign = if modifier_type == "subtract" {
+            "add"
+        } else {
+            "subtract"
+        };
+        push_dice_group(
+            result,
+            "imploded dice".to_string(),
+            additional_result.implosion_rolls.clone(),
+            sign,
+        );
+    }
 }
 
 // Simple expression evaluator with LEFT-TO-RIGHT evaluation (no PEMDAS)
@@ -2139,6 +2179,10 @@ fn handle_d6_system_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResul
         })
         .ok_or_else(|| anyhow!("Expected D6 System modifier"))?;
 
+    // Only the `1d1` placeholder was charged, so 100 `+ 1d1 d6s500` operands
+    // drew 50,000 dice outside the request budget
+    budget::charge(u64::from(count))?;
+
     // Roll base dice (non-exploding)
     let mut base_rolls = Vec::new();
     for _ in 0..count {
@@ -3039,13 +3083,9 @@ fn handle_conan_skill_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollRes
                     .kept_rolls
                     .extend(additional_result.kept_rolls.clone());
 
-                // Create dice group for combat dice
-                push_dice_group(
-                    &mut result,
-                    format!("{}d6", additional_dice.count),
-                    additional_result.individual_rolls.clone(),
-                    "add",
-                );
+                // With any dropped dice struck through, as on other rolls: only
+                // the kept dice showed (`conan3cd5 + 2d6 k1` read `+ [5]`)
+                add_dice_group(&mut result, additional_dice, &additional_result, "add");
             } else {
                 // Regular additional dice (not combat)
                 result.total = result
@@ -3059,12 +3099,7 @@ fn handle_conan_skill_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollRes
                     .kept_rolls
                     .extend(additional_result.kept_rolls.clone());
 
-                push_dice_group(
-                    &mut result,
-                    format!("{}d{}", additional_dice.count, additional_dice.sides),
-                    additional_result.individual_rolls.clone(),
-                    "add",
-                );
+                add_dice_group(&mut result, additional_dice, &additional_result, "add");
             }
         }
     }
@@ -3308,9 +3343,11 @@ fn apply_pre_target_mathematical_modifiers(
         let Some(op) = ArithmeticOp::from_modifier(modifier)? else {
             continue;
         };
+        // Not the imploded dice: they come off the total as rolled
         let group_rolls = result
             .dice_groups
             .iter_mut()
+            .filter(|g| g._description != "imploded dice")
             .flat_map(|g| g.rolls.iter_mut());
         for die_value in result
             .kept_rolls
@@ -3323,8 +3360,12 @@ fn apply_pre_target_mathematical_modifiers(
         }
     }
 
-    // Update the total to reflect the modified dice values
-    result.total = checked_sum(&result.kept_rolls)?;
+    // Update the total to reflect the modified dice values. Imploded dice
+    // still come off it: rebuilt from the kept dice alone, `4d1 i1 + 1 b1`
+    // showed 8 where its dice add up to 4.
+    result.total = checked_sum(&result.kept_rolls)?
+        .checked_sub(checked_sum(&result.implosion_rolls)?)
+        .ok_or_else(result_too_large)?;
 
     Ok(())
 }
@@ -3923,8 +3964,8 @@ fn apply_wild_words_mechanics(
         let cut_amount = cut as usize;
         if cut_amount >= working_dice.len() {
             return Err(anyhow!(
-                "Cannot cut {} dice from {} rolled",
-                cut,
+                "Cannot cut {cut} {} from {} rolled",
+                noun(cut, "die", "dice"),
                 working_dice.len()
             ));
         }
@@ -4434,13 +4475,8 @@ fn handle_broken_empires_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<Roll
     let mut favor = 0u32;
     for modifier in &dice.modifiers {
         match modifier {
-            Modifier::BrokenEmpires(..) if test.is_some() => {
-                return Err(anyhow!("Only one Broken Empires skill test per roll"));
-            }
+            // A second `tbe` or `favor` is refused by the parser
             Modifier::BrokenEmpires(skill, expertise) => test = Some((*skill, *expertise)),
-            Modifier::BrokenEmpiresFavor(_) if favor > 0 => {
-                return Err(anyhow!("Favor can only be specified once per roll"));
-            }
             Modifier::BrokenEmpiresFavor(points) => favor = *points,
             Modifier::Add(value) => task_modifier += i64::from(*value),
             Modifier::Subtract(value) => task_modifier -= i64::from(*value),

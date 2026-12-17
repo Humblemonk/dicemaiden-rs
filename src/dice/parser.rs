@@ -89,6 +89,14 @@ static WHITESPACE_REGEX: Lazy<Regex> =
 
 /// `+ -5` or `- -5`: an operator followed by a negative number, as a modifier
 /// copied off a character sheet reads (see [`fold_negative_operands`]).
+// Numbers and an operator, then an advantage roll with nothing or only math
+// after it (`5 + +d20`, `5++d20+1`, `10 - 2 - -d8`). A modifier after it
+// (`5 + +d20 kl1`) is left to be refused, as `+d20 kl1` is.
+static LEADING_ADVANTAGE_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(\d+(?:\s*[-+*/]\s*\d+)*\s*[-+*/]\s*)([+-])d(\d+)(\s*(?:[-+*/].*)?)$")
+        .expect("Failed to compile LEADING_ADVANTAGE_REGEX")
+});
+
 static NEGATIVE_OPERAND_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"([+-])(\s*)-\s*(\d)").expect("Failed to compile NEGATIVE_OPERAND_REGEX")
 });
@@ -96,6 +104,16 @@ static NEGATIVE_OPERAND_REGEX: Lazy<Regex> = Lazy::new(|| {
 /// Internal operator token for `number / dice`, emitted by the tokenizer ahead of
 /// the number. It contains a space so no whitespace-split user token can equal it.
 const NUMBER_DIVIDED_BY_ROLL_OP: &str = "÷ roll";
+
+// Two or more numbers and their operators glued in front of the dice, with no
+// space anywhere: `20/2/2d1`, `10/0+1d1+2`
+static GLUED_LEADING_NUMBERS_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(\d+(?:[-+*/]\d+)+)([-+*/])(\d*d[^ ]*)$")
+        .expect("Failed to compile GLUED_LEADING_NUMBERS_REGEX")
+});
+
+static OPERATOR_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"[-+*/]").expect("Failed to compile OPERATOR_REGEX"));
 
 static NUMBER_OP_DICE_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^(\d+)\s*([+\-*/])\s+(d\d+.*|d%.*|\d*d\d+.*)$")
@@ -249,6 +267,7 @@ fn try_parse_roll_set(input: &str, metadata: Option<&DiceRoll>) -> Result<Option
     let mut scratch = create_default_dice_roll();
     let bare = parse_flags(&mut scratch, expression);
     let bare = parse_label(&mut scratch, bare);
+    let bare = parse_flags(&mut scratch, bare);
     let bare = parse_comment(&mut scratch, bare).trim();
 
     // A set's own parse errors are swallowed below (it falls back to other
@@ -257,8 +276,15 @@ fn try_parse_roll_set(input: &str, metadata: Option<&DiceRoll>) -> Result<Option
     if let Some(refusal) = super::aliases::alias_refusal(bare) {
         return Err(anyhow!(refusal));
     }
-    // With math after it too (`3 dndstats + 2`): the alias part is still a set.
-    let alias = alias_before_math(bare).unwrap_or(bare);
+    // With math or modifiers after it too (`3 dndstats + 2`, `3 dndstats k2`):
+    // the alias part is still a set.
+    let alias = alias_before_math(bare)
+        .or_else(|| {
+            bare.split_whitespace()
+                .next()
+                .filter(|word| super::aliases::expand_alias(word).is_some())
+        })
+        .unwrap_or(bare);
     if let Some(expanded) = super::aliases::expand_alias(alias)
         && let Some(inner) = SET_REGEX.captures(&expanded)
         && is_valid_roll_set_expression(&inner[2])
@@ -270,7 +296,20 @@ fn try_parse_roll_set(input: &str, metadata: Option<&DiceRoll>) -> Result<Option
         ));
     }
 
-    if !is_valid_roll_set_expression(expression) {
+    // `3 3 1d6` said "Invalid dice expression: 3"
+    if let Some(inner) = SET_REGEX.captures(bare)
+        && is_valid_roll_set_expression(&inner[2])
+    {
+        return Err(anyhow!(
+            "Use one roll set count, like `{} {}`",
+            &captures[1],
+            &inner[2]
+        ));
+    }
+
+    // Checked without the label too: `3 (Attack) ex5 + 2` has no `d` before the
+    // alias, so it read as no roll set where `3 ex5 + 2` was one
+    if !is_valid_roll_set_expression(expression) && !is_valid_roll_set_expression(bare) {
         return Ok(None);
     }
 
@@ -292,13 +331,29 @@ fn try_parse_roll_set(input: &str, metadata: Option<&DiceRoll>) -> Result<Option
 }
 
 pub fn parse_dice_string(input: &str) -> Result<Vec<DiceRoll>> {
-    let rolls = parse_rolls(input)?;
+    let mut rolls = parse_rolls(input)?;
+    for roll in &mut rolls {
+        place_cancel_after_counts(roll);
+    }
     for roll in &rolls {
         validate_number_divided_by_roll(roll)?;
         validate_dice_math_on_success_pool(roll)?;
         validate_single_use_modifiers(roll)?;
         validate_no_math_on_dice_count(roll)?;
         validate_plot_operands(roll)?;
+        validate_system_rolls(roll)?;
+        validate_math_after_failure_count(roll)?;
+        validate_math_between_targets(roll)?;
+        validate_cancel_has_failures(roll)?;
+        validate_godbound_operands(roll)?;
+        validate_implosion_readers(roll)?;
+        validate_scaled_implosion(roll)?;
+        // Each hides what the other shows: `s 3 nr 1d6` replied with nothing
+        if roll.simple && roll.no_results {
+            return Err(anyhow!(
+                "`s` shows only the result and `nr` only the dice; use one of them"
+            ));
+        }
     }
     Ok(rolls)
 }
@@ -323,6 +378,480 @@ fn validate_plot_operands(roll: &DiceRoll) -> Result<()> {
     if foreign_dice {
         return Err(anyhow!(
             "Plot dice only add more plot dice (`+ 1d6`); roll other dice beside them: `1d20 + 5; dp`"
+        ));
+    }
+    Ok(())
+}
+
+/// What a game system's roller reads of a roll. The rest used to be dropped
+/// without a word (`conan t12`, `sw8 ie4`, `cd4 + 1d6`, `ms45 * 2`, `5d6 sil`,
+/// `tdh4 * 2` doubling only the dice), so it is refused: a roll rolls what it
+/// says or errors.
+struct SystemRoll {
+    name: &'static str,
+    /// The alias that writes this roll, for the error
+    alias: &'static str,
+    /// The dice its alias writes. The roller rolls its own, so other dice
+    /// written in front of a raw system token were ignored.
+    own_dice: fn(&DiceRoll, &Modifier) -> bool,
+    /// Keep, drop, explode, reroll and success-counting modifiers
+    ignores_dice_rules: bool,
+    /// `+ 1d6`-style dice operands, by operator
+    ignores_operand: fn(&DiceRoll, &Modifier) -> bool,
+    /// Numbers: `+ 2`, `* 2`
+    ignores_number: fn(&DiceRoll, &Modifier) -> bool,
+    /// Said when a number is refused
+    number_advice: &'static str,
+    /// What it says when added dice are refused, in place of "can't take
+    /// added dice"
+    operand_refusal: Option<&'static str>,
+}
+
+fn any_dice(_: &DiceRoll, _: &Modifier) -> bool {
+    true
+}
+
+fn nothing(_: &DiceRoll, _: &Modifier) -> bool {
+    false
+}
+
+fn everything(_: &DiceRoll, _: &Modifier) -> bool {
+    true
+}
+
+/// `*` and `/`: these systems add a bonus to the die but apply other math
+/// to their dice alone (`wit + 3 * 2` was 9 * 2 + 3).
+fn scaling(_: &DiceRoll, modifier: &Modifier) -> bool {
+    matches!(
+        modifier,
+        Modifier::Multiply(_)
+            | Modifier::Divide(_)
+            | Modifier::MultiplyDice(_)
+            | Modifier::DivideDice(_)
+    )
+}
+
+fn has_modifier(roll: &DiceRoll, is: fn(&Modifier) -> bool) -> bool {
+    roll.modifiers.iter().any(is)
+}
+
+/// The rules for `modifier` if it is a system whose roller reads only part of
+/// a roll.
+fn system_roll(modifier: &Modifier) -> Option<SystemRoll> {
+    let rules = |name, alias, own_dice| SystemRoll {
+        name,
+        alias,
+        own_dice,
+        ignores_dice_rules: true,
+        ignores_operand: nothing,
+        ignores_number: nothing,
+        number_advice: "",
+        operand_refusal: None,
+    };
+    Some(match modifier {
+        Modifier::Silhouette(_) => rules("Silhouette", "sil3", |roll, _| {
+            roll.count == 1 && roll.sides == 6
+        }),
+        Modifier::SavageWorlds(_) => rules("Savage Worlds", "sw8", |roll, _| {
+            roll.count == 2 && roll.sides == 1
+        }),
+        Modifier::BraveNewWorld(_) => rules("Brave New World", "bnw3", |roll, _| roll.sides == 6),
+        Modifier::MarvelMultiverse(..) => rules("Marvel Multiverse", "mm 2e", |roll, _| {
+            roll.count == 3 && roll.sides == 6
+        }),
+        // It totals the dice written (`1d1 mnm` is a fixed roll)
+        Modifier::MutantsMasterminds => rules("Mutants & Masterminds", "mnm", any_dice),
+        Modifier::D6System(_) => rules("D6 System", "d6s4", |roll, _| {
+            roll.count == 1 && roll.sides == 1
+        }),
+        Modifier::Mothership(..) => SystemRoll {
+            ignores_operand: everything,
+            ignores_number: everything,
+            number_advice: "; a skill bonus goes on the target (`ms45 + 10`)",
+            ..rules("Mothership", "ms45", |roll, _| {
+                (1..=2).contains(&roll.count) && roll.sides == 100
+            })
+        },
+        Modifier::Wfrp(_) => SystemRoll {
+            ignores_operand: everything,
+            ignores_number: everything,
+            number_advice: "; one bonus goes on the target (`wfrp45 + 20`)",
+            ..rules("Warhammer Fantasy", "wfrp45", |roll, _| {
+                roll.count == 1 && roll.sides == 100
+            })
+        },
+        // A skill test counts successes and drops math; a combined attack
+        // without a Target Number adds it to the damage (`conan3cd5 + 2`).
+        // Added d6s are combat dice. Other added dice were shown but never
+        // scored (`conan tn12 + 1d20`): extra d20s go in the count.
+        Modifier::ConanSkill(_) => SystemRoll {
+            ignores_operand: |_, operand| !matches!(operand, Modifier::AddDice(dice) if dice.sides == 6),
+            operand_refusal: Some(
+                "take only added d6s, as combat dice; write extra d20s in the count, like \
+                 `conan3 tn12`",
+            ),
+            ignores_number: |roll, _| {
+                !has_modifier(roll, |m| matches!(m, Modifier::ConanCombat(_)))
+                    || has_modifier(roll, |m| matches!(m, Modifier::TwoD20Test { .. }))
+            },
+            number_advice: "; a Conan skill test counts successes",
+            ..rules(
+                "Conan",
+                "conan tn12",
+                |roll, modifier| matches!(modifier, Modifier::ConanSkill(n) if roll.count == *n && roll.sides == 20),
+            )
+        },
+        Modifier::ConanCombat(_) => SystemRoll {
+            // A combined attack's combat dice are an operand of its d20s
+            ignores_operand: |roll, _| {
+                !has_modifier(roll, |m| matches!(m, Modifier::ConanSkill(_)))
+            },
+            ..rules("Conan combat dice", "cd4", |roll, modifier| {
+                let Modifier::ConanCombat(n) = modifier else {
+                    return false;
+                };
+                // With skill dice, the combat dice are the operand `conan3cd5`
+                // writes: a separate token (`conan cd4`) was dropped
+                if has_modifier(roll, |m| matches!(m, Modifier::ConanSkill(_))) {
+                    roll.modifiers.iter().any(|m| {
+                        matches!(m, Modifier::AddDice(operand) if operand.count == *n && operand.sides == 6)
+                    })
+                } else {
+                    roll.count == *n && roll.sides == 6
+                }
+            })
+        },
+        // Its number is the pool a glitch is read against: raw `10d6 t5
+        // shadowrun2` glitched on 2 of its 10 dice
+        Modifier::Shadowrun(_) => SystemRoll {
+            ignores_dice_rules: false,
+            ..rules(
+                "Shadowrun",
+                "sr6",
+                |roll, modifier| matches!(modifier, Modifier::Shadowrun(n) if roll.count == *n),
+            )
+        },
+        // Righteous Fury is the die exploding on its maximum, which the alias
+        // writes for any dice (`dh 1d5` is `1d5 ie5 dh`): raw `4d6 dh`, with no
+        // explosion, was plain dice.
+        Modifier::DarkHeresy => SystemRoll {
+            ignores_dice_rules: false,
+            ..rules("Dark Heresy", "dh 2d10", |roll, _| {
+                roll.modifiers.iter().any(
+                    |m| matches!(m, Modifier::ExplodeIndefinite(Some(on)) if *on == roll.sides),
+                )
+            })
+        },
+        Modifier::VampireMasquerade5(..) => SystemRoll {
+            // Explosions and rerolls change the dice it counts; it counts them itself
+            ignores_dice_rules: false,
+            ..rules("Vampire", "vtm7h2", any_dice)
+        },
+        Modifier::Fudge => SystemRoll {
+            ignores_dice_rules: false,
+            ignores_operand: everything,
+            ignores_number: scaling,
+            number_advice: "; write the roll first, then add or subtract (`4df + 2`)",
+            ..rules("Fudge", "4df", any_dice)
+        },
+        Modifier::PlotDie => SystemRoll {
+            ignores_dice_rules: false,
+            ignores_number: scaling,
+            number_advice: "; write the roll first, then add or subtract (`3dp + 2`)",
+            ..rules("Plot dice", "3dp", any_dice)
+        },
+        Modifier::Witcher => SystemRoll {
+            ignores_dice_rules: false,
+            ignores_number: scaling,
+            number_advice: "; write the roll first, then add or subtract (`wit + 2`)",
+            ..rules("Witcher", "wit", any_dice)
+        },
+        Modifier::CyberpunkRed => SystemRoll {
+            ignores_dice_rules: false,
+            ignores_number: scaling,
+            number_advice: "; write the roll first, then add or subtract (`cpr + 2`)",
+            ..rules("Cyberpunk Red", "cpr", any_dice)
+        },
+        Modifier::Essence20(..) => SystemRoll {
+            ignores_dice_rules: false,
+            ignores_number: scaling,
+            number_advice: "; write the roll first, then add or subtract (`ess1d8 + 2`)",
+            ..rules("Essence20", "ess1d8", any_dice)
+        },
+        Modifier::DarkestHouse(_) => SystemRoll {
+            ignores_dice_rules: false,
+            ignores_number: scaling,
+            number_advice: "; write the roll first, then add or subtract (`tdh4 + 2`)",
+            ..rules("The Darkest House", "tdh4", any_dice)
+        },
+        _ => return None,
+    })
+}
+
+/// VtM counts its own successes from its pool and Hunger dice; keep, drop and
+/// targets did nothing. Explosions and rerolls do change the dice it counts.
+fn vtm_ignores(modifier: &Modifier) -> bool {
+    matches!(
+        modifier,
+        Modifier::KeepHigh(_) | Modifier::KeepLow(_) | Modifier::KeepMiddle(_) | Modifier::Drop(_)
+    ) || is_success_rule(modifier)
+}
+
+/// Generic success counting; a system's own test (Conan's `tn12`) is not one.
+fn is_success_rule(modifier: &Modifier) -> bool {
+    (modifier.is_target() && !matches!(modifier, Modifier::TwoD20Test { .. }))
+        || matches!(modifier, Modifier::Cancel)
+}
+
+/// Keep, drop, explode, implode, reroll, advantage and success counting.
+fn is_dice_rule(modifier: &Modifier) -> bool {
+    modifier_kind(modifier) == ModifierKind::PlainDice || is_success_rule(modifier)
+}
+
+fn is_dice_operand(modifier: &Modifier) -> bool {
+    matches!(
+        modifier,
+        Modifier::AddDice(_)
+            | Modifier::SubtractDice(_)
+            | Modifier::MultiplyDice(_)
+            | Modifier::DivideDice(_)
+    )
+}
+
+fn is_number(modifier: &Modifier) -> bool {
+    matches!(
+        modifier,
+        Modifier::Add(_)
+            | Modifier::Subtract(_)
+            | Modifier::Multiply(_)
+            | Modifier::Divide(_)
+            | Modifier::NumberDividedByRoll(_)
+    )
+}
+
+/// Imploded dice of a `*` or `/` operand come off that operand before it
+/// scales the roll, which the reply's flat list of dice groups can't show.
+fn validate_scaled_implosion(roll: &DiceRoll) -> Result<()> {
+    let scaled_implosion = roll.modifiers.iter().any(|m| match m {
+        Modifier::MultiplyDice(operand) | Modifier::DivideDice(operand) => operand
+            .modifiers
+            .iter()
+            .any(|m| matches!(m, Modifier::Implode(_))),
+        _ => false,
+    });
+    if scaled_implosion {
+        return Err(anyhow!(
+            "Dice after `*` or `/` can't implode (`i`); implode the dice you add or subtract"
+        ));
+    }
+    Ok(())
+}
+
+fn validate_system_rolls(roll: &DiceRoll) -> Result<()> {
+    let systems: Vec<(&Modifier, SystemRoll)> = roll
+        .modifiers
+        .iter()
+        .filter_map(|m| system_roll(m).map(|system| (m, system)))
+        .collect();
+    // Every system's own dice first: a combined attack written apart (`2d20
+    // conan2 3d8 cd3`) said why before its stray dice were refused
+    for (system_modifier, system) in &systems {
+        if !(system.own_dice)(roll, system_modifier) {
+            if matches!(system_modifier, Modifier::ConanCombat(_))
+                && has_modifier(roll, |m| matches!(m, Modifier::ConanSkill(_)))
+            {
+                return Err(anyhow!(
+                    "Write a combined attack as one word with its d20 count: `conan3cd5`"
+                ));
+            }
+            return Err(anyhow!(
+                "{} rolls its own dice: write `{}` without dice in front",
+                system.name,
+                system.alias
+            ));
+        }
+    }
+    for (system_modifier, system) in &systems {
+        let SystemRoll { name, alias, .. } = system;
+        for other in &roll.modifiers {
+            let vtm = matches!(system_modifier, Modifier::VampireMasquerade5(..));
+            if is_dice_operand(other) && (system.ignores_operand)(roll, other) {
+                return Err(match system.operand_refusal {
+                    Some(refusal) => anyhow!("{name} rolls (`{alias}`) {refusal}"),
+                    None => anyhow!("{name} rolls (`{alias}`) can't take added dice"),
+                });
+            }
+            let refused = if is_number(other) {
+                (system.ignores_number)(roll, other).then_some("this math")
+            } else if (system.ignores_dice_rules && is_dice_rule(other))
+                || (vtm && vtm_ignores(other))
+            {
+                Some("keep, drop, explode, reroll or success-counting modifiers")
+            } else {
+                None
+            };
+            if let Some(what) = refused {
+                let advice = if is_number(other) {
+                    system.number_advice
+                } else {
+                    ""
+                };
+                return Err(anyhow!(
+                    "{name} rolls (`{alias}`) can't take {what}{advice}"
+                ));
+            }
+        }
+    }
+    // A dice operand is rolled with its own modifiers: `1d20 + 5d6 sil`
+    operands(roll).try_for_each(validate_system_rolls)
+}
+
+/// The roller cancels where `c` is written, so a `c` before the counts it
+/// cancels (`4d10 t8 c f1`) found no failures yet, did nothing, and noted
+/// that `f#` was missing. It goes after the last count, as in `4d10 t8 f1 c`.
+fn place_cancel_after_counts(roll: &mut DiceRoll) {
+    let cancel = roll
+        .modifiers
+        .iter()
+        .position(|m| matches!(m, Modifier::Cancel));
+    let last_count = roll.modifiers.iter().rposition(Modifier::is_target);
+    if let (Some(cancel), Some(last_count)) = (cancel, last_count)
+        && cancel < last_count
+    {
+        let modifier = roll.modifiers.remove(cancel);
+        roll.modifiers.insert(last_count, modifier);
+    }
+}
+
+/// The dice operands of `roll` (`+ 2d6`, `* 1d4`).
+fn operands(roll: &DiceRoll) -> impl Iterator<Item = &DiceRoll> {
+    roll.modifiers.iter().filter_map(|m| match m {
+        Modifier::AddDice(operand)
+        | Modifier::SubtractDice(operand)
+        | Modifier::MultiplyDice(operand)
+        | Modifier::DivideDice(operand) => Some(operand),
+        _ => None,
+    })
+}
+
+/// Whether `roll` or one of its dice operands has a modifier `is` matches.
+fn has_anywhere(roll: &DiceRoll, is: fn(&Modifier) -> bool) -> bool {
+    roll.modifiers.iter().any(is) || operands(roll).any(|operand| has_anywhere(operand, is))
+}
+
+/// Godbound written on an added operand charted that operand on its own: `1d1
+/// gb + 3d1 gb` noted two charts, and `1d8 + 1d6 gb` charted only the d6. The
+/// roll's `gb` already takes the operand in (`gb 1d8 + 1d6`).
+fn validate_godbound_operands(roll: &DiceRoll) -> Result<()> {
+    let operand_godbound =
+        operands(roll).any(|operand| has_anywhere(operand, |m| matches!(m, Modifier::Godbound(_))));
+    if operand_godbound {
+        return Err(anyhow!(
+            "Write `gb` once, before the dice, for the whole roll: `gb 1d8 + 1d6`"
+        ));
+    }
+    Ok(())
+}
+
+/// Hero System reads BODY from every dice group, and Wild Words cuts dice by
+/// finding them in a group, so an imploded group was read as dice rolled:
+/// `2hsn + 2d6 i6` gained BODY from the dice that came off.
+fn validate_implosion_readers(roll: &DiceRoll) -> Result<()> {
+    let reads_groups = has_anywhere(roll, |m| {
+        matches!(m, Modifier::HeroSystem(_) | Modifier::WildWords(_))
+    });
+    if reads_groups && has_anywhere(roll, |m| matches!(m, Modifier::Implode(_))) {
+        return Err(anyhow!(
+            "Hero System and Wild Words rolls can't implode (`i`)"
+        ));
+    }
+    // Conan reads its added dice as rolled: implosion on them, and a target or
+    // failure count of their own, changed nothing (`conan3cd5 + 2d6 i3`,
+    // `conan tn12 + 2d20 t4`). Keep, explode and reroll do apply.
+    let conan = has_modifier(roll, |m| {
+        matches!(m, Modifier::ConanSkill(_) | Modifier::ConanCombat(_))
+    });
+    let unread = |m: &Modifier| matches!(m, Modifier::Implode(_)) || is_success_rule(m);
+    if conan && operands(roll).any(|operand| operand.modifiers.iter().any(unread)) {
+        return Err(anyhow!(
+            "Conan reads added dice as rolled; implode, target and failure modifiers on them \
+             don't apply"
+        ));
+    }
+    Ok(())
+}
+
+/// A cancel (`c`) without a failure count did nothing but leave a note. It
+/// reads the failures of its own roll: an `f#` on an operand (`5d6l c`) didn't
+/// feed the roll's `c`. An operand's `c` reads its own `f#`, or the roll's when
+/// the operand counts with a target (`4wod8c + 2d10 t8 c`), and gives way to
+/// the roll's `c`.
+fn validate_cancel_has_failures(roll: &DiceRoll) -> Result<()> {
+    let has = |dice: &DiceRoll, is: fn(&Modifier) -> bool| dice.modifiers.iter().any(is);
+    let is_cancel = |m: &Modifier| matches!(m, Modifier::Cancel);
+    let is_failure = |m: &Modifier| matches!(m, Modifier::Failure(_));
+    let roll_failure = has(roll, is_failure);
+    let roll_cancel = has(roll, is_cancel);
+    let operand_unfed = operands(roll).any(|operand| {
+        let inherits = roll_failure && has(operand, Modifier::sets_success_count);
+        has(operand, is_cancel) && !roll_cancel && !has(operand, is_failure) && !inherits
+    });
+    if (roll_cancel && !roll_failure) || operand_unfed {
+        return Err(anyhow!(
+            "Cancel (`c`) cancels the 1s a failure count finds; add one, like `4d10 t8 f1 c`"
+        ));
+    }
+    Ok(())
+}
+
+/// Math between two counting modifiers (`4d10 t7 + 2 t8`, `4d10 t7 + 1 f1`)
+/// is on neither the dice before counting nor the count after it, and the
+/// roller dropped it.
+fn validate_math_between_targets(roll: &DiceRoll) -> Result<()> {
+    let first = roll.modifiers.iter().position(Modifier::is_target);
+    let last = roll.modifiers.iter().rposition(Modifier::is_target);
+    if let (Some(first), Some(last)) = (first, last)
+        && roll.modifiers[first..last].iter().any(is_number)
+    {
+        return Err(anyhow!(
+            "Math between two counts (`t#`, `f#`, `b#`) applies to neither; write it before \
+             the first to change each die, or after the last to change the count"
+        ));
+    }
+    Ok(())
+}
+
+/// Math the roller drops on failure counting without a target (`t#`), see
+/// Modifier::sets_success_count: after `f#` (`4d10 f1 + 5`, and a leading
+/// number, which goes there), and after `b#` when math also comes before it
+/// (`4d1 + 1 b1 + 2`). Refused rather than rolled without the number.
+fn validate_math_after_failure_count(roll: &DiceRoll) -> Result<()> {
+    if roll.modifiers.iter().any(Modifier::sets_success_count) {
+        return Ok(());
+    }
+    let numbers: Vec<usize> = roll
+        .modifiers
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| is_number(m))
+        .map(|(i, _)| i)
+        .collect();
+    let position = |is: fn(&Modifier) -> bool| roll.modifiers.iter().position(is);
+    if let Some(failure) = position(|m| matches!(m, Modifier::Failure(_)))
+        && numbers.iter().any(|&i| i > failure)
+    {
+        return Err(anyhow!(
+            "A failure count (`f#`) takes no math after it or in front of the dice; \
+             math before it applies to each die (`4d10 + 1 f1`), or add a target (`t#`)"
+        ));
+    }
+    if let Some(botch) = position(|m| matches!(m, Modifier::Botch(_)))
+        && numbers.iter().any(|&i| i < botch)
+        && numbers.iter().any(|&i| i > botch)
+    {
+        return Err(anyhow!(
+            "Math before `b#` applies to each die, so math after it can't be added too; \
+             use one or the other, or add a target (`t#`)"
         ));
     }
     Ok(())
@@ -412,15 +941,98 @@ static SINGLE_USE_MODIFIERS: &[(IsModifierKind, &str)] = &[
         |m| matches!(m, Modifier::PlotDie),
         "Use one plot die modifier, like `3dp`",
     ),
+    // Only the first `c` moves after the counts it cancels
+    (
+        |m| matches!(m, Modifier::Cancel),
+        "Use one cancel (`c`), after the counts: `4d10 t8 f1 c`",
+    ),
+    // The roller reads one set of combat dice: `cd4 cd4` rolled four
+    (
+        |m| matches!(m, Modifier::ConanCombat(_)),
+        "Use one set of combat dice, like `cd4` or `conan3cd5`",
+    ),
 ];
 
 type IsModifierKind = fn(&Modifier) -> bool;
+
+/// The token a user writes for a game-system modifier, or `None` for one that
+/// may repeat (targets, failures, botches) or isn't a game system. Two variants
+/// of one system share a token (`fitd`, `fitd0`).
+fn system_token(modifier: &Modifier) -> Option<&'static str> {
+    Some(match modifier {
+        Modifier::WrathGlory(..) => "wng",
+        Modifier::Godbound(_) => "gb",
+        Modifier::HeroSystem(_) => "hs",
+        Modifier::Fudge => "df",
+        Modifier::DarkHeresy => "dh",
+        Modifier::SavageWorlds(_) => "sw",
+        Modifier::D6System(..) => "d6s",
+        Modifier::Shadowrun(_) => "sr",
+        Modifier::MarvelMultiverse(..) => "mm",
+        Modifier::CyberpunkRed => "cpr",
+        Modifier::CyberpunkRedDamage => "cpd",
+        Modifier::Wfrp(_) => "wfrp",
+        Modifier::BrokenEmpires(..) => "tbe",
+        Modifier::BrokenEmpiresFavor(_) => "favor",
+        Modifier::Witcher => "wit",
+        Modifier::CypherSystem(_) => "cs",
+        Modifier::BraveNewWorld(_) => "bnw",
+        Modifier::ConanSkill(_) => "conan",
+        Modifier::ConanCombat(_) => "cd",
+        Modifier::TwoD20Test { .. } => "tn",
+        Modifier::Silhouette(_) => "sil",
+        Modifier::VampireMasquerade5(..) => "vtm",
+        Modifier::LaserFeelings(..) => "lf",
+        Modifier::Alien => "alien",
+        Modifier::AlienStress { .. } => "aliens",
+        Modifier::ForgedDark | Modifier::ForgedDarkZero => "fitd",
+        Modifier::Daggerheart => "dheart",
+        Modifier::WildWords(_) => "ww",
+        Modifier::Mothership(..) => "ms",
+        Modifier::MutantsMasterminds => "mnm",
+        Modifier::PlotDie => "dp",
+        Modifier::Essence20(..) => "ess",
+        Modifier::DarkestHouse(_) => "tdh",
+        _ => return None,
+    })
+}
 
 fn validate_single_use_modifiers(roll: &DiceRoll) -> Result<()> {
     for (is_kind, error) in SINGLE_USE_MODIFIERS {
         if roll.modifiers.iter().filter(|m| is_kind(m)).count() > 1 {
             return Err(anyhow!(*error));
         }
+    }
+    // Every game system reads its own modifier once, so a second was ignored:
+    // `ms45 ms30` rolled against 45, and `sil3 sil3` and `conan3 tn12 tn14` read
+    // only the first. Targets, failures and botches add up, so they may repeat.
+    let mut systems = Vec::new();
+    for token in roll.modifiers.iter().filter_map(system_token) {
+        if systems.contains(&token) {
+            return Err(anyhow!("Write `{token}` once per roll"));
+        }
+        systems.push(token);
+    }
+    // One game system per roll: each reads the roll its own way, so one was
+    // dropped or garbled (`1d6 sil3 bnw` rolled Brave New World and ignored
+    // `sil3`; raw `4d6 alien aliens1` counted a six twice, where `alien4s2`
+    // puts the stress dice on their own). Words of one
+    // system go together: Conan's skill dice, combat dice and `tn`, and The
+    // Broken Empires' test and Favor.
+    let family = |token: &'static str| match token {
+        "conan" | "cd" | "tn" => "conan",
+        "favor" => "tbe",
+        other => other,
+    };
+    if let Some(&first) = systems.first()
+        && let Some(other) = systems
+            .iter()
+            .find(|&&token| family(token) != family(first))
+    {
+        return Err(anyhow!(
+            "`{first}` and `{other}` don't combine on one roll; roll them separately, like \
+             `1d20 cs4; 4d6 ww`"
+        ));
     }
     // A dice operand is rolled with its own modifiers: `1d8 gb + 500d1 gb gb`
     for modifier in &roll.modifiers {
@@ -441,6 +1053,10 @@ fn validate_single_use_modifiers(roll: &DiceRoll) -> Result<()> {
 /// `*` or `/`: `2d1 t1 - 1d1` counted 3 successes. No game system expands to
 /// that, so it is rejected rather than counted.
 fn validate_dice_math_on_success_pool(roll: &DiceRoll) -> Result<()> {
+    // Conan takes no added d20s at all; its own rule says how to add them
+    if has_modifier(roll, |m| matches!(m, Modifier::ConanSkill(_))) {
+        return Ok(());
+    }
     let counts_successes = roll.modifiers.iter().any(Modifier::is_target);
     let has_non_additive_dice = roll.modifiers.iter().any(|m| {
         matches!(
@@ -450,8 +1066,9 @@ fn validate_dice_math_on_success_pool(roll: &DiceRoll) -> Result<()> {
     });
     if counts_successes && has_non_additive_dice {
         return Err(anyhow!(
-            "Dice can only be added to a success-counting roll (`+ 1d10` adds a die to the \
-             pool); use a number with `-`, `*` or `/`"
+            "Dice can only be added to a success-counting roll (`+ 1d{}` adds a die to the \
+             pool); use a number with `-`, `*` or `/`",
+            roll.sides
         ));
     }
     Ok(())
@@ -472,10 +1089,14 @@ fn validate_number_divided_by_roll(roll: &DiceRoll) -> Result<()> {
     if position == 0 && roll.modifiers[1..].iter().all(is_plain_dice_modifier) {
         return Ok(());
     }
-    Err(anyhow!(
+    Err(number_divided_by_roll_error())
+}
+
+fn number_divided_by_roll_error() -> anyhow::Error {
+    anyhow!(
         "A number divided by dice (like `100/2d6`) only works on a plain dice roll, \
          not with success counting or a game system"
-    ))
+    )
 }
 
 /// How a modifier affects a roll's result, for the leading-number and `N/dice`
@@ -604,34 +1225,44 @@ pub(crate) fn text_parts(input: &str) -> impl Iterator<Item = (char, TextPart)> 
 }
 
 /// `input` with its dice text lowercased, so `1D20`, `4d6 K3` and a phone's
-/// `P 1d20` read as typed in lowercase. Labels (`(Big Hit)`) and comments
-/// (`! Fire`, up to the next `;`) keep their case. ASCII only: no other letter
-/// means anything in dice syntax, and full Unicode lowercasing can change the
-/// length of the text.
-fn lowercase_dice_text(input: &str) -> String {
-    text_parts(input)
-        .map(|(ch, part)| match part {
-            TextPart::Dice => ch.to_ascii_lowercase(),
-            TextPart::Label | TextPart::Comment => ch,
-        })
-        .collect()
+/// `P 1d20` read as typed in lowercase, and with spaced alias numbers glued
+/// (`ms 45` is `ms45`, see `glue_spaced_alias_numbers`). Labels (`(Big Hit)`)
+/// and comments (`! Fire`, up to the next `;`) are left as typed. ASCII only: no
+/// other letter means anything in dice syntax, and full Unicode lowercasing can
+/// change the length of the text.
+fn normalize_dice_text(input: &str) -> String {
+    let mut normalized = String::with_capacity(input.len());
+    let mut dice_text = String::new();
+    for (ch, part) in text_parts(input) {
+        if part == TextPart::Dice {
+            dice_text.push(ch.to_ascii_lowercase());
+            continue;
+        }
+        normalized.push_str(&super::aliases::glue_spaced_alias_numbers(&dice_text));
+        dice_text.clear();
+        normalized.push(ch);
+    }
+    normalized.push_str(&super::aliases::glue_spaced_alias_numbers(&dice_text));
+    normalized
 }
 
 fn parse_rolls(input: &str) -> Result<Vec<DiceRoll>> {
     let input = input.trim();
 
-    // Input length validation for DoS protection
-    if input.len() > MAX_INPUT_LENGTH {
+    // Input length validation for DoS protection. Characters, as the error
+    // says: counted in bytes, a label in another script or with emoji hit the
+    // limit at a third of it. A character is at most 4 bytes, so this bounds
+    // the work as well.
+    let length = input.chars().count();
+    if length > MAX_INPUT_LENGTH {
         return Err(anyhow!(
-            "Input too long: {} characters (max {})",
-            input.len(),
-            MAX_INPUT_LENGTH
+            "Input too long: {length} characters (max {MAX_INPUT_LENGTH})"
         ));
     }
 
     let as_typed = input;
-    let lowercased = lowercase_dice_text(input);
-    let input = lowercased.as_str();
+    let normalized = normalize_dice_text(input);
+    let input = normalized.as_str();
 
     // Check for aliases that expand to roll sets
     if let Some(expanded) = super::aliases::expand_alias(input) {
@@ -664,6 +1295,9 @@ fn parse_rolls(input: &str) -> Result<Vec<DiceRoll>> {
     let mut temp_dice = create_default_dice_roll();
     let after_flags = parse_flags(&mut temp_dice, input);
     let after_label = parse_label(&mut temp_dice, after_flags);
+    // Flags after the label too (`(Attack) p 1d20`), as a roll set allows
+    // (`(Stats) 6 p 4d6 k3`); the single roll said "Invalid dice expression: p"
+    let after_label = parse_flags(&mut temp_dice, after_label);
     let after_comment = parse_comment(&mut temp_dice, after_label);
     let remaining_input = after_comment.trim();
 
@@ -868,9 +1502,11 @@ fn parse_single_dice_expression(input: &str) -> Result<DiceRoll> {
     // Parse flags, labels, and comments
     remaining = parse_flags(&mut dice, remaining);
     remaining = parse_label(&mut dice, remaining);
+    remaining = parse_flags(&mut dice, remaining);
     remaining = parse_comment(&mut dice, remaining);
     let folded = fold_negative_operands(remaining.trim());
-    let remaining = folded.as_ref();
+    let expanded = expand_leading_advantage(&folded);
+    let remaining = expanded.as_ref();
 
     // Handle D6 System alias expansion BEFORE general alias expansion
     // This prevents the "d6s5" -> "5d6 + 1d6ie" from being mis-parsed
@@ -958,6 +1594,28 @@ fn parse_single_dice_expression(input: &str) -> Result<DiceRoll> {
         }
 
         if let Some(dice_idx) = dice_index {
+            // An advantage token still here has a modifier after it: math alone
+            // was written out first (expand_leading_advantage). Refused as bare
+            // `+d20 kl1` is; it rolled with the modifier ignored. Percentile
+            // advantage is refused in every spelling, since its expansion
+            // multiplies the tens die and would multiply the number too.
+            if let Some(sign) = parts[dice_idx].get(..1).filter(|s| *s == "+" || *s == "-") {
+                if parts[dice_idx].ends_with('%') {
+                    let mut before_dice = parts[..dice_idx].to_vec();
+                    before_dice.push(sign.to_string());
+                    return Err(unexpected_before_dice(&before_dice));
+                }
+                let modifiers: Vec<&str> = parts[dice_idx + 1..]
+                    .iter()
+                    .map(String::as_str)
+                    .take_while(|part| !matches!(*part, "+" | "-" | "*" | "/"))
+                    .collect();
+                return Err(advantage_before_modifiers(
+                    &parts[dice_idx],
+                    &modifiers.join(" "),
+                ));
+            }
+
             // Parse the dice part
             parse_base_dice(&mut dice, &parts[dice_idx])?;
 
@@ -971,6 +1629,26 @@ fn parse_single_dice_expression(input: &str) -> Result<DiceRoll> {
             } else {
                 "+"
             };
+            // An alias that multiplies inside its own roll (`dd66` is `1d6 * 10 +
+            // 1d6`) would take the number into that math, left to right: `5 + dd66`
+            // rolled (5 + 5) * 10 + 6, `100 / dd66` 206. Refused, as the other
+            // aliases that expand to math (`5 + age`, `5 + ol5`) are; `/` with the
+            // error glued `100/dd66` already gave.
+            if super::aliases::expand_alias(&parts[dice_idx]).is_some()
+                && dice
+                    .modifiers
+                    .iter()
+                    .any(|m| matches!(m, Modifier::Multiply(_) | Modifier::Divide(_)))
+            {
+                return Err(if operator == "/" {
+                    number_divided_by_roll_error()
+                } else {
+                    anyhow!(
+                        "Write the math after `{}`, not in front of it",
+                        parts[dice_idx]
+                    )
+                });
+            }
             let leading = match operator {
                 "+" => vec![Modifier::Add(initial_number)],
                 "-" => vec![Modifier::Multiply(-1), Modifier::Add(initial_number)],
@@ -1083,6 +1761,19 @@ fn fold_negative_operands(expression: &str) -> std::borrow::Cow<'_, str> {
     })
 }
 
+/// An advantage roll after numbers (`5 + +d20 + 1`, `5++d20`, `10 - -d20`)
+/// written out as the dice it stands for (`5 + 2d20 k1 + 1`). Spelled with
+/// spaces and math after it, it rolled; without math, or glued, it was split at
+/// the second sign and refused. Percentile advantage multiplies its tens die,
+/// so it is left for the parser to refuse.
+fn expand_leading_advantage(expression: &str) -> std::borrow::Cow<'_, str> {
+    LEADING_ADVANTAGE_REGEX.replace(expression, |captures: &regex::Captures| {
+        let advantage = format!("{}d{}", &captures[2], &captures[3]);
+        let dice = super::aliases::expand_alias(&advantage).unwrap_or(advantage);
+        format!("{} {dice}{}", captures[1].trim_end(), &captures[4])
+    })
+}
+
 fn normalize_whitespace(input: &str) -> String {
     WHITESPACE_REGEX.replace_all(input.trim(), " ").to_string()
 }
@@ -1096,6 +1787,14 @@ fn parse_expression_to_parts(input: &str) -> Result<Vec<String>> {
 
     // Normalize whitespace first
     let normalized = normalize_whitespace(input);
+
+    // Several numbers glued in front of the dice (`20/2/2d1`, `10/0+1d1`) read
+    // as spaced: the glued path knew only one (`100/2d1`), so these failed as
+    // "Invalid dice expression: 2/2d1".
+    if let Some(captures) = GLUED_LEADING_NUMBERS_REGEX.captures(&normalized) {
+        let numbers = OPERATOR_REGEX.replace_all(&captures[1], " $0 ");
+        return parse_expression_to_parts(&format!("{numbers} {} {}", &captures[2], &captures[3]));
+    }
 
     // Handle basic dice + modifiers case (like "1d6 t4f1ie6") before complex parsing
     if !normalized.contains(['+', '-', '*', '/']) && normalized.contains(' ') {
@@ -1408,9 +2107,22 @@ fn advantage_before_modifiers(advantage: &str, modifiers: &str) -> anyhow::Error
     } else {
         "Advantage"
     };
-    let written_out = super::aliases::expand_alias(advantage)
-        .filter(|dice| !dice.contains(['*', '+']))
-        .filter(|dice| parse_dice_string(&format!("{dice} {modifiers}")).is_ok());
+    let written_out =
+        super::aliases::expand_alias(advantage).filter(|dice| !dice.contains(['*', '+']));
+    // Advantage is a keep already: offering `2d20 k1` for `+d20 k1` read as
+    // `2d20 k1 k1`
+    let first = modifiers.split_whitespace().next().unwrap_or_default();
+    let is_keep = first.starts_with('k')
+        || first
+            .strip_prefix('d')
+            .is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()));
+    if is_keep && let Some(dice) = &written_out {
+        return anyhow!(
+            "{kind} `{advantage}` already keeps one die (`{dice}`); write the dice out with the keep you want"
+        );
+    }
+    let written_out =
+        written_out.filter(|dice| parse_dice_string(&format!("{dice} {modifiers}")).is_ok());
     match written_out {
         Some(dice) => anyhow!(
             "{kind} `{advantage}` can't take `{modifiers}` directly; write `{dice}` in place of `{advantage}`"
@@ -1742,8 +2454,12 @@ fn split_combined_modifiers(input: &str) -> Result<Vec<String>> {
 pub fn is_private_expression(input: &str) -> bool {
     // Only as much as the parser reads: each pass rescans the rest, and an
     // over-long input (Discord allows 6000 characters) cost ~86 ms here.
-    let input = &input[..input.floor_char_boundary(MAX_INPUT_LENGTH)];
-    lowercase_dice_text(input).split(';').any(|part| {
+    let end = input
+        .char_indices()
+        .nth(MAX_INPUT_LENGTH)
+        .map_or(input.len(), |(i, _)| i);
+    let input = &input[..end];
+    normalize_dice_text(input).split(';').any(|part| {
         let mut flags = create_default_dice_roll();
         let mut remaining = part.trim();
         loop {
@@ -1801,7 +2517,8 @@ fn parse_label<'a>(dice: &mut DiceRoll, remaining: &'a str) -> &'a str {
     if let Some(captures) = LABEL_REGEX.captures(remaining) {
         let label_content = &captures[1];
         let trimmed = label_content.trim();
-        dice.label = Some(trimmed.to_string());
+        // An empty label (`() 1d6`) showed as `****:`
+        dice.label = super::shows_text(trimmed).then(|| trimmed.to_string());
         return captures
             .get(0)
             .map_or(remaining, |label| &remaining[label.end()..]);
@@ -1948,7 +2665,11 @@ fn parse_all_modifiers(dice: &mut DiceRoll, parts: &[String]) -> Result<()> {
                 // Check if following tokens are modifiers for the dice we just added
                 let mut modifier_tokens = Vec::new();
                 let mut j = i;
-                while j < parts.len() && is_modifier_start(&parts[j]) {
+                // A bare `e` or `b` too: `2d6 + 1d6 e` exploded the 2d6, while
+                // `+ 1d6 e6` and `+ 1d6 ie` went on the 1d6
+                while j < parts.len()
+                    && (is_modifier_start(&parts[j]) || matches!(parts[j].as_str(), "e" | "b"))
+                {
                     modifier_tokens.push(parts[j].clone());
                     j += 1;
                 }
@@ -2921,6 +3642,10 @@ fn parse_modifier_token(part: &str) -> Result<Modifier> {
         let num = stripped
             .parse()
             .map_err(|_| anyhow!("Invalid failure value in '{}'", part))?;
+        // `f0` counted no die, so the roll quietly showed 0 failures
+        if num == 0 {
+            return Err(anyhow!("Failure value must be greater than 0"));
+        }
         return Ok(Modifier::Failure(num));
     }
 
@@ -2934,6 +3659,10 @@ fn parse_modifier_token(part: &str) -> Result<Modifier> {
                     .map_err(|_| anyhow!("Invalid botch value in '{}'", part))?,
             )
         };
+        // `b0` counted no die, so the roll quietly showed 0 botches
+        if num == Some(0) {
+            return Err(anyhow!("Botch value must be greater than 0"));
+        }
         return Ok(Modifier::Botch(num));
     }
 

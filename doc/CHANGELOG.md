@@ -1,5 +1,84 @@
 # Changelog
 
+## [2.2.8] - 2026-12-16
+
+## Fixed
+
+- Game-system rolls written with a space before their number roll like the one-word
+  form: `ms 45` is `ms45`, `cd 4` is `cd4`, `conan 4` is `conan4`, `sil 3` is `sil3`,
+  `conan 3 cd 5` is `conan3cd5`, and `ex7 t8`, `ex7 d8` and `ex7 ds8` are `ex7t8`,
+  `ex7d8` and `ex7ds8`. Before, the number was silently treated as a bonus or
+  ignored: `ms 45` rolled against 50, `cd 4` rolled one die plus 4, and `ex7 d8`
+  dropped six dice.
+- A cancel written before the failure count now works: `4d10 t8 c f1` rolls like
+  `4d10 t8 f1 c`. Before, the cancel did nothing.
+- A bare `e` or `b` written after added dice applies to those dice, like `e6` and `ie`
+  already did: `2d6 + 1d6 e` explodes the d6. Before, it exploded the 2d6. A botch
+  count on added dice needs a count on the whole roll, so `4d10 + 2d10 b` now asks for
+  `4d10 b + 2d10`.
+- Dice dropped from added dice on a Conan roll show struck through
+  (`conan3cd5 + 2d6 k1`), as they do on other rolls. Before, only the kept die showed.
+- Imploded dice now come off the total when math is written before a botch count
+  (`4d1 i1 + 1 b1` is 4, not 8), and imploded dice from added dice now show:
+  `1d20 + 2d6 i5` reads `[17] + [6, 5] - [5]`.
+- A flag written after a label works: `(Attack) p 1d20` rolls privately. Before, it
+  gave an error. `3 (Attack) ex5` rolls a set of three.
+- Several numbers written without spaces in front of the dice work: `20/2/2d1` rolls
+  like `20 / 2 / 2d1`.
+- An empty label (`() 1d6`) no longer shows as `****:`, and a comment made only of
+  invisible direction marks no longer leaves an empty `Reason:`.
+- A long roll shortened to fit Discord keeps its comment, and a shortened `nr` roll no
+  longer shows a total.
+- Clearer messages: a Conan roll with more than 9 dice (`conan 12` suggests `tn12`),
+  a Silhouette or Exalted number out of range (`sil 11`, `ex7d8t9`), a Mothership
+  stat with a decimal (`ms 45.5`), `0d6l`,
+  `3 3 1d6`, `3 dndstats k2`, `+d20 k1`, and a target written on added dice
+  (the advice now uses that target, not always `t7`). "1 die" where it said "1 dice".
+- The input limit counts characters, as its message says. Labels in other scripts or
+  with emoji hit it early before.
+
+## Changed
+
+- Parts of a roll that a game system can't use now give an error that says what to
+  write, instead of being silently ignored or giving a wrong result:
+  - dice written in front of a game-system word that rolls its own (`5d6 sil`,
+    `6d10 sw8`, `4d6 dh`) or after it (`hsh 3d6`, `sil 3d6`, `mm 3d6`, `conan 2d20`,
+    `dh 2d10 k1`, `wng 4d6 k3`)
+  - keep, explode, reroll and target modifiers on Conan, Mothership, Warhammer
+    Fantasy, Silhouette, Savage Worlds, Brave New World, Marvel Multiverse, Mutants &
+    Masterminds and D6 System rolls (`conan t12`, `sw8 ie4`, `mm e6`), and keep,
+    target and cancel modifiers on Vampire rolls (`vtm7h2 t7`)
+  - added dice on Mothership, Warhammer Fantasy, Conan combat dice and Fudge rolls
+    (`cd4 + 1d6`, `4df + 1d6`), added dice other than combat d6s on a Conan roll
+    (`conan tn12 + 1d20` showed the die but never scored it, and `conan3cd5 + 1d20`
+    added it to the damage; write extra d20s in the count, `conan3 tn12`), and `gb`
+    written on added dice (`1d8 + 1d6 gb`; write `gb 1d8 + 1d6`)
+  - extra math on Mothership and Warhammer Fantasy beyond the bonus on the target
+    (`ms45 * 2`, `wfrp67 + 20 + 10`), and math on a Conan skill test (`conan tn12 + 2`)
+  - `*` and `/` on Fudge, plot dice, Witcher, Cyberpunk Red, Essence20 and The
+    Darkest House rolls, which gave wrong totals (`wit + 3 * 2` added 3 to a doubled
+    die)
+  - math after a failure count with no target (`4d10 f1 + 5`), math between two counts
+    (`4d10 t7 + 2 t8`), and math both before and after a botch count with no target
+  - a number in front of `dd` or percentile advantage (`5 + dd66` multiplied the 5 by
+    10; write `dd66 + 5`), and in front of an advantage roll (`5 + +d20 + 1`; write
+    `+d20 + 6`)
+  - `dndstats` with anything after it (`dndstats + 2` rolled one `4d6 k3`), a
+    game-system word written twice (`ms45 ms30` rolled against 45), and two different
+    game systems on one roll (`1d6 sil3 bnw` ignored `sil3`); roll them separately with
+    `;`
+  - `f0`, `b0`, a cancel with no failure count, a second cancel or second set of
+    combat dice, implode on Hero System and Wild Words rolls or on dice after `*` or
+    `/`, and `s` together with `nr`
+
+## Self-hosting
+
+- `SHARD_COUNT=0` without multi-process sharding now stops startup with a message.
+  Before, it started no shards.
+- In multi-process mode, the "all shards ready" log line and the multiple-of-16 warning
+  count the shards the process runs (`SHARD_COUNT` + 1).
+- `GUILD_ID=0` is ignored. Before, it stopped slash commands from registering.
+
 ## [2.2.7] - 2026-12-15
 
 ## Fixed

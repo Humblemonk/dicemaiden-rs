@@ -3441,3 +3441,209 @@ mm 2e e 3t t
 3 3lf3f k2 + 1
 3 conan4 tn14f5 + 2
 3 conan3cd5 tn12f3 + 1
+5 + dd66
+10 - dd66
+2 * dd34
+100 / dd66
+5 + 1d20*2
+ms 45
+ms 1
+ms 200
+ms 201
+ms 0
+MS 45 + 10
++ms 45
+-ms 45
+3 ms 45
+(ms 45) ms 30 ! conan 4
+p ms 45; cd 4
+cd 4
+cd 1
+cd 4 + 1
+conan 4
+conan 1
+conan 9
+conan 12
+conan 4 tn14f5
+3 conan 4 tn12
+sil 3
+sil 1
+sil 3 + 2
+3 sil 3
+ex7 t8
+ex7 d8
+ex7 ds8
+ex7 t8 ds9
+ex7 t8 d9
+ex7 t8 ! go
+5 + +d% + 1
+sil3 k1
+5d6 sil
+sw8 ie4
+6d10 sw8
+bnw3 k1
+3d10 bnw
+mm e6
+4d6 mm
+mnm t15
+2d20 mnm
+d6s4 e
+ms45 k1
+ms45 * 2
+ms45 + 1d10
+ms45 10
+ms45 + 10 * 2
+3d100 ms
+wfrp67 + 20 + 10
+wfrp67 * 2
+wfrp67 + 1d10
+2d100 wfrp45
+conan t12
+conan k1
+conan tn12 - 1d20
+conan tn12 + 1d20
+conan3cd5 + 2
+conan3cd5 tn12f3 + 1
+3d20 conan
+conan3 cd5
+cd4 k2
+cd4 + 1d6
+cd4 + 1
+3d6 cd4
+vtm7h2 t7
+vtm7h2 k3
+vtm7h2 e
+4df k2
+4df + 1d6
+4df * 2
+4d1 fudge + 4d1 fudge
+3dp * 2
+wit + 3 * 2
+ess1d8 * 2
+tdh4 * 2
+dh 2d10 k1
+gb 3d8 ul p
+10d6 t5 shadowrun2
+4d6 dh
+4d10 f0
+4d10 b0
+4d10 t7f0
+4d1 f1 + 5
+4d10 + 1 f1
+4d1 + 1 b1 + 2
+4d1 b1 + 2
+s 3 nr 1d6
+s nr 1d6
+() 1d6
+1d20 ! ‏
+1d20 + 2d6 i5
+1d20 - 2d6 i5
+1d20 * 2d6 i5
+(A) p 1d6
+(A) p s 1d6
+3 3 1d6
+3 (lbl) ex5
+3 (lbl) ex5 + 2
+3 dndstats k2
++d20 k1
++d20 kl1
+conan0
+conan10cd2
+5 + +d20 + 1
+10/0+1d1+2
+6d10 + 2d10 t8
+1d20 - 2d6 tl3
+2d6 + 1d6 e
+2d6 + 1d6 b
+2d6 e + 1d6
+1d20 + 1d1 d6s500
+4d10 t7 + 2 t8
+4d10 t7 + 1 f1
+4d10 t8 + 1 b1
+4d10 + 1 t7 f1
+4d10 t7 f1 + 2
+1d8 + 1d6 gb
+4d10 t8 c f1
+4d10 c t8 f1 + 2
+4d10 c
+4d10 t8 + 2d10 c
+4d10 t8 f1 + 2d10 c
+conan 3 cd 5
+conan3 cd5 tn12f3
+conan cd4
+conan tn12 cd4
+2hsn + 2d6 i6
+2hsn i1
+ww4 i1
+5d6l c
+4d10 c c t8 f1
+10 - 4df
+10 - tdh4
+hsh 3d6
+hsk 2d6
+hsn 3d6
+sil 3d6
+mm 3d6
+mnm 1d20
+conan 2d20
+age 3d6
+4wod8c + 2d10 c
+4d10 t8 f1 c + 1d10 c
+conan3cd5 cd5
+cd4 cd4
+4d1 i1 + 1 b1
+4d1 i1 - 5 b1
+conan3cd5 + 2d6 i3
+conan tn12 + 2d20 t4
+conan3cd5 + 2d6 k1
+4d1 + 2d1 i1 + 1 b1
+4d6 + 2d6 i2 + 1 b1
+sil 11
+sil 0
+ex7 d8 t9
+ex11
+dndstats + 2
+dndstats k2
+dndstats e
+ms45 ms30
+wfrp45 wfrp30
+sil3 sil3
+sw8 sw8
+conan3 conan3
+conan3 tn12 tn14
+1d20 mnm mnm
+3d6 bnw bnw
+cpr cpr
+wit wit
+2lf4 lf4
+d6s4 d6s4
+vtm5h1 vtm5h1
+dh dh
+cs 4 cs4
+ess1d8 ess4
+2d6 fitd fitd0
+tbe60 favor2 favor1
+4d6 alien alien
+ex5d6
+ex5ds11
+1d20 cs4 cs4
+1d6 sil3 bnw
+4d6 ww alien
+4d6 alien aliens1
+1d100 ms45 wfrp45
+2d6 fitd sw8
+conan tn12 + 2d20 k1
+ms 45.5
++ms45.5
+conan2 + 1d20
+conan3cd5 + 1d20
+conan tn12 + 2d6
+conan tn12 + 1d8
+conan3cd5 - 1d6
+2d20 conan2 3d8 cd3
+5 + +d20
+5++d20+1
+10 - -d20
+5 + +d20 e20
+5 + +d20 kl1
+10 - +d20 kl1 * 2

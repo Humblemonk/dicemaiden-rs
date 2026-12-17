@@ -1518,7 +1518,7 @@ fn test_no_math_on_dice_count_systems() {
         ("ww4 + 1d6", false, ""),
         ("2lf4 + 1d6", false, ""),
         ("wng 4d6 + 1d6", false, ""),
-        ("wng 4d6 k3", false, ""),
+        ("wng 4d6 k3", true, "write only dice and math"),
     ];
     for (expression, refused, hint) in cases {
         match parse_and_roll(expression) {
@@ -1990,7 +1990,7 @@ fn test_conan_system_variants() {
     }
 
     // Test Conan with modifiers
-    let conan_modifier_tests = vec!["conan + 2", "conan3 - 1", "cd4 + 3", "conan2cd4 + 5"];
+    let conan_modifier_tests = vec!["cd4 + 3", "conan2cd4 + 5"];
 
     for test in conan_modifier_tests {
         let result = parse_and_roll(test);
@@ -2145,12 +2145,9 @@ fn test_conan_without_target_number_counts_nothing() {
         );
     }
 
-    // Arithmetic the player typed is still honoured, and needs a total to show.
-    let result = roll_one("conan + 2", "arithmetic keeps the total visible");
-    assert!(
-        !result.no_results,
-        "'conan + 2' must not silently drop the arithmetic"
-    );
+    // Math has nothing to apply to: there is no sum of d20s. It is refused,
+    // not added to a total the rules never read.
+    assert_invalid("conan + 2");
 }
 
 #[test]
@@ -2217,9 +2214,6 @@ fn test_complex_system_combinations() {
         // Complex Cypher System tests
         ("cs 1 + 5", "Cypher level 1 with modifier"),
         ("cs 10 - 3", "Cypher level 10 with penalty"),
-        // Complex Witcher tests
-        ("wit * 2", "Witcher with multiplier"),
-        ("wit / 2", "Witcher with division"),
     ];
 
     for (expression, description) in complex_combinations {
