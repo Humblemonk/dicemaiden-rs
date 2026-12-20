@@ -200,6 +200,7 @@ Modifiers apply in stages, not in the order you type them:
 - `+a5e +5 ex1` → 2d20 k1+5 + 1d4 (advantage with expertise)
 - `-a5e +3 ex2` → 2d20 kl1+3 + 1d6 (disadvantage with expertise)
 - `a5e ex1` → 1d20 + 1d4 (expertise without modifier)
+- `a5e +5 ex1 + 1d4` → 1d20+5 + 1d4 + 1d4 (math and added dice go after the expertise die, like Bless's d4)
 - `a5e +2 ex6` → 1d20+2 + 1d6 (explicit d6 expertise die)
 - `a5e +1 ex8` → 1d20+1 + 1d8 (explicit d8 expertise die)
 - `a5e +3 ex10` → 1d20+3 + 1d10 (house rule: d10 expertise)
@@ -290,7 +291,7 @@ Modifiers apply in stages, not in the order you type them:
 ### Warhammer 40k Wrath & Glory
 - `wng 4d6` → 4d6 with wrath die and success counting
 - `wng w2 4d6` → 4d6 with 2 wrath dice (unbound psyker powers)
-- `wng dn3 5d6` → 5d6 with difficulty 3 (shows PASS/FAIL)
+- `wng dn3 5d6` → 5d6 with difficulty 3 (shows SUCCESS/FAILURE)
 - `wng w0 4d6` → 4d6 with no wrath die (Initiative)
 - `wng 4d6 !soak` → 4d6 Determination (soak) roll: counts Icons, no wrath die
 - `wng 2d6 !dmg` → 2d6 Extra Damage dice: counts Icons, no wrath die

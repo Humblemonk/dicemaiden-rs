@@ -206,7 +206,7 @@ pub fn generate_system_help() -> String {
 **Wrath & Glory:**
 • `/roll wng 4d6` - Standard roll with wrath die
 • `/roll wng w2 4d6` - Standard roll with 2 wrath dice
-• `/roll wng dn2 4d6` - Difficulty 2 test (shows PASS/FAIL)
+• `/roll wng dn2 4d6` - Difficulty 2 test (SUCCESS/FAILURE)
 • `/roll wng 4d6 !soak` - Soak roll: Icons, no wrath die
 
 **Marvel Multiverse:**
@@ -251,6 +251,7 @@ A5E uses expertise dice that add to d20 rolls. Multiple expertise sources don't 
 • `a5e +5 ex1` → 1d20+5 + 1d4 (attack +5 with expertise level 1)
 • `a5e ex2` → 1d20 + 1d6 (no modifier, expertise level 2)
 • `a5e -2 ex3` → 1d20-2 + 1d8 (penalty -2, expertise level 3)
+• `a5e +5 ex1 + 1d4` → 1d20+5 + 1d4 + 1d4 (math after it, like Bless's d4)
 
 **Expertise Levels:**
 • `ex1` = 1d4 (one expertise source)

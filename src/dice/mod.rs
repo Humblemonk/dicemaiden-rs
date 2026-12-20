@@ -44,6 +44,8 @@ pub mod rng;
 pub mod roller;
 
 use anyhow::Result;
+use once_cell::sync::Lazy;
+use regex::Regex;
 use std::fmt;
 
 pub use rng::{create_enhanced_rng, create_fast_rng, create_seeded_rng, get_dice_rng};
@@ -766,9 +768,9 @@ where
 /// Format semicolon-separated results showing individual requests
 fn format_semicolon_separated_results(results: &[RollResult]) -> String {
     format_results_with_separator(results, |result| {
-        // Show the request for each individual roll (without /roll prefix and without comment)
+        // Show the request for each part, without its comment or leading label
         if let Some(expr) = &result.original_expression {
-            let clean_expr = strip_comment_from_expression(expr);
+            let clean_expr = strip_label_and_comment(expr);
             format!("Request: `{clean_expr}` {result}")
         } else {
             result.to_string()
@@ -779,6 +781,28 @@ fn format_semicolon_separated_results(results: &[RollResult]) -> String {
 /// Format standard multiple results
 fn format_standard_multiple_results(results: &[RollResult]) -> String {
     format_results_with_separator(results, |result| result.to_string())
+}
+
+/// A label at the start of a roll, after any flags or roll-set count
+/// (`p (Attack) 1d20`, `3 (Attack) 1d20`). Anchored at the start only: a label
+/// there was echoed in the request as well as shown as the label
+/// (`p (Attack) 1d20` read `` `p (Attack) 1d20` **Attack**: ``).
+static LEADING_LABEL_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)^(\s*(?:(?:p|s|nr|ul|[0-9]+)\s+)*)\([^)]*\)\s*")
+        .expect("Failed to compile LEADING_LABEL_REGEX")
+});
+
+/// A roll's request as the reply echoes it: without its comments, or the label
+/// each `;` part starts with, which the reply shows as the label. Split at every
+/// `;`, as the parser splits the parts. A part's own request line and a private
+/// roll's head line both come through here: the head kept every label but the
+/// first (`p (Atk) 1d20; (Dmg) 1d8` echoed `(Dmg)` and showed **Dmg**). Flags stay.
+pub fn strip_label_and_comment(expr: &str) -> String {
+    let without_labels: Vec<_> = expr
+        .split(';')
+        .map(|part| LEADING_LABEL_REGEX.replace(part, "${1}"))
+        .collect();
+    strip_comment_from_expression(&without_labels.join(";"))
 }
 
 /// The expression without its comments: each `!` up to the next `;`, with the

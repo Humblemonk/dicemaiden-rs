@@ -470,7 +470,7 @@ fn test_cyberpunk_red_damage_mechanics() {
             assert!(
                 roll.notes
                     .iter()
-                    .any(|note| note.contains("Critical Injury roll:")),
+                    .any(|note| note.contains("Critical Injury table:")),
                 "a Critical Injury must roll 2d6 for the table: {roll:?}"
             );
         }
@@ -734,7 +734,7 @@ fn test_wfrp_roll_behavior() {
             verdict.contains(&format!("{} SL", outcome.signed_success_levels())),
             "note should carry the signed SL: {verdict}"
         );
-        assert!(verdict.contains("Target 67"));
+        assert!(verdict.contains("target 67"));
 
         assert_eq!(
             outcome.is_double,
@@ -868,7 +868,7 @@ fn test_broken_empires_expertise_syntax() {
     assert_eq!(floor.total, 4);
     assert!(floor.notes[0].contains("Expertise 4"));
     assert!(
-        floor.notes[0].contains("Expertise minimum 4 SL"),
+        floor.notes[0].contains("Expertise gives at least 4 SL"),
         "{:?}",
         floor.notes
     );
@@ -923,12 +923,11 @@ fn test_broken_empires_difficulty_modifiers() {
     assert_eq!(medium.total, 1, "14 succeeds against effective skill 20");
     assert_eq!(challenging.total, 0, "14 fails against effective skill 10");
     assert_eq!(manual.total, challenging.total);
-    assert!(challenging.notes[0].contains("Effective Skill 10"));
+    assert!(challenging.notes[0].contains("skill 20 - 10 = 10"));
 
     let combined = roll_at_seed("tbe60 hard +5", 42);
     assert_eq!(combined.individual_rolls, vec![14]);
-    assert!(combined.notes[0].contains("Modifier -15"));
-    assert!(combined.notes[0].contains("Effective Skill 45"));
+    assert!(combined.notes[0].contains("skill 60 - 15 = 45"));
 
     let commented = roll_one("tbe60 hard ! melee attack", "named difficulty comment");
     assert_eq!(commented.comment.as_deref(), Some("melee attack"));
@@ -969,14 +968,11 @@ fn test_broken_empires_favor() {
         with_favor.total, 1,
         "14 succeeds against effective skill 21"
     );
-    assert!(with_favor.notes[0].contains("Favor 2 (+20)"));
-    assert!(with_favor.notes[0].contains("Effective Skill 21"));
+    assert!(with_favor.notes[0].contains("skill 1 + 20 Favor = 21"));
 
     let stacked = roll_at_seed("tbe20 hard favor2", 42);
     assert_eq!(stacked.total, 1, "Favor offsets the Hard task modifier");
-    assert!(stacked.notes[0].contains("Modifier -20"));
-    assert!(stacked.notes[0].contains("Favor 2 (+20)"));
-    assert!(stacked.notes[0].contains("Effective Skill 20"));
+    assert!(stacked.notes[0].contains("skill 20 - 20 + 20 Favor = 20"));
 
     let commented = roll_one("tbe60 favor1 ! aided research", "Favor comment");
     assert_eq!(commented.comment.as_deref(), Some("aided research"));
@@ -1028,7 +1024,7 @@ fn test_broken_empires_alias_and_boundaries() {
     let over_100 = roll_at_seed("tbe110", 42);
     assert_eq!(over_100.total, 2);
     assert!(
-        over_100.notes[0].contains("includes +1 SL for skill over 100"),
+        over_100.notes[0].contains("+1 SL for skill over 100"),
         "{:?}",
         over_100.notes
     );
@@ -1518,7 +1514,7 @@ fn test_no_math_on_dice_count_systems() {
         ("ww4 + 1d6", false, ""),
         ("2lf4 + 1d6", false, ""),
         ("wng 4d6 + 1d6", false, ""),
-        ("wng 4d6 k3", true, "write only dice and math"),
+        ("wng 4d6 k3", true, "write only dice, like `wng 4d6`"),
     ];
     for (expression, refused, hint) in cases {
         match parse_and_roll(expression) {
@@ -1753,7 +1749,7 @@ fn test_hero_killing_stun_overflow_is_an_error() {
         if let Err(e) = parse_and_roll_with_rng(expression, &mut create_seeded_rng(seed)) {
             assert_eq!(
                 e.to_string(),
-                "Result is too large",
+                "The total is too big to show",
                 "'{expression}' seed {seed}"
             );
             overflowed += 1;
@@ -1813,6 +1809,7 @@ fn test_hero_system_variants() {
             note.contains("Hero")
                 || note.contains("damage")
                 || note.contains("hit")
+                || note.contains("Hits on")
                 || note.contains("BODY")
                 || note.contains("STUN")
         });
@@ -1970,7 +1967,7 @@ fn test_conan_system_variants() {
         let has_conan_note = results[0]
             .notes
             .iter()
-            .any(|note| note.contains("1=1") || note.contains("2=2") || note.contains("special"));
+            .any(|note| note.contains("Combat dice") || note.contains("effect"));
 
         if expression.starts_with("cd") || expression.contains("cd") {
             assert!(
@@ -2818,9 +2815,8 @@ fn test_lasers_feelings_mechanics() {
             );
             assert_eq!(roll.total, 0, "'{expression}' counts successes only");
             assert!(
-                roll.notes.contains(&format!(
-                    "Lasers & Feelings: {dice_count}d6 target {number} ({roll_type})"
-                )),
+                roll.notes
+                    .contains(&format!("{roll_type}, number {number}, {dice_count}d6")),
                 "'{expression}': {:?}",
                 roll.notes
             );
@@ -2864,7 +2860,7 @@ fn test_lasers_feelings_with_roll_sets() {
             let has_lf_note = roll
                 .notes
                 .iter()
-                .any(|note| note.contains("Lasers & Feelings"));
+                .any(|note| note.starts_with("Lasers,") || note.starts_with("Feelings,"));
             assert!(has_lf_note, "Each set should have Lasers & Feelings note");
         }
     }
@@ -2952,13 +2948,13 @@ fn test_alien_rpg_stress_rolls() {
         // it depends on the specific dice rolled and modifiers applied.
         // The stress level tracking will be tested in integration tests.
 
-        // Should have stress system notes
-        let has_stress_note = roll.notes.iter().any(|note| note.contains("STRESS DICE"));
-        assert!(
-            has_stress_note,
-            "Should have stress dice note for '{}'",
-            alias
-        );
+        // Below the stress cap, a roll is either pushable or panicked, and
+        // either note says whether it can be pushed
+        let has_push_note = roll
+            .notes
+            .iter()
+            .any(|note| note.contains("push this roll"));
+        assert!(has_push_note, "Should have a push note for '{}'", alias);
     }
 }
 
@@ -3050,7 +3046,7 @@ fn test_alien_panic_table_matches_the_rulebook() {
                 result
                     .notes
                     .iter()
-                    .any(|note| note.contains("Cannot push this roll")),
+                    .any(|note| note.contains("Can't push this roll")),
                 "a roll that panics should forbid pushing: {:?}",
                 result.notes
             );
@@ -3145,9 +3141,12 @@ fn test_alien_rpg_notes_and_formatting() {
     let result = parse_and_roll("alien4s2").unwrap();
     let roll = &result[0];
 
-    // Should have base dice note OR stress dice note (depends on modifier order)
-    let has_alien_note = roll.notes.iter().any(|note| note.contains("STRESS DICE"));
-    assert!(has_alien_note, "Should have stress dice related notes");
+    // A pushable or panicked roll says whether it can be pushed
+    let has_alien_note = roll
+        .notes
+        .iter()
+        .any(|note| note.contains("push this roll"));
+    assert!(has_alien_note, "Should have a push note: {:?}", roll.notes);
 
     // Should have success counting
     assert!(roll.successes.is_some(), "Should have success counting");
@@ -3290,9 +3289,9 @@ fn test_fitd_outcomes() {
             );
 
             let note = if zero_dice {
-                Some("DESPERATE")
+                Some("Zero dice: rolled 2d6 and kept the lower")
             } else if critical {
-                Some("CRITICAL")
+                Some("sixes make it a critical")
             } else {
                 None
             };
@@ -3554,9 +3553,9 @@ fn test_daggerheart_keeps_math_modifiers() {
 
     for (expression, delta, description) in modifier_tests {
         for result in roll_across_seeds(expression, 8) {
-            let (note, hope) = note_with_number(&result, "Daggerheart Roll", "Hope: ", ",")
+            let (note, hope) = note_with_number(&result, "Hope ", "Hope ", ",")
                 .unwrap_or_else(|| panic!("'{expression}' should report a Daggerheart note"));
-            let (_, fear) = note_with_number(&result, "Daggerheart Roll", "Fear: ", " \u{2192}")
+            let (_, fear) = note_with_number(&result, "Hope ", "Fear ", ":")
                 .unwrap_or_else(|| panic!("'{expression}' should report a Fear die"));
 
             assert!(
@@ -3567,7 +3566,7 @@ fn test_daggerheart_keeps_math_modifiers() {
 
             // The total quoted back to the player has to be the one they act on
             if hope != fear {
-                let (_, reported) = note_with_number(&result, "roll is ", "roll is ", " with")
+                let (_, reported) = note_with_number(&result, "Hope ", ": ", " with")
                     .unwrap_or_else(|| panic!("'{expression}' should quote its total"));
                 assert_eq!(
                     reported, result.total,
@@ -3615,8 +3614,12 @@ fn test_wild_words_rpg_system() {
             };
             let twist = left.windows(2).any(|pair| pair[0] == pair[1]);
             let expected = format!(
-                "Wild Words: {reading} ({highest}){}",
-                if twist { " + Twist" } else { "" }
+                "{reading} ({highest}){}",
+                if twist {
+                    ", with a twist from the doubles"
+                } else {
+                    ""
+                }
             );
 
             assert_eq!(
@@ -3685,7 +3688,9 @@ fn test_wild_words_roll_sets() {
         assert!(
             roll.notes
                 .iter()
-                .any(|note| note.starts_with("Wild Words:")),
+                .any(|note| ["Triumph", "Conflict", "Disaster"]
+                    .iter()
+                    .any(|word| note.starts_with(word))),
             "Each set should have its own Wild Words reading: {:?}",
             roll.notes
         );
@@ -3979,12 +3984,14 @@ fn test_mothership_rolls_under_the_stat() {
             let critical = kept == 100 || kept / 10 == kept % 10;
             let result = match (succeeds, critical) {
                 (true, true) => "**CRITICAL SUCCESS**",
-                (true, false) => "**Success**",
+                (true, false) => "**SUCCESS**",
                 (false, true) => "**CRITICAL FAILURE**",
-                (false, false) => "**Failure**",
+                (false, false) => "**FAILURE**",
             };
             assert!(
-                roll.notes[0].contains(&format!("(target ≤{stat})")) && roll.notes[1] == result,
+                (roll.notes[0].contains(&format!("(target {stat} or less"))
+                    || roll.notes[0] == format!("Target {stat} or less"))
+                    && roll.notes[1] == result,
                 "'{expression}' kept {kept}, expected {result}: {:?}",
                 roll.notes
             );

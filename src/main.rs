@@ -205,9 +205,11 @@ impl EventHandler for Handler {
                 Ok(cmd_response) => (cmd_response.content, cmd_response.ephemeral),
                 Err(e) => {
                     error!("Error executing command: {}", e);
+                    // Only the user who ran it sees the failure, as with a roll's
+                    // error. A deferred `/purge` already fixed its visibility.
                     (
                         "An error occurred while executing the command.".to_string(),
-                        false,
+                        true,
                     )
                 }
             };

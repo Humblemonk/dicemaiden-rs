@@ -72,9 +72,15 @@ rulebook modifies a roll (flat numbers, a bigger pool, rerolls).
   rules use, and mistakes players really make (a typo, math they'd expect to work). Fix it
   properly.
 - **Fails**: internal tokens only aliases produce (`2d1 sw8`, `1d6 sil3`, `3d6 mme2`) and
-  combinations the system gives no meaning (`k1` on a keep-highest pool, `t7` on VtM). Don't
-  design behavior for it: refuse it with a clear error. Every input either rolls exactly what
-  it says or errors; a silently ignored number or modifier is a bug even here (P3).
+  combinations the system gives no meaning (`k1` on a keep-highest pool, `t7` on VtM, two
+  targets on one roll, `2.9hsn`). Not a bug unless it panics, hangs or overflows (P0): don't
+  hunt, report or fix it. When nearby code changes anyway, refuse it with a clear error
+  rather than design behavior for it.
+- An alias's number that the game's rules give no effect is not a bug when the roll is still
+  rules-correct and the reply shows what was rolled (`5hsh` is the 3d6 to-hit it says;
+  `wng w2 4d6 !soak` has no Wrath die by the rulebook). Math the user typed never qualifies,
+  nor a number where another value does change the roll: `2hsn2` may be a typo of `2hsn1` and
+  lose the half die, while `3hsh2` rolls what `3hsh1` does.
 - Borderline? Report the finding with its verdict and let the user decide before building.
   Code reviews should give each finding a verdict too.
 - Change how a game system rolls only from the publisher's rulebook or SRD, read directly.
@@ -92,17 +98,21 @@ rulebook modifies a roll (flat numbers, a bigger pool, rerolls).
   real-play check.
 - **P2**: a minor bug on input that passes the real-play check: a misleading message, wrong
   display or stats, a wrong result only in a rare corner of a real roll.
-- **P3**: inputs that fail the real-play check, cleanup, docs and style. A failing input that
-  panics, hangs or overflows is still P0. Wrong stats or display that needs a contradictory
-  sharding env (`USE_AUTOSHARDING` plus `SHARD_START`) is operator misconfig, not a bug, unless
-  it crashes or hangs shards or damages another process's data.
+- **P3**: cleanup, docs and style. Input that fails the real-play check is not on this scale
+  unless it panics, hangs or overflows, which is P0. Wrong stats or display that needs a
+  contradictory sharding env (`USE_AUTOSHARDING` plus `SHARD_START`) is operator misconfig, not
+  a bug, unless it crashes or hangs shards or damages another process's data.
 - List P2 and P3 briefly; don't fix either without asking.
 
-**Zero bugs** means zero known P0–P3. Not bugs: by-design decisions, feature requests,
-operator misconfig, and suspicions blocked on a rulebook (see the Real-Play Check). A fix is
-the likeliest source of new bugs (2.2.6's fixes brought in a P1 and a P2), so a P3 fix refuses
-rather than redesigns. After two whole-codebase hunts in a row find nothing new, stop hunting;
-from then on only a user report, a failing gate or a property gap starts bug work.
+**Zero bugs** means zero known P0–P3 on rolls players actually make. Every finding names the
+roll a player would type and the evidence that they would (`roll_syntax.md`, `/help`, the
+Ruby readme, the rulebook). Fuzz, grid and oracle output is a lead, not a finding: from it
+only a P0 counts, unless a player would type that roll. Not bugs: by-design decisions, feature
+requests, operator misconfig, suspicions blocked on a rulebook, and a rules-correct roll whose
+alias number has no effect (both in the Real-Play Check). A fix is the likeliest source of new
+bugs (2.2.6's fixes brought in a P1 and a P2), so a P3 fix refuses rather than redesigns.
+After two whole-codebase hunts in a row find nothing new, stop hunting; from then on only a
+user report, a failing gate or a property gap starts bug work.
 
 **Independent review.** Review a change to `parser.rs`, `roller.rs`, `aliases.rs`, roll output
 in `commands/roll.rs`, `main.rs` startup, `/purge`, or a release in a session that didn't write

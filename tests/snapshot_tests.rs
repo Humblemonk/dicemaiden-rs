@@ -59,7 +59,7 @@ const STABILITY_TRIALS: usize = 25;
 /// exact result pinned. Checked before the snapshot is written, so it holds
 /// even during `UPDATE_SNAPSHOTS=1` — a regeneration run cannot quietly shrink
 /// the set of expressions being pinned exactly.
-const DETERMINISTIC_EXPRESSIONS: usize = 1077;
+const DETERMINISTIC_EXPRESSIONS: usize = 1102;
 
 /// The parsed form of an expression, projected to the parts that decide how it
 /// rolls. Deliberately not `{:?}` of the whole struct, so that adding an

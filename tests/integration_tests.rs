@@ -163,8 +163,7 @@ fn test_roll_set_validation_all_paths() {
                 assert!(!should_succeed, "'{expression}' should roll: {e}");
                 let message = e.to_string();
                 assert!(
-                    message.contains("Set count must be between 2 and 20")
-                        || message.contains("Invalid set count"),
+                    message.contains("Roll 2 to 20 sets"),
                     "'{expression}' should explain the set count: {message}"
                 );
             }
@@ -384,13 +383,19 @@ fn test_request_echo_keeps_a_bang_inside_the_label() {
     // `s (Hit!) 1d20` echoed as `s (Hit`. A comment ends at `;`, as the parser
     // reads it: cut to the end, the echo of an error in a later part left that
     // part out.
+    // The label a roll starts with, after any flags or set count, shows as the
+    // label and not in the request too (`p (Attack) 1d20` echoed both).
     let cases = vec![
-        ("s (Hit!) 1d20", "s (Hit!) 1d20"),
+        ("s (Hit!) 1d20", "s 1d20"),
         ("1d20+5 ! attack; 2d6 x3", "1d20+5; 2d6 x3"),
         ("p 1d20 ! a; 1d8 ! b", "p 1d20; 1d8"),
-        ("1d6; (Hit!) 1d20 ! go; 1d4", "1d6; (Hit!) 1d20; 1d4"),
-        ("p (Crit!) 1d20 + 5 ! sword", "p (Crit!) 1d20 + 5"),
-        ("P NR (Go!) 2d6", "P NR (Go!) 2d6"),
+        ("1d6; (Hit!) 1d20 ! go; 1d4", "1d6; 1d20; 1d4"),
+        ("p (Atk) 1d20 + 5; (Dmg) 1d8 + 3", "p 1d20 + 5; 1d8 + 3"),
+        ("(Atk) 1d20 ! go; p 3 (Dmg) 1d8", "1d20; p 3 1d8"),
+        ("p (Crit!) 1d20 + 5 ! sword", "p 1d20 + 5"),
+        ("P NR (Go!) 2d6", "P NR 2d6"),
+        ("3 (Hit!) 1d20 + 5", "3 1d20 + 5"),
+        ("(Init) s 3 1d20 + 2", "s 3 1d20 + 2"),
         ("(Crit!) 1d20 + 5", "1d20 + 5"),
         ("(Atk) 1d20 ! wow!", "1d20"),
         ("1d20 ! (not a label!)", "1d20"),
@@ -405,10 +410,11 @@ fn test_request_echo_keeps_a_bang_inside_the_label() {
         );
     }
 
-    // Each part of a `;` roll echoes its own request the same way
-    let results = parse_and_roll("(Atk!) 1d1; (Dmg!) 1d1 ! fire").unwrap();
+    // Each part of a `;` roll echoes its own request the same way: its label
+    // shows once, as the label
+    let results = parse_and_roll("(Atk!) 1d1; p (Dmg!) 1d1 ! fire").unwrap();
     let formatted = format_multiple_results(&results);
-    for request in ["Request: `(Atk!) 1d1`", "Request: `(Dmg!) 1d1`"] {
+    for request in ["Request: `1d1` **Atk!**:", "Request: `p 1d1` **Dmg!**:"] {
         assert!(
             formatted.contains(request),
             "missing {request}: {formatted}"
@@ -487,7 +493,7 @@ fn test_error_reply_names_a_quoted_bidi_control() {
     let reply = error_reply("Bob", expression, &error.to_string());
 
     assert!(!reply.contains('\u{202E}'), "{reply:?}");
-    assert!(reply.ends_with("Unknown modifier: U+202E"), "{reply:?}");
+    assert!(reply.ends_with("Unknown modifier: `U+202E`"), "{reply:?}");
 }
 
 #[test]

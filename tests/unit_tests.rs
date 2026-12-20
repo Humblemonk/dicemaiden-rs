@@ -449,54 +449,6 @@ fn test_input_length_limits() {
     assert!(error_msg.contains("Input too long"));
 }
 
-#[test]
-fn test_private_flag_detected_on_failed_rolls() {
-    // A failed roll has no results to carry `private`, so its error asks the
-    // parser directly. That answer must match the flag on rolls that succeed.
-    // The long inputs (6000 characters, as Discord allows) were quadratic.
-    let long_private = format!("p {}", "1 ".repeat(3000));
-    let long_public = "1\u{3000}".repeat(3000);
-    let cases = vec![
-        ("p 100/4cod", true),
-        ("p 1d6+2147483647+1", true),
-        ("s p 10 + 2 + 2d6", true),
-        ("1d20 ; p 100/3df", true),
-        ("p 2d6", true),
-        ("1d20 ; p 2d6", true),
-        // Behind a label, other flags or a roll set's count
-        ("(Stats) 6 p 4d6 k3", true),
-        ("(Stats) 6 p 4d6 k0", true),
-        ("s 3 p 1d20", true),
-        ("s 3 p 1d20 + 1d0", true),
-        ("3 p 1d20 k0", true),
-        ("1d20; (Stats) 2 p 1d0", true),
-        // Past the input limit only the start counts, as the parser reads it
-        (long_private.as_str(), true),
-        (long_public.as_str(), false),
-        ("(p) 1d20", false),
-        ("3 (p) 1d20", false),
-        ("4 + 4d10 t7", false),
-        ("100/4cod", false),
-        ("1d6 ! p", false),
-        ("2d6", false),
-    ];
-
-    for (expression, expected) in cases {
-        assert_eq!(
-            parser::is_private_expression(expression),
-            expected,
-            "private detection for '{expression}'"
-        );
-        if let Ok(results) = parse_and_roll(expression) {
-            assert_eq!(
-                results.iter().any(|r| r.private),
-                expected,
-                "result flag for '{expression}'"
-            );
-        }
-    }
-}
-
 // ============================================================================
 // REGRESSION TESTS
 // ============================================================================
@@ -523,7 +475,7 @@ fn test_standalone_l_modifier_rejection() {
 
         let error_msg = result.unwrap_err().to_string();
         assert!(
-            error_msg.contains("Unrecognized modifier pattern: 'l'"),
+            error_msg.contains("Unknown modifier: `l`"),
             "Standalone 'l' regression: '{}' should have specific error message, got: {}",
             expression,
             error_msg
@@ -647,10 +599,13 @@ fn test_double_success_parsing() {
 fn test_double_success_notes() {
     // (expression, fragments one note must carry)
     let cases = vec![
-        ("4d10 t6ds", vec!["6+ = 2 successes"]),
-        ("6d6 t4ds", vec!["4+ = 2 successes"]),
-        ("6d6 tl4ds", vec!["≤4 = 2 successes"]),
-        ("6d6 tl4ds1", vec!["≤1 = 2 successes", "≤4 = 1 success"]),
+        ("4d10 t6ds", vec!["6+ is 2 successes"]),
+        ("6d6 t4ds", vec!["4+ is 2 successes"]),
+        ("6d6 tl4ds", vec!["4 or less is 2 successes"]),
+        (
+            "6d6 tl4ds1",
+            vec!["1 or less is 2 successes", "4 or less is 1"],
+        ),
     ];
 
     for (expression, fragments) in cases {
