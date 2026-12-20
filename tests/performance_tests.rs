@@ -29,7 +29,7 @@ fn test_explosion_limits() {
         assert!(
             result[0]
                 .notes
-                .contains(&"Maximum explosions reached (100)".to_string()),
+                .contains(&"Stopped after 100 explosions".to_string()),
             "Hitting the cap should say so: {:?}",
             result[0].notes
         );
@@ -105,17 +105,9 @@ fn best_parse_micros(expression: &str, runs: usize) -> u128 {
 /// `const` initialiser, a macro body) and silently misses whatever it forgets.
 #[test]
 fn test_regexes_are_hoisted_to_statics() {
-    // Every source file that constructs regexes. Add new ones here.
-    let sources = vec![
-        ("dice/parser.rs", include_str!("../src/dice/parser.rs")),
-        ("dice/aliases.rs", include_str!("../src/dice/aliases.rs")),
-        ("dice/mod.rs", include_str!("../src/dice/mod.rs")),
-        ("commands/roll.rs", include_str!("../src/commands/roll.rs")),
-    ];
-
     let mut offenders: Vec<String> = Vec::new();
 
-    for (path, source) in sources {
+    for (path, source) in regex_sources() {
         // rustfmt guarantees top-level items begin at column 0, so a `static`
         // item runs from its own line until the next unindented line.
         let mut in_static_item = false;
@@ -135,6 +127,41 @@ fn test_regexes_are_hoisted_to_statics() {
     assert!(
         offenders.is_empty(),
         "regexes must be compiled once, in a `static NAME: Lazy<Regex>`, not per call.\n\
+         Offending lines:\n{}",
+        offenders.join("\n")
+    );
+}
+
+/// Every source file that constructs regexes. Add new ones here.
+fn regex_sources() -> [(&'static str, &'static str); 4] {
+    [
+        ("dice/parser.rs", include_str!("../src/dice/parser.rs")),
+        ("dice/aliases.rs", include_str!("../src/dice/aliases.rs")),
+        ("dice/mod.rs", include_str!("../src/dice/mod.rs")),
+        ("commands/roll.rs", include_str!("../src/commands/roll.rs")),
+    ]
+}
+
+/// Rejects `\d` in `src/` regexes. The regex crate reads `\d` as any Unicode
+/// digit, but Rust parses numbers from ASCII only: `４d6` matched the dice
+/// pattern and failed as "Maximum 500 dice allowed", and `2hsn１` matched the
+/// half-die pattern and rolled plain `2hsn`. Write `[0-9]`.
+#[test]
+fn test_regexes_match_ascii_digits_only() {
+    let offenders: Vec<String> = regex_sources()
+        .iter()
+        .flat_map(|(path, source)| {
+            source
+                .lines()
+                .enumerate()
+                .filter(|(_, line)| line.contains(r"\d"))
+                .map(move |(index, line)| format!("  {}:{}: {}", path, index + 1, line.trim()))
+        })
+        .collect();
+
+    assert!(
+        offenders.is_empty(),
+        "write `[0-9]`, not `\\d`, which also matches non-ASCII digits.\n\
          Offending lines:\n{}",
         offenders.join("\n")
     );

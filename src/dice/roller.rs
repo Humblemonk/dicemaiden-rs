@@ -98,10 +98,10 @@ pub fn roll_dice(dice: DiceRoll) -> Result<RollResult> {
 pub fn roll_dice_with_rng(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResult> {
     // Validation check
     if dice.sides < 1 {
-        return Err(anyhow!("Cannot roll dice with {} sides", dice.sides));
+        return Err(anyhow!("A die needs at least 1 side, like `1d6`"));
     }
     if dice.count == 0 {
-        return Err(anyhow!("Cannot roll 0 dice"));
+        return Err(anyhow!("Roll at least 1 die, like `1d6`"));
     }
     validate_operand_modifiers(&dice)?;
 
@@ -121,7 +121,7 @@ pub fn roll_dice_with_rng(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
 
     if spends_favor && !has_broken_empires {
         return Err(anyhow!(
-            "Favor can only be spent on a Broken Empires skill test"
+            "Favor goes on a Broken Empires test, like `tbe55 favor2`"
         ));
     }
 
@@ -239,7 +239,7 @@ pub fn roll_dice_with_rng(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
 
     if pool_size > MAX_DICE_POOL {
         return Err(anyhow!(
-            "Maximum {MAX_DICE_POOL} dice allowed (advantage/disadvantage adds {extra_dice} {})",
+            "Roll at most {MAX_DICE_POOL} dice at once (advantage and disadvantage add {extra_dice} {})",
             noun(extra_dice, "die", "dice")
         ));
     }
@@ -364,19 +364,19 @@ fn apply_keep_drop_modifiers(result: &mut RollResult, dice: &DiceRoll) -> Result
         match modifier {
             Modifier::KeepHigh(count) => {
                 if *count == 0 {
-                    return Err(anyhow!("Cannot keep 0 dice"));
+                    return Err(anyhow!("Keep at least 1 die, like `k1`"));
                 }
                 keep_dice(result, *count as usize, false)?;
             }
             Modifier::KeepLow(count) => {
                 if *count == 0 {
-                    return Err(anyhow!("Cannot keep 0 dice"));
+                    return Err(anyhow!("Keep at least 1 die, like `k1`"));
                 }
                 keep_dice(result, *count as usize, true)?;
             }
             Modifier::KeepMiddle(count) => {
                 if *count == 0 {
-                    return Err(anyhow!("Cannot keep 0 dice"));
+                    return Err(anyhow!("Keep at least 1 die, like `k1`"));
                 }
                 keep_middle_dice(result, *count as usize)?;
             }
@@ -454,7 +454,7 @@ impl ArithmeticOp {
 /// Error for arithmetic that leaves the `i32` range. Operands are not bounded
 /// at parse time, so `3d6*2147483647` reaches here instead of wrapping.
 pub(crate) fn result_too_large() -> anyhow::Error {
-    anyhow!("Result is too large")
+    anyhow!("The total is too big to show")
 }
 
 fn checked_sum(values: &[i32]) -> Result<i32> {
@@ -496,7 +496,9 @@ fn apply_mathematical_modifiers(
 ) -> Result<()> {
     if let Some(Modifier::NumberDividedByRoll(number)) = dice.modifiers.first() {
         if result.total == 0 {
-            return Err(anyhow!("Cannot divide by zero (dice result was 0)"));
+            return Err(anyhow!(
+                "Can't divide by 0: the dice you divide by rolled 0"
+            ));
         }
         // `i32::MIN / -1` overflows, and that panics in release too
         result.total = number
@@ -615,27 +617,24 @@ fn validate_operand_modifiers(dice: &DiceRoll) -> Result<()> {
             // Advice uses `+` for every operator: a success count only takes
             // added dice, so `1d20 f1 - 1d4` would be refused too.
             return Err(anyhow!(
-                "A failure or botch count after `{} {operand_text}` counts only those dice, and \
-                 `{roll_text}` has no success count to take it from. To count every die, write \
-                 it on the roll and add the dice (for example `{roll_text} {} + {operand_text}`)",
+                "A failure or botch count after `{} {operand_text}` counts only those dice; to count \
+                 every die, put it on the roll: `{roll_text} {} + {operand_text}`",
                 operator.symbol(),
                 counting_text(operand, false),
             ));
         }
         if counts_own_dice(operand) && !adds_to_count {
             return Err(anyhow!(
-                "A target after `{} {operand_text}` counts only those dice, and `{roll_text}` has \
-                 no target to add them to. To count every die, write the target on the roll and \
-                 add the dice (for example `{roll_text} {} + {operand_text}`)",
+                "A target after `{} {operand_text}` counts only those dice; to count every die, \
+                 put it on the roll: `{roll_text} {} + {operand_text}`",
                 operator.symbol(),
                 counting_text(operand, true),
             ));
         }
         if !roll_has_system && operand.modifiers.iter().any(is_system_modifier) {
             return Err(anyhow!(
-                "A game-system modifier after `{} {operand_text}` applies to those dice alone, \
-                 and `{roll_text}` has no system to read the result. Write it before the `{}` \
-                 to apply it to the whole roll",
+                "A game-system word after `{} {operand_text}` reads only those dice; write it \
+                 before the `{}` to read the whole roll",
                 operator.symbol(),
                 operator.symbol()
             ));
@@ -740,11 +739,11 @@ fn counts_botches(modifiers: &[Modifier]) -> bool {
 /// The note a `b#` count writes. `is_botch_note` must keep matching it.
 fn botch_note(botch_count: i32, threshold: u32) -> String {
     let dice = noun(botch_count, "die", "dice");
-    format!("{botch_count} {dice} botched (≤{threshold})")
+    format!("{botch_count} {dice} botched ({threshold} or less)")
 }
 
 fn is_botch_note(note: &str) -> bool {
-    note.contains(" botched (≤")
+    note.contains(" botched (") && note.ends_with(" or less)")
 }
 
 /// Roll the dice operand of a `+2d6`-style modifier, append it to
@@ -766,7 +765,9 @@ fn apply_dice_operand(
         roll_dice_with_rng(with_roll_failure_counts(dice_spec, roll_modifiers), rng)?;
 
     if matches!(operator, DiceOperator::Divide) && operand_result.total == 0 {
-        return Err(anyhow!("Cannot divide by zero (dice result was 0)"));
+        return Err(anyhow!(
+            "Can't divide by 0: the dice you divide by rolled 0"
+        ));
     }
 
     expression_parts.push(operator.symbol().to_string());
@@ -777,12 +778,19 @@ fn apply_dice_operand(
         // an added roll's botch note would show a second, smaller count
         // (`4d1 b1 + 2d1 b1` said "2 dice botched" and "6 dice botched")
         let roll_counts_botches = counts_botches(roll_modifiers);
+        let push_advice = operand_result
+            .alien_stress_level
+            .map(|level| alien_push_advice(result, roll_modifiers, level));
+        let push_note = |note: &String| match &push_advice {
+            Some(advice) if note == ALIEN_PUSH_NOTE => format!("{ALIEN_PUSH_NOTE}: {advice}"),
+            _ => note.clone(),
+        };
         result.notes.extend(
             operand_result
                 .notes
                 .iter()
                 .filter(|note| !(roll_counts_botches && is_botch_note(note)))
-                .cloned(),
+                .map(push_note),
         );
     }
 
@@ -818,6 +826,46 @@ fn apply_dice_operand(
 
     add_dice_group(result, dice_spec, &operand_result, operator.group_label());
     Ok(())
+}
+
+/// How to push an Alien roll, as the player's own roll with the push alias in
+/// place of theirs. `result` holds only the base dice when the stress dice
+/// merge, since they are the roll's first operand. Naming only the alias,
+/// `alien4s2 + 2d6` was told to roll `alien4s2p` without the added dice (which
+/// the bot's own advice for `alien4s2 + 2` suggests), and `p alien4s2` to push
+/// in public. An added die with modifiers of its own isn't written back out:
+/// the advice then names the alias to swap.
+fn alien_push_advice(result: &RollResult, roll_modifiers: &[Modifier], level: u32) -> String {
+    let word = format!("alien{}s{level}", result.individual_rolls.len());
+    let is_stress = |operand: &DiceRoll| {
+        operand
+            .modifiers
+            .iter()
+            .any(|modifier| matches!(modifier, Modifier::AlienStress { .. }))
+    };
+    let added: Option<String> = roll_modifiers
+        .iter()
+        .filter_map(dice_operand)
+        .filter(|(operand, _)| !is_stress(operand))
+        .map(|(operand, operator)| {
+            operand
+                .modifiers
+                .is_empty()
+                .then(|| format!(" {} {}d{}", operator.symbol(), operand.count, operand.sides))
+        })
+        .collect();
+    let Some(added) = added else {
+        return format!("write `{word}p` in place of `{word}`");
+    };
+    let flags: String = [
+        (result.private, "p "),
+        (result.simple, "s "),
+        (result.no_results, "nr "),
+    ]
+    .iter()
+    .filter_map(|&(set, flag)| set.then_some(flag))
+    .collect();
+    format!("roll `{flags}{word}p{added}`")
 }
 
 /// How a modifier expression is built. The standard path and the path that
@@ -1186,7 +1234,7 @@ fn apply_special_system_modifiers(
             }
             Modifier::BrokenEmpiresFavor(_) => {
                 return Err(anyhow!(
-                    "Favor can only be spent on a Broken Empires skill test"
+                    "Favor goes on a Broken Empires test, like `tbe55 favor2`"
                 ));
             }
             Modifier::PlotDie => {
@@ -1345,12 +1393,8 @@ fn count_wrath_glory_successes(
 
         // Check difficulty if specified (comparing total to difficulty)
         if let Some(dn) = difficulty {
-            let passed = result.total >= dn as i32;
-            let status = if passed { "PASS" } else { "FAIL" };
-            result.notes.push(format!(
-                "Difficulty {}: {} (needed {}, rolled {})",
-                dn, status, dn, result.total
-            ));
+            let verdict = pass_fail_verdict(result.total >= dn as i32);
+            result.notes.push(format!("Difficulty {dn}: {verdict}"));
         }
 
         // Only complications for soak rolls: Glory effects do not apply, so the
@@ -1410,11 +1454,13 @@ fn count_wrath_glory_successes(
 
         // Check difficulty if specified (comparing successes to difficulty)
         if let Some(dn) = difficulty {
-            let passed = total_successes >= dn as i32;
-            let status = if passed { "PASS" } else { "FAIL" };
-            result
-                .notes
-                .push(format!("Difficulty {dn}: {status} (needed {dn})"));
+            // The headline counts icons and exalted icons apart; this is their
+            // sum, with an exalted icon worth two
+            let verdict = pass_fail_verdict(total_successes >= dn as i32);
+            result.notes.push(format!(
+                "Difficulty {dn}: {verdict} ({total_successes} {} in all)",
+                noun(total_successes, "icon", "icons")
+            ));
         }
 
         // Add notes for wrath dice effects
@@ -1431,6 +1477,11 @@ fn count_wrath_glory_successes(
 }
 
 // Helper function for wrath die notes to reduce duplication
+/// A pass/fail check's verdict, spelled as every system's notes spell it
+fn pass_fail_verdict(passed: bool) -> &'static str {
+    if passed { "**SUCCESS**" } else { "**FAILURE**" }
+}
+
 fn add_wrath_die_notes(
     result: &mut RollResult,
     has_complication: bool,
@@ -1443,10 +1494,10 @@ fn add_wrath_die_notes(
         if complication_count == 1 {
             result
                 .notes
-                .push("Wrath die rolled 1 - Complication!".to_string());
+                .push("Wrath die rolled 1: Complication".to_string());
         } else {
             result.notes.push(format!(
-                "{complication_count} Wrath dice rolled 1 - Complications!"
+                "{complication_count} Wrath dice rolled 1: Complications"
             ));
         }
     }
@@ -1454,13 +1505,11 @@ fn add_wrath_die_notes(
     if has_critical {
         let critical_count = wrath_dice_values.iter().filter(|&&x| x == 6).count();
         if critical_count == 1 {
+            result.notes.push("Wrath die rolled 6: Glory".to_string());
+        } else {
             result
                 .notes
-                .push("Wrath die rolled 6 - Critical/Glory!".to_string());
-        } else {
-            result.notes.push(format!(
-                "{critical_count} Wrath dice rolled 6 - Glory potential!"
-            ));
+                .push(format!("{critical_count} Wrath dice rolled 6: Glory"));
         }
     }
 }
@@ -1473,9 +1522,7 @@ fn apply_godbound_damage(
     if straight_damage {
         // Straight damage - use the final total (including all modifiers)
         result.godbound_damage = Some(result.total);
-        result
-            .notes
-            .push("Straight damage (bypasses chart)".to_string());
+        result.notes.push("Straight damage, no chart".to_string());
     } else {
         if has_math_modifiers {
             // If we have mathematical modifiers, convert the final total
@@ -1514,7 +1561,7 @@ fn apply_godbound_damage(
 
         result
             .notes
-            .push("Using Godbound damage chart (1-=0, 2-5=1, 6-9=2, 10+=4)".to_string());
+            .push("Damage chart: 1 or less = 0, 2-5 = 1, 6-9 = 2, 10+ = 4".to_string());
     }
 
     Ok(())
@@ -1565,7 +1612,7 @@ fn explode_dice(
     if indefinite && explosion_count >= MAX_INDEFINITE_EXPLOSIONS {
         result
             .notes
-            .push("Maximum explosions reached (100)".to_string());
+            .push("Stopped after 100 explosions".to_string());
     }
 
     if explosion_count > 0 {
@@ -1602,10 +1649,10 @@ fn add_explosion_notes(
         if explosion_count == 1 {
             result
                 .notes
-                .push("⚔️ **RIGHTEOUS FURY!** Natural 10 rolled - Purge the heretics!".to_string());
+                .push("⚔️ **RIGHTEOUS FURY!** A natural 10".to_string());
         } else {
             result.notes.push(format!(
-                "⚔️ **RIGHTEOUS FURY!** {explosion_count} natural 10s - Emperor's wrath unleashed!"
+                "⚔️ **RIGHTEOUS FURY!** {explosion_count} natural 10s"
             ));
         }
     } else {
@@ -1752,7 +1799,7 @@ fn keep_dice(result: &mut RollResult, count: usize, keep_low: bool) -> Result<()
 
     // Validate that count > 0
     if count == 0 {
-        return Err(anyhow!("Cannot keep 0 dice"));
+        return Err(anyhow!("Keep at least 1 die, like `k1`"));
     }
 
     // Keep the specified number of dice (the earliest of equal dice first),
@@ -1885,9 +1932,7 @@ fn reroll_dice(
 
     // Safety check note
     if total_rerolls >= max_total_rerolls {
-        result
-            .notes
-            .push("Maximum rerolls reached (100)".to_string());
+        result.notes.push("Stopped after 100 rerolls".to_string());
     }
 
     Ok(())
@@ -1957,10 +2002,7 @@ fn apply_hero_system_calculation(
             // Ensure to-hit notation is always added
             result
                 .notes
-                .push("Hero System to-hit roll (3d6 roll-under)".to_string());
-            result
-                .notes
-                .push("Target: 11 + OCV - DCV or less".to_string());
+                .push("Hits on 11 + OCV - DCV or less".to_string());
         }
     }
 
@@ -1990,10 +2032,6 @@ fn apply_fudge_conversion(result: &mut RollResult) -> Result<()> {
         .total
         .checked_add(fudge_adjustment)
         .ok_or_else(result_too_large)?;
-
-    result
-        .notes
-        .push("Fudge dice: 1=(-), 2=( ), 3=(+)".to_string());
 
     Ok(())
 }
@@ -2156,10 +2194,6 @@ fn handle_savage_worlds_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollR
         ));
     }
 
-    result
-        .notes
-        .push("Savage Worlds: Trait die + Wild die, keep highest".to_string());
-
     Ok(result)
 }
 
@@ -2225,10 +2259,6 @@ fn handle_d6_system_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResul
         ));
     }
 
-    result
-        .notes
-        .push(format!("D6 System: {count}d6 + 1d6 exploding wild die"));
-
     Ok(result)
 }
 
@@ -2255,12 +2285,19 @@ fn apply_shadowrun_critical_glitch_check(result: &mut RollResult, written_pool: 
         // Critical glitch detected
         if let Some(successes) = result.successes {
             if successes == 0 {
-                result.notes.push("💀 **CRITICAL GLITCH!** More than half the dice pool rolled 1s with no hits rolled - catastrophic failure!".to_string());
+                result.notes.push(
+                    "💀 **CRITICAL GLITCH!** More than half the dice are 1s, and no hits"
+                        .to_string(),
+                );
             } else {
-                result.notes.push("⚠️ **GLITCH!** More than half the dice pool rolled 1s but hits were rolled - complications arise!".to_string());
+                result
+                    .notes
+                    .push("⚠️ **GLITCH!** More than half the dice are 1s".to_string());
             }
         } else {
-            result.notes.push("💀 **CRITICAL GLITCH!** More than half the dice pool rolled 1s - catastrophic failure!".to_string());
+            result
+                .notes
+                .push("💀 **CRITICAL GLITCH!** More than half the dice are 1s".to_string());
         }
     }
 }
@@ -2637,7 +2674,7 @@ fn apply_essence20_skill_dice(
 fn apply_cyberpunk_red_mechanics(result: &mut RollResult, rng: &mut impl Rng) -> Result<()> {
     // CPR only works with exactly 1d10
     if result.individual_rolls.len() != 1 {
-        return Err(anyhow!("Cyberpunk Red mechanics only work with 1d10"));
+        return Err(anyhow!("Cyberpunk Red rolls one d10: write `cpr`"));
     }
 
     let original_roll = result.individual_rolls[0];
@@ -2743,7 +2780,7 @@ fn apply_cyberpunk_red_damage(
     sides: u32,
 ) -> Result<()> {
     if sides != 6 {
-        return Err(anyhow!("Cyberpunk Red damage only works with d6 dice"));
+        return Err(anyhow!("Cyberpunk Red damage rolls d6s, like `cpd3`"));
     }
 
     let sixes = result
@@ -2761,10 +2798,10 @@ fn apply_cyberpunk_red_damage(
     let injury_total = first_injury_die + second_injury_die;
 
     result.notes.push(format!(
-        "💥 **CRITICAL INJURY!** ({sixes} sixes) - +5 damage direct to Hit Points, ignores armor SP"
+        "💥 **CRITICAL INJURY!** ({sixes} sixes): 5 bonus damage straight to HP, ignoring armor"
     ));
     result.notes.push(format!(
-        "Critical Injury roll: [{first_injury_die}, {second_injury_die}] = {injury_total} (Body table; Head table on an aimed head shot)"
+        "Critical Injury table: [{first_injury_die}, {second_injury_die}] = {injury_total} (Body, or Head on an aimed head shot)"
     ));
 
     Ok(())
@@ -2798,7 +2835,7 @@ fn apply_mathematical_modifiers_to_cpr_total(
 fn apply_witcher_mechanics(result: &mut RollResult, rng: &mut impl Rng) -> Result<()> {
     // Witcher only works with exactly 1d10
     if result.individual_rolls.len() != 1 {
-        return Err(anyhow!("Witcher mechanics only work with 1d10"));
+        return Err(anyhow!("Witcher rolls one d10: write `wit`"));
     }
 
     let original_roll = result.individual_rolls[0];
@@ -2813,7 +2850,7 @@ fn apply_witcher_mechanics(result: &mut RollResult, rng: &mut impl Rng) -> Resul
 
     loop {
         if explosion_count >= MAX_EXPLOSIONS {
-            explosion_notes.push("Maximum explosions reached (100)".to_string());
+            explosion_notes.push("Stopped after 100 explosions".to_string());
             break;
         }
 
@@ -2931,9 +2968,7 @@ fn apply_cypher_system_mechanics(result: &mut RollResult, level: u32) -> Result<
         _ => {}
     }
 
-    result
-        .notes
-        .push(format!("Cypher System - Level {level} Task"));
+    result.notes.push(format!("Cypher level {level} task"));
 
     Ok(())
 }
@@ -2997,7 +3032,7 @@ pub fn handle_brave_new_world_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result
     if is_disaster {
         result
             .notes
-            .push("Disaster! Majority of dice rolled 1s - automatic failure".to_string());
+            .push("**Disaster!** More than half the dice rolled 1".to_string());
         result.total = 0; // Disasters always fail regardless of other dice
     }
 
@@ -3008,11 +3043,10 @@ pub fn handle_brave_new_world_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result
         ));
     }
 
-    result.notes.push(format!(
-        "Brave New World: {}-die pool, highest result: {}",
-        pool_size,
-        if is_disaster { 0 } else { highest_result }
-    ));
+    // A disaster's own note says why the result is 0; no die shows it
+    if !is_disaster {
+        result.notes.push(format!("Highest die: {highest_result}"));
+    }
 
     // Apply any mathematical modifiers after the core BNW mechanics
     apply_modifier_expression(&mut result, &dice.modifiers, STANDARD_MATH_RULES, rng)?;
@@ -3156,7 +3190,7 @@ fn handle_conan_skill_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollRes
         // Add the interpretation rule note
         result
             .notes
-            .push("1=1, 2=2, 3-4=0, 5-6=1+special".to_string());
+            .push("Combat dice: 1 = 1, 2 = 2, 3-4 = 0, 5-6 = 1 and an effect".to_string());
     }
 
     Ok(result)
@@ -3228,7 +3262,7 @@ fn handle_conan_combat_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollRe
     }
     result
         .notes
-        .push("1=1, 2=2, 3-4=0, 5-6=1+special".to_string());
+        .push("Combat dice: 1 = 1, 2 = 2, 3-4 = 0, 5-6 = 1 and an effect".to_string());
 
     Ok(result)
 }
@@ -3438,10 +3472,10 @@ fn count_dice_with_double_success(
     if double_success_value == target {
         result
             .notes
-            .push(format!("{double_success_value}+ = 2 successes"));
+            .push(format!("{double_success_value}+ is 2 successes"));
     } else {
         result.notes.push(format!(
-            "{target}+ = 1 success, {double_success_value}+ = 2 successes"
+            "{target}+ is 1 success, {double_success_value}+ is 2"
         ));
     }
 
@@ -3474,10 +3508,10 @@ fn count_dice_with_target_lower_double_success(
     if double_success_value == target {
         result
             .notes
-            .push(format!("≤{double_success_value} = 2 successes"));
+            .push(format!("{double_success_value} or less is 2 successes"));
     } else {
         result.notes.push(format!(
-            "≤{double_success_value} = 2 successes, ≤{target} = 1 success"
+            "{double_success_value} or less is 2 successes, {target} or less is 1"
         ));
     }
 
@@ -3621,13 +3655,13 @@ fn handle_vtm5_roll(
     if has_crit && has_successes && has_hunger_tens {
         result
             .notes
-            .push("**MESSY CRITICAL** - Success with bestial consequences".to_string());
+            .push("**MESSY CRITICAL**: a Hunger die rolled 10".to_string());
     } else if has_crit && has_successes {
         result.notes.push("**CRITICAL SUCCESS**".to_string());
     } else if !has_successes && has_hunger_ones {
         result
             .notes
-            .push("**BESTIAL FAILURE** - Failed with bestial consequences".to_string());
+            .push("**BESTIAL FAILURE**: a Hunger die rolled 1".to_string());
     } else if !has_successes {
         result.notes.push("**FAILURE**".to_string());
     }
@@ -3675,7 +3709,7 @@ fn apply_laser_feelings_mechanics(
         .iter()
         .all(|&roll| (1..=6).contains(&roll));
     if !all_d6 {
-        return Err(anyhow!("Lasers & Feelings requires d6 dice"));
+        return Err(anyhow!("Lasers & Feelings rolls d6s, like `2lf4`"));
     }
 
     let target_i32 = target as i32;
@@ -3715,9 +3749,9 @@ fn apply_laser_feelings_mechanics(
     // advice for a bonus) rolls 3d6, and the note said "2d6". Dropped dice
     // were rolled too (`3lf3f k2` rolls 3d6).
     let dice_count = result.individual_rolls.len() + result.dropped_rolls.len();
-    result.notes.push(format!(
-        "Lasers & Feelings: {dice_count}d6 target {target} ({roll_type})"
-    ));
+    result
+        .notes
+        .push(format!("{roll_type}, number {target}, {dice_count}d6"));
 
     if laser_feelings_count > 0 {
         result.notes.push(format!(
@@ -3736,6 +3770,11 @@ fn apply_alien_base_modifier(result: &mut RollResult) -> Result<()> {
 
     Ok(())
 }
+
+/// The push offer as the stress dice write it. Merged into the whole roll it
+/// names the push alias, which the stress dice alone can't know
+/// (`merge_operand_notes`): "add `p`" read as `alien4s2 + 1d6p` or a comment.
+const ALIEN_PUSH_NOTE: &str = "🔄 You can push this roll";
 
 /// `pushed` is set on the roll the push alias made: it was already pushed, so
 /// neither push note (offering one, or saying the 1s forbid one) applies.
@@ -3756,11 +3795,6 @@ fn apply_alien_stress_modifier(
     result.alien_stress_ones = Some(ones_count);
     result.alien_stress_level = Some(stress_level);
 
-    // Add stress system note
-    result.notes.push(format!(
-        "⚡ **STRESS DICE** (Level {stress_level}): 6s = successes, 1s = panic risk"
-    ));
-
     // If we rolled any 1s on stress dice, trigger panic roll
     if ones_count > 0 {
         let panic_roll = rng.random_range(1..=6) + stress_level as i32;
@@ -3777,14 +3811,12 @@ fn apply_alien_stress_modifier(
         if !pushed {
             result
                 .notes
-                .push("⚠️  **Cannot push this roll** (rolled 1s on stress dice)".to_string());
+                .push("⚠️ **Can't push this roll**: a stress die rolled 1".to_string());
         }
     } else if !pushed && stress_level < ALIEN_MAX_STRESS {
         // At the cap a push is refused (aliases::alien_push_refusal), so the
         // note offered a push that would then fail
-        result
-            .notes
-            .push("🔄 **Push available**: Add 'p' to alias to push (e.g., alien4s2p)".to_string());
+        result.notes.push(ALIEN_PUSH_NOTE.to_string());
     }
 
     Ok(())
@@ -3845,9 +3877,9 @@ fn apply_forged_dark_mechanics(result: &mut RollResult) -> Result<()> {
     result.fitd_highest_die = Some(highest_die);
 
     if six_count > 1 {
-        result.notes.push(format!(
-            "⚡ **CRITICAL**: {six_count} sixes rolled - extra advantage!"
-        ));
+        result
+            .notes
+            .push(format!("⚡ {six_count} sixes make it a critical"));
     }
 
     Ok(())
@@ -3858,12 +3890,16 @@ fn apply_forged_dark_mechanics(result: &mut RollResult) -> Result<()> {
 /// - Same classification as standard FitD
 fn apply_forged_dark_zero_mechanics(result: &mut RollResult) -> Result<()> {
     if result.kept_rolls.len() != 2 {
-        return Err(anyhow!("FitD zero dice requires exactly 2 dice"));
+        return Err(anyhow!(
+            "A zero-dice Forged in the Dark roll is written `fitd0`"
+        ));
     }
 
     // Find the lowest die (opposite of standard FitD)
     let Some(&lowest_die) = result.kept_rolls.iter().min() else {
-        return Err(anyhow!("FitD zero dice requires exactly 2 dice"));
+        return Err(anyhow!(
+            "A zero-dice Forged in the Dark roll is written `fitd0`"
+        ));
     };
 
     // Classify the result based on lowest die
@@ -3884,7 +3920,7 @@ fn apply_forged_dark_zero_mechanics(result: &mut RollResult) -> Result<()> {
 
     result
         .notes
-        .push("⚠️ **DESPERATE POSITION**: Zero dice - risky situation!".to_string());
+        .push("Zero dice: rolled 2d6 and kept the lower".to_string());
 
     Ok(())
 }
@@ -3914,7 +3950,7 @@ fn apply_daggerheart_mechanics(result: &mut RollResult) -> Result<()> {
     let dice_group = &result.dice_groups[0];
     if dice_group.rolls.len() != 2 {
         return Err(anyhow!(
-            "Daggerheart requires exactly 2 dice (Hope and Fear)"
+            "Daggerheart rolls its own Hope and Fear dice: write `dheart`"
         ));
     }
 
@@ -3928,16 +3964,16 @@ fn apply_daggerheart_mechanics(result: &mut RollResult) -> Result<()> {
     let daggerheart_result = if hope_die == fear_die {
         "Critical Success!".to_string()
     } else if hope_die > fear_die {
-        format!("roll is {total} with Hope")
+        format!("{total} with Hope")
     } else {
-        format!("roll is {total} with Fear")
+        format!("{total} with Fear")
     };
 
     // The verdict goes in a note, never the comment: written there it replaced
     // the user's `! text`, and in a roll set Set 1's verdict became the Reason
     // shown for the whole set. Notes print under each set.
     result.notes.push(format!(
-        "**Daggerheart Roll**: Hope: {hope_die}, Fear: {fear_die} → {daggerheart_result}"
+        "Hope {hope_die}, Fear {fear_die}: {daggerheart_result}"
     ));
 
     Ok(())
@@ -3950,7 +3986,7 @@ fn apply_wild_words_mechanics(
     sides: u32,
 ) -> Result<()> {
     if sides != 6 {
-        return Err(anyhow!("Wild Words only works with d6 dice"));
+        return Err(anyhow!("Wild Words rolls d6s, like `ww4`"));
     }
     if result.individual_rolls.is_empty() {
         return Err(anyhow!("No dice to apply Wild Words mechanics to"));
@@ -3964,7 +4000,7 @@ fn apply_wild_words_mechanics(
         let cut_amount = cut as usize;
         if cut_amount >= working_dice.len() {
             return Err(anyhow!(
-                "Cannot cut {cut} {} from {} rolled",
+                "Can't cut {cut} {} from {} rolled; cut fewer, like `ww4c1`",
                 noun(cut, "die", "dice"),
                 working_dice.len()
             ));
@@ -4018,18 +4054,11 @@ fn apply_wild_words_mechanics(
     result.total = highest_die;
 
     // Add interpretation note with twist indication
-    let mut result_text = format!("Wild Words: {} ({})", interpretation, highest_die);
+    let mut result_text = format!("{interpretation} ({highest_die})");
     if has_twist {
-        result_text.push_str(" + Twist");
+        result_text.push_str(", with a twist from the doubles");
     }
     result.notes.push(result_text);
-
-    // Add twist explanation if applicable
-    if has_twist {
-        result
-            .notes
-            .push("Doubles detected - add a small twist to the outcome!".to_string());
-    }
 
     // Store the working dice for display (after cuts)
     result.kept_rolls = working_dice;
@@ -4253,7 +4282,7 @@ impl WfrpTest {
         };
 
         let mut notes = vec![format!(
-            "{verdict} - {} SL (Target {target})",
+            "{verdict}, {} SL (target {target})",
             self.signed_success_levels()
         )];
 
@@ -4369,44 +4398,40 @@ impl BrokenEmpiresTest {
 
         let favor_bonus = i64::from(favor) * 10;
         let effective_skill = i64::from(skill) + modifier + favor_bonus;
-        let test = if modifier == 0 && favor == 0 && expertise == 0 {
-            format!("Skill {skill}")
-        } else {
-            let mut details = vec![format!("Skill {skill}")];
-            if modifier != 0 {
-                details.push(format!("Modifier {modifier:+}"));
-            }
-            if favor > 0 {
-                details.push(format!("Favor {favor} (+{favor_bonus})"));
-            }
-            if expertise > 0 {
-                details.push(format!("Expertise {expertise}"));
-            }
-            details.push(format!("Effective Skill {effective_skill}"));
-            details.join(", ")
-        };
+        // `skill 60 - 20 + 20 Favor = 60, Expertise 2`: the sum, as the player adds it up
+        let mut test = format!("skill {skill}");
+        if modifier != 0 {
+            let sign = if modifier < 0 { '-' } else { '+' };
+            test.push_str(&format!(" {sign} {}", modifier.unsigned_abs()));
+        }
+        if favor > 0 {
+            test.push_str(&format!(" + {favor_bonus} Favor"));
+        }
+        if modifier != 0 || favor > 0 {
+            test.push_str(&format!(" = {effective_skill}"));
+        }
+        if expertise > 0 {
+            test.push_str(&format!(", Expertise {expertise}"));
+        }
 
         if !self.success {
-            return vec![format!("{verdict} - 0 SL ({test})")];
+            return vec![format!("{verdict}, 0 SL ({test})")];
         }
 
         let mut bonuses = Vec::new();
         if self.expertise_floor {
-            bonuses.push(format!("Expertise minimum {expertise} SL"));
+            bonuses.push(format!("Expertise gives at least {expertise} SL"));
         } else {
             if self.critical {
-                bonuses.push("includes +3 SL".to_string());
+                bonuses.push("+3 SL for the critical".to_string());
             }
             if self.skill_bonus > 0 {
-                bonuses.push(format!(
-                    "includes +{} SL for skill over 100",
-                    self.skill_bonus
-                ));
+                bonuses.push(format!("+{} SL for skill over 100", self.skill_bonus));
             }
         }
         let bonuses: String = bonuses.iter().map(|bonus| format!("; {bonus}")).collect();
         vec![format!(
-            "{verdict} - {} SL ({test}{bonuses})",
+            "{verdict}, {} SL ({test}{bonuses})",
             self.success_levels
         )]
     }
@@ -4466,7 +4491,7 @@ pub fn broken_empires_test_outcome(
 fn handle_broken_empires_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResult> {
     if dice.count != 1 || dice.sides != 100 {
         return Err(anyhow!(
-            "The Broken Empires skill test requires exactly 1d100"
+            "A Broken Empires test rolls its own d100: write `tbe55`"
         ));
     }
 
@@ -4538,7 +4563,7 @@ fn handle_mothership_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
     // Validate stat range (the parser checks it too)
     if !(1..=MOTHERSHIP_MAX_TARGET).contains(&stat) {
         return Err(anyhow!(
-            "Mothership target must be 1-{MOTHERSHIP_MAX_TARGET}, got {stat}"
+            "A Mothership stat is 1 to {MOTHERSHIP_MAX_TARGET}, like `ms45`"
         ));
     }
 
@@ -4647,50 +4672,37 @@ fn handle_mothership_roll(dice: DiceRoll, rng: &mut impl Rng) -> Result<RollResu
         } else {
             "Disadvantage"
         };
+        // When the dice differ in kind, say what the other one was: disadvantage
+        // keeping 18 over 22 looked wrong until 22 was a critical success
+        let other_roll = rolls[0] + rolls[1] - selected_roll;
+        let other_category = categorize_roll(other_roll);
+        let why = if other_category == selected_category {
+            String::new()
+        } else {
+            let kind = match other_category {
+                RollCategory::CritSuccess => "a critical success",
+                RollCategory::Success => "a success",
+                RollCategory::CritFailure => "a critical failure",
+                RollCategory::Failure => "a failure",
+            };
+            format!("; {other_roll} was {kind}")
+        };
         result.notes.push(format!(
-            "Mothership {} roll (target ≤{}): rolled {} and {}, selected {}",
-            mode, stat, rolls[0], rolls[1], selected_roll
+            "{mode}: rolled {} and {}, kept {selected_roll} (target {stat} or less{why})",
+            rolls[0], rolls[1]
         ));
     } else {
-        result.notes.push(format!(
-            "Mothership roll (target ≤{}): rolled {}",
-            stat, selected_roll
-        ));
+        result.notes.push(format!("Target {stat} or less"));
     }
 
     // Add result description
     let result_desc = match selected_category {
         RollCategory::CritSuccess => "**CRITICAL SUCCESS**",
-        RollCategory::Success => "**Success**",
+        RollCategory::Success => "**SUCCESS**",
         RollCategory::CritFailure => "**CRITICAL FAILURE**",
-        RollCategory::Failure => "**Failure**",
+        RollCategory::Failure => "**FAILURE**",
     };
     result.notes.push(result_desc.to_string());
-
-    // Add explanation for selection if advantage/disadvantage
-    if rolls.len() == 2 && rolls[0] != rolls[1] {
-        let cat1 = categorize_roll(rolls[0]);
-        let cat2 = categorize_roll(rolls[1]);
-
-        if cat1 != cat2 {
-            // Two different dice, so the other one is the sum minus the chosen
-            let other_roll = rolls[0] + rolls[1] - selected_roll;
-            let cat_name = |cat: &RollCategory| match cat {
-                RollCategory::CritSuccess => "crit success",
-                RollCategory::Success => "success",
-                RollCategory::CritFailure => "crit failure",
-                RollCategory::Failure => "failure",
-            };
-            result.notes.push(format!(
-                "({} chosen: {} {} > {} {})",
-                selected_roll,
-                selected_roll,
-                cat_name(&categorize_roll(selected_roll)),
-                other_roll,
-                cat_name(&categorize_roll(other_roll))
-            ));
-        }
-    }
 
     Ok(result)
 }

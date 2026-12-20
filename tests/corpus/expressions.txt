@@ -3647,3 +3647,539 @@ conan3cd5 - 1d6
 5 + +d20 e20
 5 + +d20 kl1
 10 - +d20 kl1 * 2
+a5e +5 ex1 + 1d4
+a5e +5 ex1 - 1d4
+a5e ex1 + 2
++a5e +5 ex1 + 1d4
+-a5e +3 ex2 - 1
+a5e +5 ex1 * 2
+a5e +5 ex1 / 2
+a5e +5 ex1 + d4
+a5e +5 ex1+1d4
+a5e +1 ex100 + 1d1
+3 a5e +5 ex1 + 1d4
+a5e +5 ex1 + 1d4 k1
+a5e +5 ex1 k1
+2 + a5e +5 ex1
+fitd2 t5
+fitd2 tl3
+fitd2 f1
+fitd2 b1
+fitd0 e
+fitd0 ie
+fitd0 t5
+gb t5
+gbs t5
+gb f1
+3d8 t5 gb
+dheart e
+dheart ie
+dheart e3
+dheart t5
+dheart b1
+2d12 dheart e
+wit e
+wit ie
+wit t5
+cpr e
+cpr ie4
+cpr f1
+dp + 2 t5
+2dp t5
+3dp tl3
+ww4 t5
+ww4 b1
+3hsh tl12
+3hsk t5
+2hsn f1
+hsn 6
+hsk 3
+hsh 3
+hsn 2.5
+hsn 6 + 1
+4cod t5
+sr6 t5
+6yz t5
+sp4 t5
+snm5 t5
+2lf4 t5
+alien4 t5
+alien4s1 t5
+4 + 4cod t5
+4cod tl3
+6yz t5ds6
+ex5 b1
+4cod f1
+4wod8 c
+4d10 t8 t5
+2 + 6yz
+2 + save +3
+tbe60 hard + 5 + 2
+tbe60 hard + 1d6
+cs 3 + 1d6
+cs 3 + 1 + 1
+3wh4+ + 2
+3wh4+ t5
++ess3d6s + 2 + 2
++ess1d8 + 1d4
+-ess1d8 + 1d4
++ess1d8 * 2
++ms45 + 1d4
+-ms40 + 10
+5 + +d20 t15
+5 + +d20 ie
+2 * -d20 r1
++ess1d8+ 1d4
++ess1d8+1d4 + 2
++ess1d8+1d4
++ess1d8 kl1
++ess1d8 d1
+-ess1d8 e
++ms45 k1
+sp4 t6
+10 - ms45 * 2
+5 + wit wit
+2 + a5e +5 ex1 + 1d4
+2 + attack + 1d4
+dheart k1
+dheart d1
+dheart kl1
+dheart adv1
+dheart r1
+fitd0 k1
+hsn 2147483648
+hsn 600
+3 +ess1d8+1d4
+3 +ess1d8+ 1d4
+3 -ms45+10
+5 + ww4
+5 + conan tn12
+5 - -ms45
+5 + tbe55 hard
+5 + ex5 irx6
+5 + save +3
+10 - ww4 + 1 * 2
+2 + a5e +5 ex5
+100 / ww4
+hsh 600
+hsn 0
+hsn 0.5
+ess1d8 * 1d4
++ess1d8 * 1d4
+ess1d8 / 1d4
+tdh4 * 1d4
+tdh4 / 1d6
+2 + hsn 6
+5 + -a5e ex1
+5 + +a5e +5 ex1
+9 + dndstats
+2 * dndstats
+5 + +ess1d8
+5 - -ess1d8
+hsn 0.0
+5 + +sr6
+5 + -sil3
+5 - -dh
+5 + +dp
+5 + -dheart
+5 + -4cod
+5 - -2d6
+5 + +a5e +5 ex1 kl1
+1d20 + 5 fire
+2d6 fire
+1d20 +5 to hit
+1d8+1d6+3 slashing
+1d20 + 5 initiative
+1d20 + 5 damage
+1d20 + 5 radiant
+1d20 + 5 bludgeoning
+4d6 k3 str
+2d6 + 1d6 fire
+1d20 + 5 kl
+1d20 + 5 ir
+1d20 + 5 advantage
+1d20 + 5 favor
+2hsk2
+2hsn2 + 3
+2hsn2+3
+0hsk2
+2hsn10
+2hsh2
+４d6
+1d２0
+2hsn１
+1d20 + ５
+4d6 k３
+vtm5h1 + 2d10
+vtm5h1 - 1d10
+vtm5h1 + 1d1
+vtm5h1 e
+vtm5h1 ie
+vtm5h1 r1
+vtm5h1 ir1
+vtm5h1 rg9
+vtm5h1 rx1
+vtm5h1 i
+vtm5h1 adv1
+vtm5h1 dis1
+vtm5h1 + 2
+5d6 vtm5p5h1
+5d1 vtm5p5h1
+ww3 + 1d10
+ww4c2 + 2d10
+ww3 + 1d1
+3d10 ww
+3d1 ww
+2lf4 + 1d20
+2lf4f + 1d10
+2lf4 + 1d1
+2d10 lf4
+fitd2 + 1d10
+fitd2 * 1d10
+fitd2 + 1d1
+fitd0 + 1d10
+2d10 fitd
+2d1 fitd
+2d10 fitd0
+2d1 fitd0
+alien4 + 1d10
+alien5s2 + 1d10
+alien5s2p + 1d1
+4d10 alien
+4d1 alien
+sr6 + 1d10
+sr6 + 1d1
+6d10 t5 shadowrun6
+wng 4d6 + 1d10
+wng 4d6 + 1d1
+4d10 wngw1
+4d1 wngw1
+2hsn + 1d3
+3hsk + 1d3
+3hsh + 1d3
+2hsn + 1d1
+2hsn + 1d30
+3hsk + 1d10
+3hsh + 1d20
+4d10 hsk
+3d1 hsn
+6yz + 1d10
+4d6 kh3
+4d6kh3
+2d20 kh
+2d20kh
+4d6 dl1
+4d6dl1
+4d6 dh1
+4d6dh1
+4d6kh3+2
+4d6 khaki
+4d6 dl
+4d6 kh0
+4d6 dl0
+2d1 lf4
+4d6e6dh1
+4d6r1kh3
+wng 4d6 + 1d10 !soak
+wng 4d10
+wng w2 4d8
+wng 4d10 !soak
+2hsn - 1d6
+2hsn * 1d6
+2hsn / 1d6
+3hsk - 1d6
+2hsk * 1d6
+3hsk / 1d3
+3hsh - 1d6
+2.5hsn - 1d3
+2hsn + 1d6
+2hsn + 1d6 + 1d3
+2hsn - 1d1
+2d1 hsn + 1d1
+3hsh * 1d6
+3hsh / 1d6
+3hsk + 1d1
+2hsn + 1d6 hsn
+2hsn + 1d6 hsk
+2hsn + 1d6 hsh
+2hsn + 1d6 e
+2hsn + 2d6 k1
+2hsn + 1d6 r1
+3hsk + 1d6 e
+3hsh + 2d6 k1
+2hsn * 2
+2hsn / 2
+2hsn + 1 * 2
+2d1 hsn * 2
+3hsk * 2
+3hsh * 2
+4d6 hsn kl2
+4hsn k3
+4hsn d1
+4d6 hsn km2
+4d6 hsn adv1
+4d6 hsn dis1
+4d1 hsn k3
+4d6 hsk k2
+3hsh k2
+4d6 hsn r1
+2d20 dh1
+4d6 dh2
+4d6dh3
+4d6 dh0
+4d6 dh01
+4d6 kh03
+4d6 dl003
+10 - 1d6 hsn
+100/2hsn
+4d20 dh499
+4d20 dh500
+3wh4+ - 1
+3wh4+ -1
+3wh4+-1
+3wh4+ - 1d6
+4cod 8
+5cod 9
+4cod 2
+4cod8 2
+4codr 1
+sp4 6
+ex5 8
+sr6 2
+6yz 2
+snm5 3
+8d6l 2
+4wod8 2
+alien5 2
+3 4cod 8
+4cod 8 ; 1d6
+tdh4 b
+tdh4 c
+tdh4 bc
+tdh4 b c
+tdh4 t5
+tdh4 f1
+tdh4 b1
+tdh4 +1 b
+3 tdh4 b
+tdh4 ! b
+1d1 tdh + 4
+2lf4 2
+alien5s2 2
+alien 4
+alien 5s2
+Alien 5s2 ! sneak
+(Stealth) alien 4
+3 alien 4
+alien 4 + 1
+alien 4 ; sw 8
+alien 4 ; alien 4
+sw 8
+sw 8 + 2
+fitd 2
+fitd 0
+ol 5
+ol5a 2
+vtm 7h2
+vtm7 h2
+tbe 60 hard
+wfrp 45 + 10
+ex 5
+bnw 3
+cpd 3
+tdh 4
+ess 1d8s
+ww 3
+ww4c 2
+sr 6
+sp 4
+snm 5
+d6s 4
+ed 15
+dd 34
+cs3
+cs3 + 1
+CS3
+wng4d6
+gb3d8
+dh4d10
+mm2e
+1d20 ! alien 4
+2 lf4
+10wh3+ r1
+3wh4+ ir1
+3wh4+ e6
+3wh4+ k2
+3 dp
+sw 8+2
+wfrp 45+10
+cs3+1
+alien 4; 1d6
+5 + a5e ex1
+a5e ex1 t15
+1d1 ; p 2d1
+(p) 1d1
+3 (p) 1d1
+1d1 ! p
+1d1 + 5 + 1 d1
+1d20 + 5 + 1 d4
+1d1+5+1 d1
+1d1 - 1 d1
+1d1 * 2 d1
+1d1 / 2 d1
+6d10 t7 + 2 d10
+6d1 t1 + 2 d1
+4d1 tl1 + 1 d1
+4d1 f1 + 1 d1
+4d1 b1 + 1 d1
+4d1 t1 f1 + 2 d1
+2d1 + 1d1 + 1 d1
+3 1d1 + 1 d1
+1d1 + 1 d1; 1d1
+1d1 + 1 d1 ! bless
+1d20 + 1 d4k1
+dheart + 1 d6
+sw8 + 1 d6
+4d1 + 1 d6s4
+4d1 d1 + 2
+4d1 d1+2
+1d1 + 5 + 1d1
+1d1 + 2 dis1
+4d1 + 2 k3
+1d1 + 1 ! d1
+ed4e
+ed4e101
+4d10 sr6
+1d20 alien4
+vtm7h8
+sr0
+0cod
+0wh4+
+0hsn
+hsk 0
+1d20+5 ex2
+10d10 ex7
+1d20 tbe60 alien
+0dp
+1d20 cs 3
+1d20 cs
+1d20 cs0
+ww4c
+ww4c0
+ww4c4
+ww1c1
+ww4c3
+ww20c20
+alien4s
+alien4s0
+alien4s11
+alien20s0
+3lf4z
+3df2
+3df2 + 1
+2d6 + 3 p
+1d20 p ! hit
+4d1 + 3 p; 1d1
+2d6 p s
+1d1 + 2 P
+wng dn1 4d1
+wng dn1 4d1 !soak
+wng dn5 4d1 !soak
+bnw5
+wng 4d6 p !soak
+wng 2d6 p !dmg
+wng dn3 4d6 p ! SOAK hits
+alien4s2 p
+alien4s10 p
+ww4c2x
+1d20 + 3 ex1
+1d20+7 ex2
+1d20 ex1
+d20 - 1 ex3
+2d20 k1 + 4 ex1
+2d20 kl1 + 2 ex2
++d20 + 4 ex1
+-d20 + 4 ex1
+1d20 + 3 ex8
+1d20 + 3 ex100
+1d20 + 3 ex1 + 1d4
+1d20 + 3 ex1 ! perception
+1D20 + 3 EX1
+1d20 + 3 ex1 k5
+(Perception) 1d20 + 3 ex1
+1d20 + 3 ex7
+alien4s2 + 1d6 + 1d6
+p alien4s2 + 2d6
+p alien4s2
+s alien4s2
+nr alien4s2 + 1d6
+alien4s2 + 1d6 e6
+3 alien4s2 + 1d6
+alien1s1 + 1d6
+alien20s9 + 1d6
+2lf4 f
+2lf4 l
+4cod r
+3 2lf4 f
+(Pilot) 2lf4 f ! fly
+2LF4 F
+5cod8 r
+alien4 s2
+ww4 c2
+ess1d8 s
+alien5 s1
+2lf4 f p
+1d20p
+1d20s
+2d6+3s
+1d20 + 5p
+4d6k3nr
+4d6k3ul
+3d6P
+(Atk) 1d20p ! hit
+1d20p; 2d6s
+1d20,
+alien4s2p; 1d20p
+cpr5
+wit5
+CPR12
+2lf6f
+2lf6l
+2lf7x
+4d6 p
+4d6s
+5d6s
+4D6S
+4d6s ! dodge
+4d6s; 1d20
+4d8s
+2lf4 f; 2lf4 l
+4cod r; 4cod r
+4cod r; alien 4
+tbe65 e4; alien 4
+alien4 s2; alien 4
+ww4 c2; sw 8
+4d6s + 2
+p 4d6s
+p (Atk) 1d1 + 5; s (Dmg) 1d1 + 3
+ul (Atk) 2d1; nr (Dmg) 1d1
+(Atk) 1d1 + 5; 3 (Dmg) 1d1
+P (Atk) 1d1; 1d1
+p (Atk) 1d1 + 5; (Dmg) 1d1 + 3
+codr
+p codr
+codr5
+cod8
+4codr8
+4codr9
+4cod8r
+4cod9r
+1codr8
+500codr8
+501codr8
+0codr8
+4codr7
+4cod8 r7
+4cod9 r7
+500cod9 r7
+1cod8 r7

@@ -22,8 +22,6 @@ use crate::dice;
 use crate::help_text;
 use crate::{DatabaseContainer, GuildCountsContainer};
 use anyhow::Result;
-use once_cell::sync::Lazy;
-use regex::Regex;
 use serenity::{
     all::{CommandDataOptionValue, CommandInteraction, CommandOptionType},
     builder::{CreateCommand, CreateCommandOption},
@@ -162,12 +160,8 @@ pub async fn run(ctx: &Context, command: &CommandInteraction) -> Result<CommandR
             let clean_expr = strip_label_and_comment_from_expression(dice_expr);
             let content = error_reply(&display_name, &clean_expr, &e.to_string());
 
-            // A private roll's error is as private as its result would have been
-            if dice::parser::is_private_expression(dice_expr) {
-                Ok(CommandResponse::private(content))
-            } else {
-                Ok(CommandResponse::public(content))
-            }
+            // Only the roller sees an error: a typo is no news for the channel
+            Ok(CommandResponse::private(content))
         }
     }
 }
@@ -444,22 +438,14 @@ async fn get_database_stats(ctx: &Context) -> String {
     }
 }
 
-static LEADING_LABEL_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^\s*\([^)]*\)\s*").expect("Failed to compile LEADING_LABEL_REGEX"));
-
-/// Strip both labels and comments from dice expression for clean request display
-///
-/// This function removes:
-/// - Labels in parentheses at the beginning: (label) dice_expression -> dice_expression
-/// - Comments after exclamation mark: dice_expression ! comment -> dice_expression
+/// The request as the reply echoes it: without comments, or the label each
+/// `;` part starts with (after any flags), which the reply shows as the label.
 ///
 /// Examples:
 /// - "(roll to hit) 1d20+2" -> "1d20+2"
 /// - "2d6 ! fire damage" -> "2d6"
-/// - "(attack) 1d20+5 ! with sword" -> "1d20+5"
+/// - "p (attack) 1d20+5 ! with sword" -> "p 1d20+5"
+/// - "p (atk) 1d20+5; (dmg) 1d8" -> "p 1d20+5; 1d8"
 pub fn strip_label_and_comment_from_expression(expr: &str) -> String {
-    // Remove labels in parentheses at the beginning: (label) dice_expression
-    let cleaned = LEADING_LABEL_REGEX.replace(expr, "");
-
-    dice::strip_comment_from_expression(&cleaned)
+    dice::strip_label_and_comment(expr)
 }

@@ -1,5 +1,112 @@
 # Changelog
 
+## [2.3.0] - 2026-12-18
+
+## Added
+
+- Math and added dice after an A5E roll: `a5e +5 ex1 + 1d4` adds Bless's d4 on top of the
+  expertise die, and `+a5e +5 ex1 + 2` works too. Before, any math after it was refused.
+
+## Changed
+
+- Roll errors are shown only to you, so a typo no longer posts an error in the channel for
+  everyone. Before, only a private (`p`) roll's error was hidden.
+- Error messages are shorter and say how to write the roll. `sw2` now lists the Savage
+  Worlds trait dice instead of "Invalid dice expression: sw2", `4d6 k0` says to keep 1 or
+  more, a flag typed last shows your roll with it moved first (`p 2d6 + 3`), `ww4c4` says
+  how many dice a cut can take, and two game systems in one roll say to split them with
+  `;`. A space slipped before a roll's last letters says to close it up (`2lf4 f` is
+  `2lf4f`, `4cod r` is `4codr`), and a d20 roll with an expertise die but no `a5e` word
+  is shown as the A5E roll with your own bonus (`1d20 + 3 ex1` is `a5e +3 ex1`). A flag
+  glued to the end (`1d20p`) is moved to the start (`p 1d20`), and a bonus glued to a
+  Cyberpunk Red or Witcher roll (`cpr5`) shows it added (`cpr + 5`), and `4d6s` says D6
+  System is written `d6s4` or simple output starts with `s`.
+- Notes under a roll are shorter. Explanations repeated on every roll are gone (the Savage
+  Worlds, D6 System and Fudge legends, Mothership's "chosen" line), charts read in words
+  (`Damage chart: 1 or less = 0, 2-5 = 1, 6-9 = 2, 10+ = 4`), Mothership spells its verdicts
+  **SUCCESS** and **FAILURE** like the other systems, a Broken Empires test shows its sum
+  (`skill 60 - 20 + 20 Favor = 60`), and the Alien push hint names your own roll, with
+  any dice you added and a private flag (`p alien5s2p + 1d6`). Wrath & Glory's difficulty
+  check says **SUCCESS** or **FAILURE** with the icons counted, the Alien stress reminder
+  no longer shows on every roll, and Vampire's messy critical and bestial failure say which
+  Hunger die caused them.
+
+## Fixed
+
+- A target, failure or botch count on a game system that reads its own result is refused
+  instead of ignored or misread: Forged in the Dark (`fitd2 t5`), Godbound (`gb t5`),
+  Daggerheart, Wild Words, Witcher, Cyberpunk Red, Hero System (`3hsh tl12` counted every
+  die) and plot dice. Before, `fitd2 t5` and `gb t5` rolled as if it wasn't there.
+- An exploding die on Daggerheart, a zero-dice Forged in the Dark roll, Witcher and
+  Cyberpunk Red is refused. Before, `dheart e` rolled until a die came up at its maximum,
+  then failed with an error. Plot dice with math and a target (`dp + 2 t5`) failed the same
+  way on some rolls. A keep or drop on Daggerheart (`dheart k1`) is refused too: it took
+  the Fear die off the total while the note still read both dice.
+- A second target after a success-counting roll is refused: `4cod t5`, `sr6 t5`, `6yz t5`,
+  `2lf4 t5` and `alien4 t5` added both counts together. A custom target the alias takes in
+  its word is pointed there: `sp4 t6` asks for `sp4t6`.
+- A slipped space in a game-system roll is refused instead of misread. `4cod 8` (meant as
+  `4cod8`, 8-again) added 8 to the success count, and now asks for `4cod8` or `4cod + 8`;
+  the success-counting aliases that take math do the same with a number after them and no
+  `+` or `-` (`sr6 2`, `ex5 8`); Vampire still adds it. `tdh4 b` counted botches instead
+  of rolling a Boon, with the Rating added to each die, and now asks for `tdh4b`. The
+  Darkest House refuses target, failure and botch counts (`tdh4 t5`).
+- A space slipped inside added dice is refused instead of read as a drop. `1d20 + 5 + 1 d4`
+  dropped the d20 and showed 6, and `6d10 t7 + 2 d10` counted one die of the six; both now
+  ask for `+ 1d4` / `+ 2d10`. A drop goes before the math: `4d6 d1 + 2`.
+- A Hero System roll with its dice count after it is refused with the right spelling:
+  `hsn 6` rolled one die plus 6, and now says to write `6hsn`.
+- Edge and Snag rolls take math like the plain roll: `+ess1d8 + 1d4` and
+  `+ess3d6s + 2 + 2` roll as `ess1d8 + 1d4` does. Before, they said "Invalid dice
+  expression: +". As a roll set, `3 +ess1d8+1d4` rolled one test plus 3 without its Edge;
+  it now rolls three Edge tests. A keep or explode after one (`+ess1d8 kl1`) is refused,
+  as after `+d20`.
+- A label shows once. A label in each part of a `;` roll (`(Attack) 1d20 + 5; (Damage)
+  1d8 + 3`), or after a flag (`p (Attack) 1d20 + 5`), was shown in the request line as
+  well as the label, and a private `;` roll's first line repeated every label but the
+  first.
+- A number in front of `dndstats` (`9 + dndstats`) is refused, as anything after it is.
+  Before, it rolled one `4d6 k3` and added the set count to the number.
+- Essence20 and The Darkest House refuse dice after `*` or `/`, as they refuse a number
+  there: `ess1d8 * 1d4` multiplied the d20 alone and then added the skill die.
+- Clearer messages for a number in front of a game-system roll (`2 + 6yz`), a malformed
+  A5E, Broken Empires, Cypher or Warhammer roll (`a5e +5 ex5`, `tbe60 hard + 5 + 2`,
+  `cs 3 + 1d6`, `3wh4+ + 2`, `3wh4+ -1`), a Conan roll set with math (`3 conan tn12 + 2`),
+  and advantage with a modifier after a number (`5 + +d20 kl1`). Each named a valid word as
+  invalid before.
+- A game-system roll with a space in the wrong place says how to write it: `alien 4`,
+  `sw 8` and `vtm 7h2` ask for `alien4`, `sw8` and `vtm7h2`, and `cs3`, `wng4d6` and
+  `gb3d8`, which need a space, ask for `cs 3`, `wng 4d6` and `gb 3d8`. Before, they said
+  "Invalid dice expression: alien".
+- A Warhammer roll with anything after it (`10wh3+ r1`) names your own pool, and shows how
+  to write it out for re-rolls: `10d6 t3 r1` re-rolls 1s.
+- A Hero System damage roll with a digit other than `1` after it (`2hsn2`, `2hsk2`) is
+  refused with the half-die spellings, `2hsn1` or `2.5hsn`. Before, `2hsn2` rolled plain
+  `2hsn` and dropped the digit.
+- A word after a roll without `!` (`1d20 + 5 fire`, `1d20 +5 to hit`) says to write
+  comments after `!`. Before, it was read as a modifier: "Invalid failure value in 'fire'".
+- Digits from other scripts (`４d6`) are refused as an invalid roll. Before, they gave
+  wrong messages such as "Maximum 500 dice allowed", and `2hsn１` rolled plain `2hsn`.
+- Vampire: The Masquerade refuses added dice and exploding, imploding, reroll and
+  advantage modifiers, as it already refused keep and drop. Before, it rolled its own pool
+  and dropped them without a word:
+  `vtm5h1 + 2d10` counted 5 dice, and `vtm5h1 e` never exploded. Put bonus dice in the
+  pool: `vtm7h2`.
+- Game systems that read each die as a d6 roll and take only d6s: Wild Words, Lasers &
+  Feelings, Forged in the Dark, Alien, Shadowrun, Wrath & Glory and Hero System. Before, a
+  d10 was read as a d6: `ww3 + 1d10` failed only when it came up 7 or more, `fitd2 + 1d10`
+  could say UNKNOWN, and `4d10 hsk` counted each d10 as BODY. Hero System also takes a d3,
+  its half die (`2hsn + 1d3` is `2.5hsn`).
+- Hero System takes only plain added dice: subtracted, multiplied and divided dice are
+  refused, and so are modifiers on added dice. Normal damage also refuses multiplying,
+  dividing, keep, drop and advantage. All of these got BODY wrong: `2hsn - 1d6` added the
+  subtracted die's BODY, `2hsk * 1d6` multiplied BODY by the die, `2hsn * 2` doubled STUN
+  but not BODY, `4d6 hsn kl2` counted the dropped dice's BODY, and `2hsn + 1d6 hsn` showed
+  the damage twice.
+- `kh3`, `dl1` and `dh1`, the keep and drop spellings of other dice bots, point to this
+  bot's: `4d6 kh3` says to write `k3`, and `2d20 dh1` to write `2d20 kl1`. Before, the
+  error didn't name this bot's spelling.
+
 ## [2.2.8] - 2026-12-16
 
 ## Fixed

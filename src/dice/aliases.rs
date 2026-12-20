@@ -35,7 +35,7 @@ use std::collections::HashMap;
 // is one die, as everywhere else (it rolled a d20 and read `d8` as "drop 8").
 // Added dice may omit the count too: `gb 1d8 + d6` rolls as `gb 1d8 + 1d6`.
 static GB_DICE_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(gbs?)\s+(\d*)d(\d+)((?:\s*[-+*/]\s*(?:\d*d\d+|\d+))*)$")
+    Regex::new(r"^(gbs?)\s+([0-9]*)d([0-9]+)((?:\s*[-+*/]\s*(?:[0-9]*d[0-9]+|[0-9]+))*)$")
         .expect("Failed to compile GB_DICE_REGEX")
 });
 
@@ -45,7 +45,7 @@ static GB_DICE_REGEX: Lazy<Regex> = Lazy::new(|| {
 // dice to it as an operand: the damage silently included a d20, and a keep
 // written after the dice kept the keyword's one die.
 static KEYWORD_DICE_UNREADABLE_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(gbs?|dh|wng(?:\s+w\d+)?(?:\s+dn\d+)?)\s+\d*d\d")
+    Regex::new(r"^(gbs?|dh|wng(?:\s+w[0-9]+)?(?:\s+dn[0-9]+)?)\s+[0-9]*d[0-9]")
         .expect("Failed to compile KEYWORD_DICE_UNREADABLE_REGEX")
 });
 
@@ -53,12 +53,12 @@ static KEYWORD_DICE_UNREADABLE_REGEX: Lazy<Regex> = Lazy::new(|| {
 // `conan 2d20`): the alias rolled its dice and the typed ones were added on top,
 // so `hsh 3d6` rolled six dice and `hsk 2d6` three.
 static OWN_DICE_KEYWORD_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(hs[nkh]|sil|mm|mnm|conan|age)\s+\d*d\d")
+    Regex::new(r"^(hs[nkh]|sil|mm|mnm|conan|age)\s+[0-9]*d[0-9]")
         .expect("Failed to compile OWN_DICE_KEYWORD_REGEX")
 });
 
 static GB_SIMPLE_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(gbs?)(?:\s*([+-]\s*\d+))?$").expect("Failed to compile GB_SIMPLE_REGEX")
+    Regex::new(r"^(gbs?)(?:\s*([+-]\s*[0-9]+))?$").expect("Failed to compile GB_SIMPLE_REGEX")
 });
 
 // `wng` and `dh` take trailing math (`+ 2`, `* 1d6`). Without it in the
@@ -67,111 +67,122 @@ static GB_SIMPLE_REGEX: Lazy<Regex> = Lazy::new(|| {
 // keywords after `!`: matching any word swallowed comments (`wng 4d6 !hi`).
 static WNG_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
-        r"^wng(?:\s+w(\d+))?(?:\s+dn(\d+))?\s+(\d*)d(\d+)((?:\s*[-+*/]\s*(?:\d*d\d+|\d+))*)(?:\s*!\s*(soak|exempt|dmg))?$",
+        r"^wng(?:\s+w([0-9]+))?(?:\s+dn([0-9]+))?\s+([0-9]*)d([0-9]+)((?:\s*[-+*/]\s*(?:[0-9]*d[0-9]+|[0-9]+))*)(?:\s*!\s*(soak|exempt|dmg))?$",
     )
     .expect("Failed to compile WNG_REGEX")
 });
 
 static SW_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^sw(\d+)$").expect("Failed to compile SW_REGEX"));
+    Lazy::new(|| Regex::new(r"^sw([0-9]+)$").expect("Failed to compile SW_REGEX"));
 
 static WNG_SIMPLE_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^wng(?:\s+w(\d+))?\s+(\d*)d(\d+)$").expect("Failed to compile WNG_SIMPLE_REGEX")
+    Regex::new(r"^wng(?:\s+w([0-9]+))?\s+([0-9]*)d([0-9]+)$")
+        .expect("Failed to compile WNG_SIMPLE_REGEX")
 });
 
 static COD_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(\d+)cod([89r]?)(?:\s*([+-]\s*\d+))?$").expect("Failed to compile COD_REGEX")
+    Regex::new(r"^([0-9]+)cod([89r]?)(?:\s*([+-]\s*[0-9]+))?$")
+        .expect("Failed to compile COD_REGEX")
 });
 
 static WOD_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(\d+)wod(\d+)(?:\s*([+-]\s*\d+))?$").expect("Failed to compile WOD_REGEX")
+    Regex::new(r"^([0-9]+)wod([0-9]+)(?:\s*([+-]\s*[0-9]+))?$")
+        .expect("Failed to compile WOD_REGEX")
 });
 
 static WOD_CANCEL_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(\d+)wod(\d+)c(?:\s*([+-]\s*\d+))?$").expect("Failed to compile WOD_CANCEL_REGEX")
+    Regex::new(r"^([0-9]+)wod([0-9]+)c(?:\s*([+-]\s*[0-9]+))?$")
+        .expect("Failed to compile WOD_CANCEL_REGEX")
 });
 
 static DH_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^dh\s+(\d*)d(\d+)((?:\s*[-+*/]\s*(?:\d*d\d+|\d+))*)$")
+    Regex::new(r"^dh\s+([0-9]*)d([0-9]+)((?:\s*[-+*/]\s*(?:[0-9]*d[0-9]+|[0-9]+))*)$")
         .expect("Failed to compile DH_REGEX")
 });
 
 static DF_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(\d+)df$").expect("Failed to compile DF_REGEX"));
+    Lazy::new(|| Regex::new(r"^([0-9]+)df$").expect("Failed to compile DF_REGEX"));
 
 static WH_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(\d+)wh(\d+)\+$").expect("Failed to compile WH_REGEX"));
+    Lazy::new(|| Regex::new(r"^([0-9]+)wh([0-9]+)\+$").expect("Failed to compile WH_REGEX"));
 
 static DD_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^dd(\d)(\d)$").expect("Failed to compile DD_REGEX"));
+    Lazy::new(|| Regex::new(r"^dd([0-9])([0-9])$").expect("Failed to compile DD_REGEX"));
 
 static ADV_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^([+-])d(\d+)$").expect("Failed to compile ADV_REGEX"));
+    Lazy::new(|| Regex::new(r"^([+-])d([0-9]+)$").expect("Failed to compile ADV_REGEX"));
 
 static PERC_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(\d+)d%$").expect("Failed to compile PERC_REGEX"));
+    Lazy::new(|| Regex::new(r"^([0-9]+)d%$").expect("Failed to compile PERC_REGEX"));
 
 static SR_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^sr(\d+)$").expect("Failed to compile SR_REGEX"));
+    Lazy::new(|| Regex::new(r"^sr([0-9]+)$").expect("Failed to compile SR_REGEX"));
 
 static SP_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^sp(\d+)(?:t(\d+))?$").expect("Failed to compile SP_REGEX"));
+    Lazy::new(|| Regex::new(r"^sp([0-9]+)(?:t([0-9]+))?$").expect("Failed to compile SP_REGEX"));
 
 static YZ_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(\d+)yz$").expect("Failed to compile YZ_REGEX"));
+    Lazy::new(|| Regex::new(r"^([0-9]+)yz$").expect("Failed to compile YZ_REGEX"));
 
 static SNM_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^snm(\d+)$").expect("Failed to compile SNM_REGEX"));
+    Lazy::new(|| Regex::new(r"^snm([0-9]+)$").expect("Failed to compile SNM_REGEX"));
 
-static D6S_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^d6s(\d+)(\s*\+\s*\d+)?$").expect("Failed to compile D6S_REGEX"));
+static D6S_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^d6s([0-9]+)(\s*\+\s*[0-9]+)?$").expect("Failed to compile D6S_REGEX")
+});
 
-static HS_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(\d+(?:\.\d+)?)hs([nkh])$").expect("Failed to compile HS_REGEX"));
+static HS_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^([0-9]+(?:\.[0-9]+)?)hs([nkh])$").expect("Failed to compile HS_REGEX")
+});
 
-static HS_FRAC_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(\d+)hs([nkh])(\d+)$").expect("Failed to compile HS_FRAC_REGEX"));
+static HS_FRAC_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^([0-9]+)hs([nkh])([0-9]+)$").expect("Failed to compile HS_FRAC_REGEX")
+});
 
 static EX_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ex(\d+)(?:t(\d+))?$").expect("Failed to compile EX_REGEX"));
+    Lazy::new(|| Regex::new(r"^ex([0-9]+)(?:t([0-9]+))?$").expect("Failed to compile EX_REGEX"));
 
 static OL_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^ol(\d{1,2})(?:\s*([ad])(\d+))?$").expect("Failed to compile OL_REGEX")
+    Regex::new(r"^ol([0-9]{1,2})(?:\s*([ad])([0-9]+))?$").expect("Failed to compile OL_REGEX")
 });
 
 // Exalted with custom target and double success: ex5t8ds10 → 5d10 t8ds10
-static EX_T_DS_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ex(\d+)t(\d+)ds(\d+)$").expect("Failed to compile EX_T_DS_REGEX"));
+static EX_T_DS_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^ex([0-9]+)t([0-9]+)ds([0-9]+)$").expect("Failed to compile EX_T_DS_REGEX")
+});
 
 // Custom target + double (short form): ex5t8d9 → 5d10 t8ds9
-static EX_T_D_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ex(\d+)t(\d+)d(\d+)$").expect("Failed to compile EX_T_D_REGEX"));
+static EX_T_D_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^ex([0-9]+)t([0-9]+)d([0-9]+)$").expect("Failed to compile EX_T_D_REGEX")
+});
 
 // Exalted with double success short form: ex7d8 → 7d10 t7ds8
 static EX_D_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ex(\d+)d(\d+)$").expect("Failed to compile EX_D_REGEX"));
+    Lazy::new(|| Regex::new(r"^ex([0-9]+)d([0-9]+)$").expect("Failed to compile EX_D_REGEX"));
 
-static EX_DS_FULL_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ex(\d+)d(\d+)t(\d+)$").expect("Failed to compile EX_DS_FULL_REGEX"));
+static EX_DS_FULL_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^ex([0-9]+)d([0-9]+)t([0-9]+)$").expect("Failed to compile EX_DS_FULL_REGEX")
+});
 
-static EX_DS_SIMPLE_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ex(\d+)ds(\d+)$").expect("Failed to compile EX_DS_SIMPLE_REGEX"));
+static EX_DS_SIMPLE_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^ex([0-9]+)ds([0-9]+)$").expect("Failed to compile EX_DS_SIMPLE_REGEX")
+});
 
 static ED_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ed(\d+)$").expect("Failed to compile ED_REGEX"));
+    Lazy::new(|| Regex::new(r"^ed([0-9]+)$").expect("Failed to compile ED_REGEX"));
 
 static ED4E_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ed4e(\d+)$").expect("Failed to compile ED4E_REGEX"));
+    Lazy::new(|| Regex::new(r"^ed4e([0-9]+)$").expect("Failed to compile ED4E_REGEX"));
 
 static DND_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(attack|skill|save)(\s*[+-]\s*\d+)?$").expect("Failed to compile DND_REGEX")
+    Regex::new(r"^(attack|skill|save)(\s*[+-]\s*[0-9]+)?$").expect("Failed to compile DND_REGEX")
 });
 
 // Any number of edge and trouble words: `mm e e e` is three edges. Capping it at
 // two left a third `e` to the parser, which read every `e` as a generic explode
 // the Marvel roller ignores, so `mm e e e` rolled with no edge at all.
 static MM_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^mm(?:\s+\d*[et])*$").expect("Failed to compile MM_REGEX"));
+    Lazy::new(|| Regex::new(r"^mm(?:\s+[0-9]*[et])*$").expect("Failed to compile MM_REGEX"));
 
 // A Marvel roll followed by math, spaced or glued: `mm e + 5`, `mm e +5`, `mm 2e-1d4`.
 // Splitting only on ` + ` left `mm e +5` to the parser, which read the `e` as a
@@ -183,45 +194,67 @@ static MM_REGEX: Lazy<Regex> =
 // `split_marvel_words`: left in, the parser read that `e` as a generic explode
 // and the edge was lost.
 static MM_MATH_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(mm(?:\s+\d*[et])*)\s*([-+*/][^;!]*?)\s*$")
+    Regex::new(r"^(mm(?:\s+[0-9]*[et])*)\s*([-+*/][^;!]*?)\s*$")
         .expect("Failed to compile MM_MATH_REGEX")
 });
 
 static CPR_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^cpr(?:\s*([+-]\s*\d+))?$").expect("Failed to compile CPR_REGEX"));
+    Lazy::new(|| Regex::new(r"^cpr(?:\s*([+-]\s*[0-9]+))?$").expect("Failed to compile CPR_REGEX"));
 
 // Cyberpunk Red damage: cpd3 -> 3d6 cpd. Distinct from `cpr` (the 1d10 skill
 // check) at the third character, so neither is a prefix of the other.
 static CPD_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^cpd(\d+)(?:\s*([+-]\s*\d+))?$").expect("Failed to compile CPD_REGEX")
+    Regex::new(r"^cpd([0-9]+)(?:\s*([+-]\s*[0-9]+))?$").expect("Failed to compile CPD_REGEX")
 });
 
 static WIT_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^wit(?:\s*([+-]\s*\d+))?$").expect("Failed to compile WIT_REGEX"));
+    Lazy::new(|| Regex::new(r"^wit(?:\s*([+-]\s*[0-9]+))?$").expect("Failed to compile WIT_REGEX"));
 
 // Warhammer Fantasy Roleplay 4e: wfrp67 -> 1d100 wfrp67. Difficulty modifiers
 // adjust the target rather than the roll (WFRP is roll-under), so `wfrp67 + 20`
 // folds into a target of 87 at expansion time rather than reaching the total.
 static WFRP_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^wfrp(\d+)(?:\s*([+-])\s*(\d+))?$").expect("Failed to compile WFRP_REGEX")
+    Regex::new(r"^wfrp([0-9]+)(?:\s*([+-])\s*([0-9]+))?$").expect("Failed to compile WFRP_REGEX")
 });
 
 static TBE_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^tbe(\d+)(e\d+)?(.*)$").expect("Failed to compile TBE_REGEX"));
+    Lazy::new(|| Regex::new(r"^tbe([0-9]+)(e[0-9]+)?(.*)$").expect("Failed to compile TBE_REGEX"));
 
 static TBE_OPTION_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
-        r"^(?:\s*(simple|easy|medium|challenging|hard|severe)\b|\s*([+-])\s*(\d+)|\s+favor(\d+)\b)",
+        r"^(?:\s*(simple|easy|medium|challenging|hard|severe)\b|\s*([+-])\s*([0-9]+)|\s+favor([0-9]+)\b)",
     )
     .expect("Failed to compile TBE_OPTION_REGEX")
 });
 
 static CS_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^cs\s+(\d+)(?:\s*([+-]\s*\d+))?$").expect("Failed to compile CS_REGEX")
+    Regex::new(r"^cs\s+([0-9]+)(?:\s*([+-]\s*[0-9]+))?$").expect("Failed to compile CS_REGEX")
 });
 
 static BNW_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^bnw(\d+)$").expect("Failed to compile BNW_REGEX"));
+    Lazy::new(|| Regex::new(r"^bnw([0-9]+)$").expect("Failed to compile BNW_REGEX"));
+
+// A Hero System roll with its dice count after it (`hsn 6`)
+static HERO_SPACED_COUNT_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^hs([nkh])\s+([0-9]+(?:\.[0-9]+)?)(?:$|[\s+*/-])")
+        .expect("Failed to compile HERO_SPACED_COUNT_REGEX")
+});
+
+// The words that start an A5E, Broken Empires, Cypher or Warhammer roll, for
+// a roll that starts with one but matched no alias (`alias_shape_refusal`)
+static A5E_START_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^[+-]?a5e").expect("Failed to compile A5E_START_REGEX"));
+// Only with a difficulty word or a spaced expertise (`tbe65 e4`), which plain
+// parsing can't read: other Broken Empires mistakes have their own message
+// (`favor4`, a repeated `favor`).
+static TBE_START_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^tbe[0-9].*\b(?:simple|easy|medium|challenging|hard|severe|e[0-9]+)\b")
+        .expect("Failed to compile TBE_START_REGEX")
+});
+static CS_START_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^cs\s+[0-9]").expect("Failed to compile CS_START_REGEX"));
+static WH_START_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^([0-9]+)wh([0-9]+)\+").expect("Failed to compile WH_START_REGEX"));
 
 // An alias written with a space before its number (`ms 45`, `cd 4`, `conan 4`,
 // `sil 3`). Each of these aliases also rolls bare, and a bare number after a roll
@@ -265,14 +298,14 @@ pub(crate) fn glue_spaced_alias_numbers(dice_text: &str) -> String {
 
 // The d20 count of a Conan roll, in range or not (`conan12`, `conan 12` glued)
 static CONAN_COUNT_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^conan(\d+)").expect("Failed to compile CONAN_COUNT_REGEX"));
+    Lazy::new(|| Regex::new(r"^conan([0-9]+)").expect("Failed to compile CONAN_COUNT_REGEX"));
 
 static CONAN_SKILL_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^conan([1-9])$").expect("Failed to compile CONAN_SKILL_REGEX"));
 
 // Packed skill test: conan tn12f3 written as one token (conan2tn12f3 = 2d20 tn12f3)
 static CONAN_TN_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^conan([1-9])?(tn\d+(?:f\d+)?(?:c\d+)?)$")
+    Regex::new(r"^conan([1-9])?(tn[0-9]+(?:f[0-9]+)?(?:c[0-9]+)?)$")
         .expect("Failed to compile CONAN_TN_REGEX")
 });
 
@@ -284,28 +317,28 @@ pub(crate) fn is_conan_skill_test(input: &str) -> bool {
 }
 
 static CONAN_COMBAT_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^cd(\d+)$").expect("Failed to compile CONAN_COMBAT_REGEX"));
+    Lazy::new(|| Regex::new(r"^cd([0-9]+)$").expect("Failed to compile CONAN_COMBAT_REGEX"));
 
 // Combined attack patterns (conan3cd4 = 3d20 skill + 4d6 combat)
 static CONAN_COMBINED_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^conan([1-9])cd(\d+)$").expect("Failed to compile CONAN_COMBINED_REGEX")
+    Regex::new(r"^conan([1-9])cd([0-9]+)$").expect("Failed to compile CONAN_COMBINED_REGEX")
 });
 
 static SIL_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^sil(\d+)$").expect("Failed to compile SIL_REGEX"));
+    Lazy::new(|| Regex::new(r"^sil([0-9]+)$").expect("Failed to compile SIL_REGEX"));
 
 // D6 Legends with no dice, alone or before math (`0d6l`, `0d6l + 2`)
 static D6L_ZERO_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^0+d6l(?:$|[\s+*/-])").expect("Failed to compile D6L_ZERO_REGEX"));
 
 static D6L_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(\d+)d6l$").expect("Failed to compile D6L_REGEX"));
+    Lazy::new(|| Regex::new(r"^([0-9]+)d6l$").expect("Failed to compile D6L_REGEX"));
 
 static VTM5_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^vtm(\d+)h(\d+)$").expect("Failed to compile VTM5_REGEX"));
+    Lazy::new(|| Regex::new(r"^vtm([0-9]+)h([0-9]+)$").expect("Failed to compile VTM5_REGEX"));
 
 static LF_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(\d+)lf(\d+)([lf]?)$").expect("Failed to compile LF_REGEX"));
+    Lazy::new(|| Regex::new(r"^([0-9]+)lf([0-9]+)([lf]?)$").expect("Failed to compile LF_REGEX"));
 
 // Daggerheart RPG system
 static DAGGERHEART_PLAYER_REGEX: Lazy<Regex> =
@@ -314,58 +347,54 @@ static DAGGERHEART_PLAYER_REGEX: Lazy<Regex> =
 static DAGGERHEART_GM_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^dheartgm$").expect("Failed to compile DAGGERHEART_GM_REGEX"));
 
-static A5E_BASIC_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(?i)a5e\s*([+-]?\d+)?\s*ex([1-3]|4|6|8|10|12|20|100)$")
-        .expect("Failed to compile A5E_BASIC_REGEX")
-});
-
-static A5E_ADV_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(?i)\+a5e\s*([+-]?\d+)?\s*ex([1-3]|4|6|8|10|12|20|100)$")
-        .expect("Failed to compile A5E_ADV_REGEX")
-});
-
-static A5E_DIS_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(?i)-a5e\s*([+-]?\d+)?\s*ex([1-3]|4|6|8|10|12|20|100)$")
-        .expect("Failed to compile A5E_DIS_REGEX")
+// A5E: optional advantage/disadvantage sign, bonus, expertise die, then math
+// or added dice (`a5e +5 ex1 + 1d4`): Bless adds a d4 to attack rolls and
+// saving throws on top of an expertise die.
+static A5E_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(
+        r"^(?i)([+-])?a5e\s*([+-]?[0-9]+)?\s*ex([1-3]|4|6|8|10|12|20|100)((?:\s*[-+*/]\s*[0-9]*d?[0-9]+)*)$",
+    )
+    .expect("Failed to compile A5E_REGEX")
 });
 
 static ALIEN_BASIC_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(?i)alien(\d+)$").expect("Failed to compile ALIEN_BASIC_REGEX"));
+    Lazy::new(|| Regex::new(r"^(?i)alien([0-9]+)$").expect("Failed to compile ALIEN_BASIC_REGEX"));
 
 static ALIEN_STRESS_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(?i)alien(\d+)s(\d+)$").expect("Failed to compile ALIEN_STRESS_REGEX")
+    Regex::new(r"^(?i)alien([0-9]+)s([0-9]+)$").expect("Failed to compile ALIEN_STRESS_REGEX")
 });
 
 static ALIEN_PUSH_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^(?i)alien(\d+)s(\d+)p$").expect("Failed to compile ALIEN_PUSH_REGEX")
+    Regex::new(r"^(?i)alien([0-9]+)s([0-9]+)p$").expect("Failed to compile ALIEN_PUSH_REGEX")
 });
 
 static FITD_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(?i)fitd(\d+)$").expect("Failed to compile FITD_REGEX"));
+    Lazy::new(|| Regex::new(r"^(?i)fitd([0-9]+)$").expect("Failed to compile FITD_REGEX"));
 
 static WILD_WORLDS_BASIC_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ww(\d+)$").expect("Failed to compile WILD_WORLDS_BASIC_REGEX"));
+    Lazy::new(|| Regex::new(r"^ww([0-9]+)$").expect("Failed to compile WILD_WORLDS_BASIC_REGEX"));
 
-static WILD_WORLDS_CUT_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^ww(\d+)c(\d+)$").expect("Failed to compile WILD_WORLDS_CUT_REGEX"));
+static WILD_WORLDS_CUT_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^ww([0-9]+)c([0-9]+)$").expect("Failed to compile WILD_WORLDS_CUT_REGEX")
+});
 
 static MNM_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^mnm(?:\s*([+-]\s*\d+))?$").expect("Failed to compile MNM_REGEX"));
+    Lazy::new(|| Regex::new(r"^mnm(?:\s*([+-]\s*[0-9]+))?$").expect("Failed to compile MNM_REGEX"));
 
 static MS_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^([+-])?ms(\d+)?((?:\s*[+-]\s*\d+)*)$").expect("Failed to compile MS_REGEX")
+    Regex::new(r"^([+-])?ms([0-9]+)?((?:\s*[+-]\s*[0-9]+)*)$").expect("Failed to compile MS_REGEX")
 });
 
 static MS_BONUS_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"([+-])\s*(\d+)").expect("Failed to compile MS_BONUS_REGEX"));
+    Lazy::new(|| Regex::new(r"([+-])\s*([0-9]+)").expect("Failed to compile MS_BONUS_REGEX"));
 
 static DP_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(\d+)dp$").expect("Failed to compile DP_REGEX"));
+    Lazy::new(|| Regex::new(r"^([0-9]+)dp$").expect("Failed to compile DP_REGEX"));
 
 // Essence20: optional Edge/Snag sign, skill die, optional specialization `s`,
 // optional flat modifier — `ess1d8`, `essd8`, `ess2d8s`, `+ess3d6`, `-ess1d10 +2`
 static ESS_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^([+-])?ess(\d*)d(\d+)(s)?(?:\s*([+-]\s*\d+))?$")
+    Regex::new(r"^([+-])?ess([0-9]*)d([0-9]+)(s)?(?:\s*([+-]\s*[0-9]+))?$")
         .expect("Failed to compile ESS_REGEX")
 });
 
@@ -373,7 +402,8 @@ static ESS_REGEX: Lazy<Regex> = Lazy::new(|| {
 // "call upon the house" (`c`), optional flat modifier —
 // `tdh4`, `tdh4b`, `tdh4n`, `tdh4c`, `tdh4bc`, `tdh4 +1`
 static TDH_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^tdh(\d+)([bn])?(c)?(?:\s*([+-]\s*\d+))?$").expect("Failed to compile TDH_REGEX")
+    Regex::new(r"^tdh([0-9]+)([bn])?(c)?(?:\s*([+-]\s*[0-9]+))?$")
+        .expect("Failed to compile TDH_REGEX")
 });
 
 // Aliases with no parameters, matched on the whole input
@@ -736,10 +766,8 @@ fn expand_parameterized_alias(input: &str) -> Option<String> {
                 let kind = if damage_type == "k" { "hsk" } else { "hsn" };
                 return process_hero_system_dice(&format!("{dice_count}.5"), damage_type, kind);
             }
-            ("n", _) => {
-                // Other fractions have no meaning; kept as plain dice
-                format!("{dice_count}d6 hsn")
-            }
+            // Other digits after `hsn`/`hsk` mean nothing; refused by
+            // hero_fraction_refusal (`2hsn2` rolled plain 2d6 and lost the digit)
             ("h", _) => {
                 // Healing ignores fraction modifier
                 if let Ok(count) = dice_count.parse::<u32>() {
@@ -1366,74 +1394,37 @@ fn marvel_roll<'a>(words: impl Iterator<Item = &'a str>) -> String {
 /// Concise syntax assuming d20 by default:
 /// - a5e +5 ex1 → 1d20+5 + 1d4
 /// - a5e ex2 → 1d20 + 1d6 (no modifier)
-/// - +a5e +5 ex1 → 2d20 k1+5 + 1d4 (advantage)
+/// - +a5e +5 ex1 → 2d20 k1+5 + 1d4 (advantage: only the d20 is rolled twice)
 /// - -a5e +5 ex1 → 2d20 kl1+5 + 1d4 (disadvantage)
+/// - a5e +5 ex1 + 1d4 → 1d20+5 + 1d4 + 1d4 (math after it, as after any roll)
 pub fn expand_a5e_alias(input: &str) -> Option<String> {
-    let input = input.trim();
+    let captures = A5E_REGEX.captures(input.trim())?;
 
-    // Determine expertise die size
-    let get_expertise_die = |ed_value: &str| -> Option<&str> {
-        match ed_value {
-            "1" => Some("1d4"),     // Level 1 expertise = d4
-            "2" => Some("1d6"),     // Level 2 expertise = d6
-            "3" => Some("1d8"),     // Level 3 expertise = d8
-            "4" => Some("1d4"),     // Explicit d4
-            "6" => Some("1d6"),     // Explicit d6
-            "8" => Some("1d8"),     // Explicit d8
-            "10" => Some("1d10"),   // Explicit d10 (house rules)
-            "12" => Some("1d12"),   // Explicit d12 (house rules)
-            "20" => Some("1d20"),   // Explicit d20 (house rules)
-            "100" => Some("1d100"), // Explicit d100 (house rules)
-            _ => None,
-        }
+    let expertise_die = match &captures[3] {
+        "1" | "4" => "1d4", // Level 1 expertise, or an explicit d4
+        "2" | "6" => "1d6", // Level 2 expertise, or an explicit d6
+        "3" | "8" => "1d8", // Level 3 expertise, or an explicit d8
+        "10" => "1d10",     // Explicit d10 (house rules)
+        "12" => "1d12",     // Explicit d12 (house rules)
+        "20" => "1d20",     // Explicit d20 (house rules)
+        "100" => "1d100",   // Explicit d100 (house rules)
+        _ => return None,
     };
 
-    // Helper function to process A5E captures and eliminate duplication
-    let process_a5e_captures =
-        |captures: regex::Captures, roll_type: A5eRollType| -> Option<String> {
-            // The regex accepts the bonus unsigned (`a5e 5 ex1`), and gluing
-            // that onto the dice made `1d205` or a keep of `k15`: read it as +5.
-            let modifier = match captures.get(1).map(|m| m.as_str()) {
-                Some(signed) if signed.starts_with(['+', '-']) => signed.to_string(),
-                Some(unsigned) => format!("+{unsigned}"),
-                None => String::new(),
-            };
-            let ed_value = captures.get(2)?.as_str();
-
-            if let Some(expertise_die) = get_expertise_die(ed_value) {
-                let base_roll = match roll_type {
-                    A5eRollType::Basic => format!("1d20{modifier}"),
-                    A5eRollType::Advantage => format!("2d20 k1{modifier}"),
-                    A5eRollType::Disadvantage => format!("2d20 kl1{modifier}"),
-                };
-                return Some(format!("{base_roll} + {expertise_die}"));
-            }
-            None
-        };
-
-    // Define roll type enum to avoid duplication
-    enum A5eRollType {
-        Basic,
-        Advantage,
-        Disadvantage,
-    }
-
-    // Check for advantage A5E
-    if let Some(captures) = A5E_ADV_REGEX.captures(input) {
-        return process_a5e_captures(captures, A5eRollType::Advantage);
-    }
-
-    // Check for disadvantage A5E
-    if let Some(captures) = A5E_DIS_REGEX.captures(input) {
-        return process_a5e_captures(captures, A5eRollType::Disadvantage);
-    }
-
-    // Check for basic A5E
-    if let Some(captures) = A5E_BASIC_REGEX.captures(input) {
-        return process_a5e_captures(captures, A5eRollType::Basic);
-    }
-
-    None
+    // The regex accepts the bonus unsigned (`a5e 5 ex1`), and gluing that onto
+    // the dice made `1d205` or a keep of `k15`: read it as +5.
+    let modifier = match captures.get(2).map(|m| m.as_str()) {
+        Some(signed) if signed.starts_with(['+', '-']) => signed.to_string(),
+        Some(unsigned) => format!("+{unsigned}"),
+        None => String::new(),
+    };
+    let d20 = match captures.get(1).map(|m| m.as_str()) {
+        Some("+") => "2d20 k1",
+        Some("-") => "2d20 kl1",
+        _ => "1d20",
+    };
+    let math = &captures[4];
+    Some(format!("{d20}{modifier} + {expertise_die}{math}"))
 }
 
 /// The dice count of `gb d8`, `dh d10` or `wng d6`, which players write for one
@@ -1453,12 +1444,15 @@ pub fn alias_refusal(input: &str) -> Option<String> {
         .or_else(|| conan_count_refusal(input))
         .or_else(|| alias_range_refusal(input))
         .or_else(|| dndstats_refusal(input))
+        .or_else(|| hero_spaced_count_refusal(input))
+        .or_else(|| hero_fraction_refusal(input))
+        .or_else(|| alias_shape_refusal(input))
         // As `0d6` and the glued `0d6l+2` say; the alias didn't match, so
         // `0d6l` said "Unable to parse combined modifier: 'l'"
         .or_else(|| {
             D6L_ZERO_REGEX
                 .is_match(&input.trim().to_lowercase())
-                .then(|| "Cannot roll 0 dice".to_string())
+                .then(|| "Roll at least 1 die, like `5d6l`".to_string())
         })
 }
 
@@ -1481,8 +1475,8 @@ fn alias_range_refusal(input: &str) -> Option<String> {
     ];
     if exalted.iter().any(|regex| regex.is_match(word)) {
         return Some(
-            "An Exalted pool needs at least 1 die, a target (`t#`, 7 if not written) of 1-10, \
-             and a double success (`d#` or `ds#`) of 1-10 no lower than the target: `ex7t8d9`"
+            "Write an Exalted roll like `ex7`, `ex7t8` or `ex7t8d9`: at least 1 die, a target \
+             from 1 to 10, and a double success no lower than the target"
                 .to_string(),
         );
     }
@@ -1495,7 +1489,96 @@ fn alias_range_refusal(input: &str) -> Option<String> {
     }
     SIL_REGEX
         .is_match(word)
-        .then(|| "Silhouette rolls 1 to 10 dice (`sil3`)".to_string())
+        .then(|| "Silhouette rolls 1 to 10 dice, like `sil3`".to_string())
+}
+
+/// `hsn 6` rolled one die + 6 and read BODY from that one die: a bare number
+/// after a roll is `+ N`, and Hero writes its dice count in front (`6hsn`).
+fn hero_spaced_count_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let captures = HERO_SPACED_COUNT_REGEX.captures(&input)?;
+    // The number after `hsh` is no dice count: a to-hit roll is always 3d6
+    if &captures[1] == "h" {
+        return Some("A Hero System to-hit roll is always 3d6: write `hsh`".to_string());
+    }
+    let count = &captures[2];
+    let whole_dice = count.split('.').next().unwrap_or(count);
+    match whole_dice.parse::<u32>() {
+        // `0`, `0.0`: no dice, while `0.5hsn` is half a die
+        _ if count.chars().all(|c| c == '0' || c == '.') => {
+            return Some(format!(
+                "Roll at least half a die, like `0.5hs{}`",
+                &captures[1]
+            ));
+        }
+        Ok(dice) if dice <= super::MAX_DICE => {}
+        _ => return Some(format!("Roll at most {} dice at once", super::MAX_DICE)),
+    }
+    Some(match &captures[1] {
+        "k" => format!("Write the dice count in front: `{count}hsk` is {count}d6 killing damage"),
+        _ => format!("Write the dice count in front: `{count}hsn` is {count}d6 normal damage"),
+    })
+}
+
+/// The only digit Hero damage takes after its letters is `1`, the half die
+/// (`2hsn1` = `2.5hsn`): `2hsn2` rolled plain 2d6 and dropped the digit, and
+/// `2hsk2` said "Invalid dice expression: 2hsk2".
+fn hero_fraction_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    // The alias word alone: math may follow it (`2hsn2 + 3`, `2hsn2+3`)
+    let word = input.split_whitespace().next()?;
+    let word = word.split(['+', '-', '*', '/']).next()?;
+    let captures = HS_FRAC_REGEX.captures(word)?;
+    let (count, kind) = (&captures[1], &captures[2]);
+    (kind != "h" && &captures[3] != "1").then(|| {
+        format!(
+            "Write half a die as `{count}hs{kind}1` or `{count}.5hs{kind}`; \
+             no other number goes after `hs{kind}`"
+        )
+    })
+}
+
+/// An alias whose word was typed but whose shape wasn't fell back to plain
+/// parsing and blamed a valid word: `a5e +5 ex5` said "Invalid dice
+/// expression: a5e", `tbe60 hard + 5 + 2` "Unknown modifier: hard".
+fn alias_shape_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    if expand_alias(&input).is_some() {
+        return None;
+    }
+    // A Warhammer roll takes nothing after it. Re-rolls are written on the plain
+    // dice it stands for: "Re-roll hit rolls of 1" (the 40k core rules use it as
+    // their example ability, 02.03.01) is `r1`. Only re-rolls are pointed there:
+    // math after a target goes on the success count (`10d6 t3 - 1` takes a hit
+    // away), while a -1 to hit modifies each die, so pointing math there would
+    // roll something else.
+    if let Some(captures) = WH_START_REGEX.captures(&input) {
+        let (dice, target) = (&captures[1], &captures[2]);
+        return Some(format!(
+            "A Warhammer roll (`{dice}wh{target}+`) takes nothing after it; for re-rolls, \
+             write the dice out: `{dice}d6 t{target} r1` re-rolls 1s"
+        ));
+    }
+    let shapes: [(&Lazy<Regex>, &str); 3] = [
+        (
+            &A5E_START_REGEX,
+            "Write an A5E roll like `a5e +5 ex1`: a bonus, then expertise `ex1` to `ex3` (or a \
+             die size like `ex8`), then any math",
+        ),
+        (
+            &TBE_START_REGEX,
+            "Write a Broken Empires test like `tbe55e2 hard + 10 favor2`: at most one \
+             difficulty, one bonus and one Favor",
+        ),
+        (
+            &CS_START_REGEX,
+            "A Cypher task is a level from 1 to 10 with at most one bonus: `cs 3 + 1`",
+        ),
+    ];
+    shapes
+        .into_iter()
+        .find(|(start, _)| start.is_match(&input))
+        .map(|(_, refusal)| refusal.to_string())
 }
 
 /// `dndstats` is six sets of `4d6 k3` on its own. With anything after it, the
@@ -1523,7 +1606,7 @@ fn conan_count_refusal(input: &str) -> Option<String> {
         .map(|n| format!("; a Target Number is written `tn{n}`"))
         .unwrap_or_default();
     Some(format!(
-        "A Conan roll uses 1 to {} d20s (`conan4`){target_hint}",
+        "A Conan roll uses 1 to {} d20s, like `conan4`{target_hint}",
         super::CONAN_MAX_POOL
     ))
 }
@@ -1535,8 +1618,12 @@ fn vtm_hunger_refusal(input: &str) -> Option<String> {
     let captures = VTM5_REGEX.captures(&input)?;
     let pool = captures[1].parse::<u32>().ok()?;
     let hunger = captures[2].parse::<u32>().ok()?;
-    (hunger > pool && (1..=30).contains(&pool))
-        .then(|| format!("VtM Hunger dice ({hunger}) can't be more than the pool ({pool})"))
+    (hunger > pool && (1..=30).contains(&pool)).then(|| {
+        format!(
+            "Hunger dice ({hunger}) can't be more than the pool ({pool}), like `vtm{pool}h{}`",
+            pool.min(5)
+        )
+    })
 }
 
 /// Godbound takes dice and math after its keyword; any other modifier there
@@ -1551,7 +1638,7 @@ fn keyword_dice_refusal(input: &str) -> Option<String> {
     }
     if let Some(captures) = OWN_DICE_KEYWORD_REGEX.captures(&input) {
         return Some(format!(
-            "`{}` rolls its own dice; write it without dice after it",
+            "`{}` rolls its own dice; write it alone, without dice after it",
             &captures[1]
         ));
     }
@@ -1586,8 +1673,19 @@ fn keyword_dice_refusal(input: &str) -> Option<String> {
     } else {
         example
     };
+    // Wrath & Glory counts Icons, so it takes no math to show
+    let math = if keyword.starts_with("wng") {
+        ""
+    } else {
+        " and math"
+    };
+    let tail = if keyword.starts_with("wng") {
+        ""
+    } else {
+        " + 2"
+    };
     Some(format!(
-        "After `{keyword}` write only dice and math (`{keyword} {example} + 2`){before}"
+        "After `{keyword}` write only dice{math}, like `{keyword} {example}{tail}`{before}"
     ))
 }
 
@@ -1858,7 +1956,8 @@ fn mothership_target_refusal(input: &str) -> Option<String> {
     let input = input.trim().to_lowercase();
     let captures = MS_REGEX.captures(&input)?;
     let target = mothership_folded_target(&captures)?;
-    (target < 1).then(|| format!("Mothership target can't be below 1, got {target}"))
+    (target < 1)
+        .then(|| format!("That makes the Mothership target {target}; it must be at least 1"))
 }
 
 fn expand_mothership_alias(input: &str) -> Option<String> {
