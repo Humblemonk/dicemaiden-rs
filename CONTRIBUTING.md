@@ -70,11 +70,13 @@ src/
 ├── database.rs         # SQLite shard statistics — prepared statements only
 ├── guild_counts.rs     # Server/member counts for stats (no Serenity cache)
 ├── help_text.rs        # Shared help text for all help commands
+├── shard_env.rs        # Sharding environment variables, checked before startup
 ├── lib.rs              # Exposes internals to the test suite
 ├── dice/
 │   ├── mod.rs          # Core types: DiceRoll, RollResult, Modifier enum
 │   ├── parser.rs       # Expression string → Vec<DiceRoll>; syntax validation
 │   ├── roller.rs       # Roll execution and modifier application → Vec<RollResult>
+│   ├── budget.rs       # Per-request dice cap (50,000)
 │   ├── rng.rs          # Cryptographically secure RNG, multiple entropy sources
 │   └── aliases.rs      # Game system shorthand → standard expression expansion
 └── commands/
@@ -103,7 +105,7 @@ Before you change how an input behaves, ask whether someone playing that game wo
 
 A change to how a game system rolls needs the publisher's rulebook or SRD behind it, read directly — fan wikis, transcriptions and search summaries have been wrong before. If you can't reach an official source, open an issue describing what you suspect instead of changing the code.
 
-When you review code, look for the serious bugs before anything else. The worst kind can bring the bot down or be abused by a user: a roll that crashes or hangs, a startup that fails in one of the sharding modes, a reply that pings a whole server, or `/purge` deleting without permission. Next come rolls a player would really type that silently give the wrong result, and documented rolls that stop working. After those, minor bugs in rolls people do make, such as a misleading message, a wrong display or a stats figure that is off. Last of all are tidying and documentation. Inputs nobody would type aren't on this list at all, unless one crashes or hangs the bot, which puts it at the top. Wrong stats or display that only appears under contradictory sharding settings (`USE_AUTOSHARDING` together with `SHARD_START`) is operator misconfiguration, not a bug, unless it crashes shards or damages another process's data. Zero bugs means none of these known in rolls players actually make. Every finding names the roll a player would type and the evidence that they would (`roll_syntax.md`, `/help`, the Ruby readme, the rulebook); fuzz, grid and oracle output is a lead, not a finding, and from it only a crash or hang counts unless a player would type that roll. Deliberate design, feature requests, suspicions waiting on a rulebook and rules-correct rolls that ignore an alias number with no effect (see above) don't count. Mention the minor and last-place findings briefly, and agree on them before spending time on fixes.
+When you review code, look for the serious bugs before anything else. The worst kind can bring the bot down or be abused by a user: a roll that crashes or hangs, a startup that fails in one of the sharding modes, a reply that pings a whole server, or `/purge` deleting without permission. Next come rolls a player would really type that silently give the wrong result, and documented rolls that stop working. After those, minor bugs in rolls people do make, such as a misleading message, a wrong display or a stats figure that is off. Last of all are tidying and documentation. Inputs nobody would type aren't on this list at all, unless one crashes or hangs the bot, which puts it at the top. Wrong stats or display that only appears under contradictory sharding settings (`USE_AUTOSHARDING` together with `SHARD_START`) is operator misconfiguration, not a bug, unless it crashes shards or damages another process's data. Zero bugs means none of these known in rolls players actually make. Every finding names the roll a player would type and the evidence that they would (`roll_syntax.md`, `/help`, the Ruby readme, the rulebook); fuzz, grid and oracle output is a lead, not a finding, and from it only a crash or hang counts unless a player would type that roll. Deliberate design, feature requests, suspicions waiting on a rulebook and rules-correct rolls that ignore an alias number with no effect (see above) don't count. Neither does a refused roll whose error is true but general and doesn't hint at the fix (`1d20 + 5 # note` says "Unknown modifier: `#`"): that is an idea for a better message, listed separately, and it never stops a bug hunt from counting as clean. An error that is false or misleading, or suggests a roll that is itself refused, is still a bug. Another bot's syntax (Roll20, Avrae) isn't documented syntax, so it fails the check above. Mention the minor and last-place findings briefly, and agree on them before spending time on fixes.
 
 If your PR changes how rolls are parsed, rolled or displayed, or touches startup or `/purge`, paste the output of `tools/diff-vs-release.sh` into the PR description along with what you meant the change to do. The reviewer judges the code from that evidence and the diff, so there's no need to argue that it's correct.
 
@@ -304,7 +306,7 @@ The table changes between tests; the loop body usually does not. A pasted assert
 
 | Forbidden | Use instead |
 |---|---|
-| `unwrap()` / `expect()` in production paths | `?` and `anyhow::Result` |
+| `unwrap()` / `expect()` in production paths (a static regex's compile `expect` is fine) | `?` and `anyhow::Result` |
 | `panic!()` outside tests | Propagate the error |
 | `println!()` | `tracing::info!` |
 | `todo!()` / `unimplemented!()` in final code | Implement it or leave it out |
