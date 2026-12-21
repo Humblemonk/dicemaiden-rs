@@ -28,7 +28,8 @@ cargo test --test fuzz_tests -- --ignored --nocapture             # mutation fuz
 
 Data flow: `dice/aliases.rs` (expands shorthand to a standard expression) → `dice/parser.rs`
 (→ `Vec<DiceRoll>`) → `dice/roller.rs` (→ `Vec<RollResult>`) → `commands/roll.rs` (Discord
-formatting). Core types live in `dice/mod.rs`; all randomness in `dice/rng.rs`.
+formatting). Core types live in `dice/mod.rs`; all randomness in `dice/rng.rs`; the per-request
+dice cap in `dice/budget.rs`. `shard_env.rs` reads and checks the sharding variables for `main.rs`.
 
 ## Parser Invariants (critical)
 
@@ -109,16 +110,20 @@ roll a player would type and the evidence that they would (`roll_syntax.md`, `/h
 Ruby readme, the rulebook). Fuzz, grid and oracle output is a lead, not a finding: from it
 only a P0 counts, unless a player would type that roll. Not bugs: by-design decisions, feature
 requests, operator misconfig, suspicions blocked on a rulebook, and a rules-correct roll whose
-alias number has no effect (both in the Real-Play Check). A fix is the likeliest source of new
-bugs (2.2.6's fixes brought in a P1 and a P2), so a P3 fix refuses rather than redesigns.
-After two whole-codebase hunts in a row find nothing new, stop hunting; from then on only a
-user report, a failing gate or a property gap starts bug work.
+alias number has no effect (both in the Real-Play Check). **Ideas**, listed apart and never
+counted against a clean hunt: a refused roll whose error is true but general, lacking a hint
+toward the fix (`1d20 + 5 # note` says "Unknown modifier: `#`"). An error that is false or
+misleading, or suggests a roll that is itself refused, is still a bug. Another bot's syntax
+(Roll20, Avrae) is not documented syntax and fails the real-play check. A fix is the likeliest
+source of new bugs (2.2.6's fixes brought in a P1 and a P2), so a P3 fix refuses rather than
+redesigns. After two whole-codebase hunts in a row find nothing new, stop hunting; from then
+on only a user report, a failing gate or a property gap starts bug work.
 
 **Independent review.** Review a change to `parser.rs`, `roller.rs`, `aliases.rs`, roll output
-in `commands/roll.rs`, `main.rs` startup, `/purge`, or a release in a session that didn't write
-it: give it the diff, the intent, and the evidence (`tools/diff-vs-release.sh` output, the
-snapshot diff, fuzz results), not the author's conclusions about whether the code is right.
-Docs- or test-only changes can skip this.
+in `commands/roll.rs`, `main.rs` or `shard_env.rs` startup, `/purge`, or a release in a session
+that didn't write it: give it the diff, the intent, and the evidence
+(`tools/diff-vs-release.sh` output, the snapshot diff, fuzz results), not the author's
+conclusions about whether the code is right. Docs- or test-only changes can skip this.
 
 Pick the review's effort level from what the change can break, and always name it
 (`/code-review <level>` in Claude Code); an omitted level silently reuses the last one typed.
@@ -126,7 +131,7 @@ Use only `low`, `medium` or `high`, never `xhigh`, `max` or `ultra`.
 
 | Change | Level |
 |---|---|
-| A release (diff against the last `v*` tag); new or changed tokens (a new game system included), prefix matching, modifier order, where math applies; `main.rs` sharding startup; `/purge` permissions | `high` |
+| A release (diff against the last `v*` tag); new or changed tokens (a new game system included), prefix matching, modifier order, where math applies; `main.rs`/`shard_env.rs` sharding startup; `/purge` permissions | `high` |
 | Any other change to the files above: a fix inside one handler's arm, roll output formatting, a refactor `tools/diff-vs-release.sh` shows changes nothing | `medium` |
 | Code outside those files, when you choose to review it | `low` |
 
@@ -215,8 +220,8 @@ Behavioral variants belong in a parameter, never a twin function (see `RerollDir
 - Edition 2024 only: use its features (let chains) and never add edition-2021 workarounds,
   not even so an old release builds under `tools/diff-vs-release.sh`.
 - Fallible functions return `anyhow::Result<T>`; propagate with `?`; avoid deep nesting.
-- No `unwrap()`/`expect()` in production paths, no `panic!()` outside tests, no
-  `todo!()`/`unimplemented!()`, no `println!()` (use `tracing`).
+- No `unwrap()`/`expect()` in production paths (a static regex's compile `expect` is fine), no
+  `panic!()` outside tests, no `todo!()`/`unimplemented!()`, no `println!()` (use `tracing`).
 - A `_` arm on `Modifier` only where it can't silently ignore one: in matches that pick out
   specific variants (`ArithmeticOp::from_modifier`, `net_advantage_level`), or an arm that
   errors. The roll-pipeline dispatchers in `roller.rs` skip other stages' modifiers with `_`;
@@ -232,7 +237,7 @@ Behavioral variants belong in a parameter, never a twin function (see `RerollDir
 
 ## Operational Constraints
 
-- `main.rs` startup must keep all three sharding modes working: single process
+- `main.rs` and `shard_env.rs` startup must keep all three sharding modes working: single process
   (`SHARD_COUNT`), autosharding (`USE_AUTOSHARDING`), and multi-process
   (`SHARD_START` + `TOTAL_SHARDS`).
 - Output from `commands/roll.rs` must fit Discord's message limit even for large roll sets;
