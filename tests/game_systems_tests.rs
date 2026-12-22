@@ -1505,7 +1505,13 @@ fn test_no_math_on_dice_count_systems() {
     // add instead. (expression, refused?, hint in the error)
     let cases = vec![
         ("fitd3 + 1", true, "`+ 1d6`"),
-        ("fitd0 - 1", true, "`+ 1d6`"),
+        // Zero dice can't take added dice either: the pool is `fitd1`
+        ("fitd0 + 1", true, "Write `fitd1`"),
+        ("fitd0 + 2d6", true, "Write `fitd2`"),
+        ("fitd0 + 1 + 1d6", true, "Write `fitd2`"),
+        ("fitd0 + 11", true, "like `fitd1`"),
+        ("fitd0 + 1d8", true, "like `fitd1`"),
+        ("fitd0 - 1", true, "like `fitd1`"),
         ("ww4 + 1", true, "`+ 1d6`"),
         ("ww4c1 + 2", true, "`+ 2d6`"),
         ("2lf4 + 1", true, "`+ 1d6`"),

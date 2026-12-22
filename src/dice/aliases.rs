@@ -23,7 +23,7 @@
 
 use super::ALIEN_MAX_STRESS;
 use once_cell::sync::Lazy;
-use regex::Regex;
+use regex::{Captures, Regex};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
@@ -49,6 +49,15 @@ static KEYWORD_DICE_UNREADABLE_REGEX: Lazy<Regex> = Lazy::new(|| {
         .expect("Failed to compile KEYWORD_DICE_UNREADABLE_REGEX")
 });
 
+// The same with a modifier in front of the dice: `gb k2 3d8`, or `wng e2 4d6`
+// for `wng w2 4d6` (neighbouring keys). `dh` is left out on purpose.
+static KEYWORD_MODIFIER_FIRST_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(
+        r"^(gbs?|wng(?:\s+w[0-9]+)?(?:\s+dn[0-9]+)?)\s+(?:(?:adv|dis|irg|irx|ie|ir|rg|rx|kl|km|tl|[bdefikrt])[0-9]*\s*)+[0-9]*d[0-9]",
+    )
+    .expect("Failed to compile KEYWORD_MODIFIER_FIRST_REGEX")
+});
+
 // Dice after an alias that rolls its own (`hsh 3d6`, `sil 3d6`, `mm 3d6`,
 // `conan 2d20`): the alias rolled its dice and the typed ones were added on top,
 // so `hsh 3d6` rolled six dice and `hsk 2d6` three.
@@ -70,6 +79,51 @@ static WNG_REGEX: Lazy<Regex> = Lazy::new(|| {
         r"^wng(?:\s+w([0-9]+))?(?:\s+dn([0-9]+))?\s+([0-9]*)d([0-9]+)((?:\s*[-+*/]\s*(?:[0-9]*d[0-9]+|[0-9]+))*)(?:\s*!\s*(soak|exempt|dmg))?$",
     )
     .expect("Failed to compile WNG_REGEX")
+});
+
+/// A Wrath & Glory pool written as a bare number (`wng 4`, `wng dn3 4 !soak`,
+/// `wng 4 + 1d6`), with its wrath and difficulty, any math after it and its
+/// mode: the pool is written as dice.
+static WNG_BARE_POOL_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(
+        r"^wng((?:\s+w[0-9]+)?(?:\s+dn[0-9]+)?)\s+([0-9]+)((?:\s*[-+*/]\s*[0-9]*d?[0-9]+)*)(?:\s*!\s*(soak|exempt|dmg))?$",
+    )
+        .expect("Failed to compile WNG_BARE_POOL_REGEX")
+});
+
+/// An operator, to space out math glued to a word
+static OPERATOR_GLUE_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"[-+*/]").expect("Failed to compile OPERATOR_GLUE_REGEX"));
+
+/// A Wrath & Glory difficulty written before the wrath count (`wng dn3 w2 4d6`),
+/// and the rest of the roll, if any. The alias reads the wrath count first.
+static WNG_SWAPPED_MODES_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^wng\s+(dn[0-9]+)\s+(w[0-9]+)(\s.+)?$")
+        .expect("Failed to compile WNG_SWAPPED_MODES_REGEX")
+});
+
+/// A Wrath & Glory roll split into its wrath and difficulty, the rest, and its
+/// mode, to tell a missing or spaced pool (`wng w2`, `wng w2 5 d6`) apart
+static WNG_PARTS_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^wng((?:\s+w[0-9]+)?(?:\s+dn[0-9]+)?)(.*?)(\s*!\s*(?:soak|exempt|dmg))?$")
+        .expect("Failed to compile WNG_PARTS_REGEX")
+});
+
+/// Dice, with any space inside them (`5 d6`, `4d 6`, `d 6`), and anything after them
+static SPLIT_DICE_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^([0-9]*)(\s*)d(\s*)([0-9]+)(.*)$").expect("Failed to compile SPLIT_DICE_REGEX")
+});
+
+/// Dice with a space inside them anywhere in a roll (`+ 2 d6`, `+ 2d 6`). The
+/// word boundary keeps the sides of `3d8 d6` from reading as a dice count.
+static SLIPPED_DICE_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"\b(?:[0-9]+\s+d\s*|[0-9]*d\s+)[0-9]+")
+        .expect("Failed to compile SLIPPED_DICE_REGEX")
+});
+
+/// Math after a Wrath & Glory pool that the roll takes: added dice only
+static WNG_ADDED_DICE_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(?:\s*\+\s*[0-9]*d[0-9]+)*$").expect("Failed to compile WNG_ADDED_DICE_REGEX")
 });
 
 static SW_REGEX: Lazy<Regex> =
@@ -146,6 +200,12 @@ static OL_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^ol([0-9]{1,2})(?:\s*([ad])([0-9]+))?$").expect("Failed to compile OL_REGEX")
 });
 
+// Two advantage or disadvantage levels on one Open Legend roll (`ol5a2 d1`)
+static OL_TWO_LEVELS_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(?:[0-9]+\s*[-+*/]\s*)*ol([0-9]{1,2})\s*([ad])([0-9]+)\s*(a|d|adv|dis)([0-9]+)")
+        .expect("Failed to compile OL_TWO_LEVELS_REGEX")
+});
+
 // Exalted with custom target and double success: ex5t8ds10 → 5d10 t8ds10
 static EX_T_DS_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^ex([0-9]+)t([0-9]+)ds([0-9]+)$").expect("Failed to compile EX_T_DS_REGEX")
@@ -173,6 +233,13 @@ static ED_REGEX: Lazy<Regex> =
 
 static ED4E_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^ed4e([0-9]+)$").expect("Failed to compile ED4E_REGEX"));
+
+// The same step with a space anywhere in it (`ed4 e22`, `ed 4e 22`), also after
+// numbers: `5 + ed4 e22` reads `ed4` as its dice, past the alias refusals
+static ED4E_SPACED_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(?:[0-9]+\s*[-+*/]\s*)*(ed\s*4\s*e\s*[0-9]+)")
+        .expect("Failed to compile ED4E_SPACED_REGEX")
+});
 
 static DND_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^(attack|skill|save)(\s*[+-]\s*[0-9]+)?$").expect("Failed to compile DND_REGEX")
@@ -282,12 +349,21 @@ static SPACED_CONAN_ATTACK_REGEX: Lazy<Regex> = Lazy::new(|| {
         .expect("Failed to compile SPACED_CONAN_ATTACK_REGEX")
 });
 
+// Open Legend's advantage or disadvantage apart from the score (`ol5 d1`):
+// `OL_REGEX` takes it alone, but with anything after it (`ol5 d1 + 2`) only `ol5`
+// was the alias, and `d1` dropped the d20.
+static SPACED_OPEN_LEGEND_LEVEL_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"\b(ol[0-9]{1,2})\s+([ad][0-9]+)([-+*/;!\s]|$)")
+        .expect("Failed to compile SPACED_OPEN_LEGEND_LEVEL_REGEX")
+});
+
 /// `dice_text` with spaced alias numbers and suffixes written as the one-word
-/// alias they mean: `ms 45` is `ms45`, `ex7 t8` is `ex7t8`, `conan3 cd5` is
-/// `conan3cd5`. Only for dice text: a label or comment is never rewritten.
+/// alias they mean: `ms 45` is `ms45`, `ex7 t8` is `ex7t8`, `ol5 d1` is `ol5d1`,
+/// `conan3 cd5` is `conan3cd5`. Only for dice text: a label or comment is never rewritten.
 pub(crate) fn glue_spaced_alias_numbers(dice_text: &str) -> String {
     let glued = SPACED_ALIAS_NUMBER_REGEX.replace_all(dice_text, "$1$2");
     let glued = SPACED_CONAN_ATTACK_REGEX.replace_all(&glued, "$1$2");
+    let glued = SPACED_OPEN_LEGEND_LEVEL_REGEX.replace_all(&glued, "$1$2$3");
     SPACED_EXALTED_SUFFIX_REGEX
         .replace_all(&glued, |captures: &regex::Captures| {
             let suffixes: String = captures[2].split_whitespace().collect();
@@ -319,6 +395,16 @@ pub(crate) fn is_conan_skill_test(input: &str) -> bool {
 static CONAN_COMBAT_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^cd([0-9]+)$").expect("Failed to compile CONAN_COMBAT_REGEX"));
 
+/// A Conan Target Number with its Focus or Complication range split off by a
+/// space (`conan tn12 f3`, `conan4 tn14 f5 c19`), or a number split from its
+/// letters (`conan tn 12 f3`, `conan tn12 f 3`), and the rest of the roll
+static CONAN_SPACED_OPTIONS_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(
+        r"^(conan[1-9]?(?:cd[0-9]+)?\s*)(tn\s*[0-9]+(?:f\s*[0-9]+)?(?:c\s*[0-9]+)?)((?:\s+(?:f\s*[0-9]+(?:c\s*[0-9]+)?|c\s*[0-9]+))*)((?:\s|[-+*/]).*)?$",
+    )
+    .expect("Failed to compile CONAN_SPACED_OPTIONS_REGEX")
+});
+
 // Combined attack patterns (conan3cd4 = 3d20 skill + 4d6 combat)
 static CONAN_COMBINED_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"^conan([1-9])cd([0-9]+)$").expect("Failed to compile CONAN_COMBINED_REGEX")
@@ -349,10 +435,11 @@ static DAGGERHEART_GM_REGEX: Lazy<Regex> =
 
 // A5E: optional advantage/disadvantage sign, bonus, expertise die, then math
 // or added dice (`a5e +5 ex1 + 1d4`): Bless adds a d4 to attack rolls and
-// saving throws on top of an expertise die.
+// saving throws on top of an expertise die. The bonus may be spaced from its
+// sign (`a5e + 3 ex2`), as math is everywhere else.
 static A5E_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
-        r"^(?i)([+-])?a5e\s*([+-]?[0-9]+)?\s*ex([1-3]|4|6|8|10|12|20|100)((?:\s*[-+*/]\s*[0-9]*d?[0-9]+)*)$",
+        r"^(?i)([+-])?a5e\s*([+-]?\s*[0-9]+)?\s*ex([1-3]|4|6|8|10|12|20|100)((?:\s*[-+*/]\s*[0-9]*d?[0-9]+)*)$",
     )
     .expect("Failed to compile A5E_REGEX")
 });
@@ -1414,7 +1501,7 @@ pub fn expand_a5e_alias(input: &str) -> Option<String> {
     // The regex accepts the bonus unsigned (`a5e 5 ex1`), and gluing that onto
     // the dice made `1d205` or a keep of `k15`: read it as +5.
     let modifier = match captures.get(2).map(|m| m.as_str()) {
-        Some(signed) if signed.starts_with(['+', '-']) => signed.to_string(),
+        Some(signed) if signed.starts_with(['+', '-']) => signed.replace(char::is_whitespace, ""),
         Some(unsigned) => format!("+{unsigned}"),
         None => String::new(),
     };
@@ -1436,12 +1523,24 @@ fn count_or_one(count: &str) -> &str {
 
 /// Why a roll can't be read as the alias it starts with, before the parser
 /// falls back to a different reading of it.
+///
+/// A refusal that tries out a corrected roll uses `parse_and_validate`, never
+/// `parse_dice_string`: every hint parses the roll again, so hints inside a
+/// refusal inside a hint multiplied to 160 ms for one 1000-character roll.
 pub fn alias_refusal(input: &str) -> Option<String> {
     alien_push_refusal(input)
         .or_else(|| mothership_target_refusal(input))
         .or_else(|| keyword_dice_refusal(input))
+        .or_else(|| godbound_split_dice_refusal(input))
+        .or_else(|| wng_bare_pool_refusal(input))
+        .or_else(|| wng_mode_order_refusal(input))
+        .or_else(|| wng_missing_pool_refusal(input))
         .or_else(|| vtm_hunger_refusal(input))
         .or_else(|| conan_count_refusal(input))
+        .or_else(|| conan_spaced_options_refusal(input))
+        .or_else(|| marvel_count_order_refusal(input))
+        .or_else(|| earthdawn_spaced_step_refusal(input))
+        .or_else(|| open_legend_two_levels_refusal(input))
         .or_else(|| alias_range_refusal(input))
         .or_else(|| dndstats_refusal(input))
         .or_else(|| hero_spaced_count_refusal(input))
@@ -1490,6 +1589,48 @@ fn alias_range_refusal(input: &str) -> Option<String> {
     SIL_REGEX
         .is_match(word)
         .then(|| "Silhouette rolls 1 to 10 dice, like `sil3`".to_string())
+}
+
+/// `ol5a2 d1` read only the first level as Open Legend's: `d1` dropped the d20,
+/// and `dis1` rolled a second one. The two cancel out, so the advice is the roll
+/// with what is left (`ol5a1`).
+fn open_legend_two_levels_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let captures = OL_TWO_LEVELS_REGEX.captures(&input)?;
+    let (score, kind, other_kind) = (&captures[1], &captures[2], &captures[4]);
+    // A score past 10 (`ol11a2 d1`) has its own message
+    expand_alias(&format!("ol{score}"))?;
+    let level: u32 = captures[3].parse().ok()?;
+    let other_level: u32 = captures[5].parse().ok()?;
+    if other_kind.starts_with(kind) {
+        return Some(format!(
+            "Use one advantage or disadvantage on an Open Legend roll, like `ol{score}{kind}{level}`"
+        ));
+    }
+    let left = level.abs_diff(other_level);
+    let roll = match level.cmp(&other_level) {
+        Ordering::Greater => format!("ol{score}{kind}{left}"),
+        Ordering::Less => format!("ol{score}{}{left}", &other_kind[..1]),
+        Ordering::Equal => format!("ol{score}"),
+    };
+    Some(format!(
+        "Advantage and disadvantage cancel out: write `{roll}`"
+    ))
+}
+
+/// `ed4 e22` rolled Earthdawn step 4 with an explode on 22 instead of 4th
+/// edition's step 22. No player writes an explode on `ed4`, whose d6 explodes already.
+fn earthdawn_spaced_step_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let typed = &ED4E_SPACED_REGEX.captures(&input)?[1];
+    let step: String = typed.split_whitespace().collect();
+    (typed != step).then(|| {
+        if expand_alias(&step).is_some() {
+            format!("Write `{step}` in one word")
+        } else {
+            "Earthdawn 4e steps are 1 to 100, like `ed4e15`".to_string()
+        }
+    })
 }
 
 /// `hsn 6` rolled one die + 6 and read BODY from that one die: a bare number
@@ -1559,6 +1700,12 @@ fn alias_shape_refusal(input: &str) -> Option<String> {
              write the dice out: `{dice}d6 t{target} r1` re-rolls 1s"
         ));
     }
+    // `a5e +5 ex1 + 1 d4` was told to write the A5E roll it is
+    if A5E_START_REGEX.is_match(&input)
+        && let Some(advice) = slipped_dice_advice(&input, |roll| expand_alias(roll).is_some())
+    {
+        return Some(advice);
+    }
     let shapes: [(&Lazy<Regex>, &str); 3] = [
         (
             &A5E_START_REGEX,
@@ -1611,6 +1758,185 @@ fn conan_count_refusal(input: &str) -> Option<String> {
     ))
 }
 
+/// `conan tn12 f3`: Focus (or a Complication range) is written in the Target
+/// Number's word, `tn12f3`. Spaced, the `f3` was read as a failure count and
+/// refused as if Conan took no Focus, and `c19` was an unknown modifier. A
+/// glued roll that still fails (`conan tn12 f9`) gets its own error.
+fn conan_spaced_options_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let captures = CONAN_SPACED_OPTIONS_REGEX.captures(&input)?;
+    let typed_options = format!("{}{}", &captures[2], &captures[3]);
+    // Typed in one word (`conan tn12 5d6`): nothing to glue
+    if !typed_options.contains(char::is_whitespace) {
+        return None;
+    }
+    let word: String = typed_options.split_whitespace().collect();
+    // `tn12 c19 f3` glues to no Target Number word: no advice
+    if !CONAN_TN_REGEX.is_match(&format!("conan{word}")) {
+        return None;
+    }
+    let rest = captures.get(4).map_or("", |rest| rest.as_str());
+    let prefix = &captures[1];
+    let roll = format!("{prefix}{word}{rest}");
+    // The word as the player typed it: `conan2tn12 f3` packs the count in too
+    let typed = if prefix.ends_with(char::is_whitespace) {
+        word
+    } else {
+        format!("{prefix}{word}")
+    };
+    Some(match super::parser::parse_and_validate(&roll) {
+        Ok(_) if typed == roll => format!("Write `{typed}` in one word"),
+        Ok(_) => format!("Write `{typed}` in one word: `{roll}`"),
+        // `conan tn12 f3 p` has a flag to move as well
+        Err(error) => {
+            super::parser::flag_typed_last_hint(&roll).unwrap_or_else(|| error.to_string())
+        }
+    })
+}
+
+/// Marvel edges and troubles with their number last (`mm e2`, `mm 2e t2`,
+/// `mm t 3`), as the player's roll with it first. The parser read `e2` as an
+/// explode and `t` as a target, and blamed the `2e` that was right.
+fn marvel_count_order_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let math_at = input.find(['+', '-', '*', '/']).unwrap_or(input.len());
+    let (words, math) = input.split_at(math_at);
+    let is_count = |word: &str| !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit());
+    let mut words = words.split_whitespace().peekable();
+    if words.next() != Some("mm") {
+        return None;
+    }
+    let mut fixed = String::from("mm");
+    let (mut swapped, mut slipped) = (false, false);
+    let is_letter = |word: &str| matches!(word, "e" | "t");
+    while let Some(word) = words.next() {
+        // A number and then a bare letter is the documented order with a
+        // slipped space: `mm e 2 t` is `mm e 2t`
+        if is_count(word) {
+            let letter = words.next_if(|next| is_letter(next))?;
+            slipped = true;
+            fixed.push_str(&format!(" {word}{letter}"));
+            continue;
+        }
+        let letter_at = word.find(['e', 't'])?;
+        let (before, rest) = word.split_at(letter_at);
+        let (letter, after) = rest.split_at(1);
+        let count = match (before.is_empty(), after.is_empty()) {
+            (true, false) if is_count(after) => after,
+            (false, true) if is_count(before) => {
+                fixed.push_str(&format!(" {word}"));
+                continue;
+            }
+            (true, true) => {
+                let mut ahead = words.clone();
+                let number = ahead.next().filter(|next| is_count(next));
+                // Not when that letter has its own number: `mm e 2 t 3`
+                let belongs_to_next =
+                    ahead.next().is_some_and(is_letter) && !ahead.next().is_some_and(is_count);
+                match number {
+                    Some(count) if !belongs_to_next => {
+                        words.next();
+                        count
+                    }
+                    _ => "",
+                }
+            }
+            _ => return None,
+        };
+        swapped |= !count.is_empty();
+        fixed.push_str(&format!(" {count}{letter}"));
+    }
+    if !math.is_empty() {
+        fixed.push_str(&format!(" {math}"));
+    }
+    // Only slips (`mm 2 e`) have the general hint, unless a letter before the
+    // number (`mm e 2 t`) makes it glue the wrong pair
+    let misread = swapped
+        || (slipped
+            && !input[2..]
+                .trim_start()
+                .starts_with(|c: char| c.is_ascii_digit()));
+    (misread && super::parser::parse_and_validate(&fixed).is_ok())
+        .then(|| format!("The number of edges or troubles goes first: `{fixed}`"))
+}
+
+/// A Wrath & Glory roll with its wrath or difficulty but no dice pool (`wng
+/// w2`, `wng dn3 !soak`), or with the pool split by a space (`wng w2 5 d6`,
+/// `wng w2 5d 6`). Both said "Unknown modifier: `w2`", naming a token the roll
+/// takes; `wng 5 d6` said `+ 5` doesn't apply, which nobody typed.
+fn wng_missing_pool_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let captures = WNG_PARTS_REGEX.captures(&input)?;
+    let modes = &captures[1];
+    let rest = captures[2].trim();
+    let mode = captures.get(3).map_or(String::new(), |mode| {
+        format!(" !{}", mode.as_str().trim().trim_start_matches('!').trim())
+    });
+    if let Some(refusal) = split_dice_refusal(&format!("wng{modes}"), rest, &mode) {
+        return Some(refusal);
+    }
+    // Without a wrath or difficulty, bare `wng` rolls; anything other than
+    // math after the modes is some other slip
+    if modes.is_empty() || !(rest.is_empty() || rest.starts_with(['+', '-', '*', '/'])) {
+        return None;
+    }
+    // The player's math stays in the example when the roll takes it
+    let with_rest = format!("wng{modes} 4d6 {rest}{mode}");
+    if !rest.is_empty() && super::parser::parse_and_validate(&with_rest).is_ok() {
+        return Some(format!("Add your dice pool, like `{with_rest}`"));
+    }
+    // An example that is refused too (`wng w6 4d6`) is no advice: its own error
+    let example = format!("wng{modes} 4d6{mode}");
+    Some(match super::parser::parse_and_validate(&example) {
+        Ok(_) => format!("Add your dice pool, like `{example}`"),
+        Err(error) => error.to_string(),
+    })
+}
+
+/// The refusal of dice split by a space after `keyword`, as the roll with them
+/// in one word. A glued roll that still fails (`wng w2 5 d6 dn3`) gets its own error.
+fn split_dice_refusal(keyword: &str, rest: &str, mode: &str) -> Option<String> {
+    let dice = SPLIT_DICE_REGEX.captures(rest)?;
+    if dice[2].is_empty() && dice[3].is_empty() {
+        return None;
+    }
+    let after = &dice[5];
+    let dice = format!("{}d{}", &dice[1], &dice[4]);
+    Some(one_word_dice_advice(
+        &dice,
+        &format!("{keyword} {dice}{after}{mode}"),
+    ))
+}
+
+/// The advice for dice with a space inside them anywhere in `input`, when
+/// closing them up makes it a roll its alias can read
+fn slipped_dice_advice(input: &str, readable: impl Fn(&str) -> bool) -> Option<String> {
+    let glue = |dice: &str| dice.split_whitespace().collect::<String>();
+    let slipped = SLIPPED_DICE_REGEX.find(input)?;
+    let glued = SLIPPED_DICE_REGEX.replace_all(input, |dice: &Captures| glue(&dice[0]));
+    readable(&glued).then(|| one_word_dice_advice(&glue(slipped.as_str()), &glued))
+}
+
+/// The advice to write `dice` in one word, as in `roll`, or the roll's own
+/// error when it fails for another reason too
+pub(super) fn one_word_dice_advice(dice: &str, roll: &str) -> String {
+    match super::parser::parse_and_validate(roll) {
+        Ok(_) => format!("Write `{dice}` in one word: `{roll}`"),
+        Err(error) => error.to_string(),
+    }
+}
+
+/// `gb 3 d8`: Godbound damage dice split by a space. Bare `gb` rolled its d20,
+/// added 3 and read `d8` as a drop, so the d20 was dropped and 3 was charted.
+fn godbound_split_dice_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let (keyword, rest) = input.split_once(char::is_whitespace)?;
+    if !matches!(keyword, "gb" | "gbs") {
+        return None;
+    }
+    split_dice_refusal(keyword, rest.trim_start(), "")
+}
+
 /// VtM Hunger replaces dice of the pool, so it can't outnumber them. The
 /// alias simply didn't match, which said only "Invalid dice expression".
 fn vtm_hunger_refusal(input: &str) -> Option<String> {
@@ -1623,6 +1949,113 @@ fn vtm_hunger_refusal(input: &str) -> Option<String> {
             "Hunger dice ({hunger}) can't be more than the pool ({pool}), like `vtm{pool}h{}`",
             pool.min(5)
         )
+    })
+}
+
+/// `wng 4` added 4 to an Icon count, and the advice to add dice instead
+/// (`wng + 4d6`) rolled 5 dice, since bare `wng` rolls one; `wng dn3 4` said
+/// "Unknown modifier: dn3". Pools elsewhere are a bare number (`vtm7`, `6yz`),
+/// so this is a pool written without its `d6`.
+fn wng_bare_pool_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let captures = WNG_BARE_POOL_REGEX.captures(&input)?;
+    let pool = captures[2]
+        .parse::<u32>()
+        .ok()
+        .filter(|pool| (1..=super::MAX_DICE).contains(pool))?;
+    let modes: String = captures[1]
+        .split_whitespace()
+        .map(|mode| format!(" {mode}"))
+        .collect();
+    // Added dice stay in the advice (`wng 4 + 1d6`), and a bonus is the dice it
+    // stands for (`wng 4 + 2` is `wng 4d6 + 2d6`), as the refusal of `wng 4d6 + 2`
+    // says: dropped from the advice, the copied roll lost it. Other math (`- 1d6`,
+    // `* 2`) keeps the general refusal.
+    let spaced = OPERATOR_GLUE_REGEX.replace_all(&captures[3], " $0 ");
+    let words: Vec<&str> = spaced.split_whitespace().collect();
+    let mut math = String::new();
+    for pair in words.chunks(2) {
+        let [operator, operand] = pair else {
+            return None;
+        };
+        if *operator != "+" {
+            return None;
+        }
+        let dice = if operand.contains('d') {
+            operand.to_string()
+        } else {
+            format!("{operand}d6")
+        };
+        math.push_str(&format!(" + {dice}"));
+    }
+    let comment = captures
+        .get(4)
+        .map(|mode| format!(" !{}", mode.as_str()))
+        .unwrap_or_default();
+    let roll = format!("wng{modes} {pool}d6{math}{comment}");
+    // Only a roll that rolls is advice (`wng 4 + 0d6` keeps its own error)
+    super::parser::parse_and_validate(&roll)
+        .is_ok()
+        .then(|| format!("Write the Wrath & Glory pool as dice: `{roll}`"))
+}
+
+/// `wng 4d6 dn3`: a wrath count or difficulty written after the dice, as the
+/// roll with them moved in front, where the alias reads them (wrath first).
+fn wng_modes_after_dice(input: &str) -> Option<String> {
+    // Math glued on (`dn3+1d6`) is split off, so it reads as it does spaced
+    let spaced = OPERATOR_GLUE_REGEX.replace_all(input, " $0 ");
+    let tokens: Vec<&str> = spaced.split_whitespace().collect();
+    let mode = |token: &str, prefix: &str| {
+        token
+            .strip_prefix(prefix)
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    };
+    let dice_at = tokens.iter().position(|token| {
+        token
+            .trim_start_matches(|c: char| c.is_ascii_digit())
+            .strip_prefix('d')
+            .is_some_and(|sides| sides.starts_with(|c: char| c.is_ascii_digit()))
+    })?;
+    let moved: Vec<&str> = tokens[dice_at..]
+        .iter()
+        .copied()
+        .filter(|token| mode(token, "w") || mode(token, "dn"))
+        .collect();
+    if moved.is_empty() {
+        return None;
+    }
+    let (wrath, rest): (Vec<&str>, Vec<&str>) =
+        tokens[1..].iter().partition(|token| mode(token, "w"));
+    let (difficulty, rest): (Vec<&str>, Vec<&str>) =
+        rest.into_iter().partition(|token| mode(token, "dn"));
+    let roll = std::iter::once("wng")
+        .chain(wrath)
+        .chain(difficulty)
+        .chain(rest)
+        .collect::<Vec<_>>()
+        .join(" ");
+    // Only added dice may follow: other math is refused (W&G counts Icons), so
+    // a roll with it moved would be no advice
+    let captures = WNG_REGEX.captures(&roll)?;
+    WNG_ADDED_DICE_REGEX.is_match(&captures[5]).then(|| {
+        let moved: Vec<String> = moved.iter().map(|token| format!("`{token}`")).collect();
+        format!("Write {} before the dice: `{roll}`", moved.join(" and "))
+    })
+}
+
+/// `wng dn3 w2 4d6`: the difficulty written before the wrath count. The docs
+/// show each alone, and the roll said "Unknown modifier: `dn3`", although both
+/// are known. With them swapped the roll is advice; a roll that still fails
+/// (`wng dn3 w2 4`) gets that roll's own error, which names the swapped order.
+fn wng_mode_order_refusal(input: &str) -> Option<String> {
+    let input = input.trim().to_lowercase();
+    let captures = WNG_SWAPPED_MODES_REGEX.captures(&input)?;
+    let (difficulty, wrath) = (&captures[1], &captures[2]);
+    let rest = captures.get(3).map_or("", |rest| rest.as_str());
+    let roll = format!("wng {wrath} {difficulty}{rest}");
+    Some(match super::parser::parse_and_validate(&roll) {
+        Ok(_) => format!("Write `{wrath}` before `{difficulty}`: `{roll}`"),
+        Err(error) => error.to_string(),
     })
 }
 
@@ -1642,7 +2075,9 @@ fn keyword_dice_refusal(input: &str) -> Option<String> {
             &captures[1]
         ));
     }
-    let keyword = &KEYWORD_DICE_UNREADABLE_REGEX.captures(&input)?[1];
+    let keyword = &KEYWORD_DICE_UNREADABLE_REGEX
+        .captures(&input)
+        .or_else(|| KEYWORD_MODIFIER_FIRST_REGEX.captures(&input))?[1];
     // Flags written last (`gb 3d8 ul p`) go first, not after the dice. Only
     // when the flags are the whole problem: `gb 3d8 k1 ul` moved to the front
     // still fails on `k1`, so it gets the advice about modifiers instead.
@@ -1656,6 +2091,18 @@ fn keyword_dice_refusal(input: &str) -> Option<String> {
             "Flags go at the start of the roll: `{} {rest}`",
             flags.join(" ")
         ));
+    }
+    // `gb 3d8 + 2 d6` was told to write only dice and math, which it is. `dh`
+    // keeps its general text.
+    if keyword != "dh"
+        && let Some(advice) = slipped_dice_advice(&input, readable)
+    {
+        return Some(advice);
+    }
+    if keyword.starts_with("wng")
+        && let Some(advice) = wng_modes_after_dice(&input)
+    {
+        return Some(advice);
     }
     // A raw `gb` reads the dice before it; `dh` and `wng` need theirs after
     let before = if keyword.starts_with("gb") {

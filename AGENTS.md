@@ -185,6 +185,9 @@ Behavioral variants belong in a parameter, never a twin function (see `RerollDir
   `property_gaps.snap` (`tests/property_tests.rs`) lists every corpus line that breaks a rule
   all rolls follow (a `! comment`, capitals, spacing, glued math, a `;` part, a roll set, or
   `+ 7` must not change the roll beyond the obvious). Same rule: it is empty, keep it so.
+  `space_slips.snap` (same file) lists every documented roll that rolls something else with one
+  space too many or too few (`gb 3 d8`). Refuse the slip or roll what was meant; a new line may
+  stay only when both words are documented on their own (`i e6`) or the user accepts it.
 - After regenerating snapshots, **read the diff** — every changed line is a change a user
   will see. Never regenerate just to turn a red test green.
 - For any parser or roller change, run `tools/diff-vs-release.sh HEAD` and account for every

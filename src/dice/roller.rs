@@ -3886,7 +3886,7 @@ fn apply_forged_dark_mechanics(result: &mut RollResult) -> Result<()> {
 }
 
 /// Apply Forged in the Dark zero dice mechanics
-/// - Roll 2d6 and take the LOWEST result (desperate situation)
+/// - Roll 2d6 and take the LOWEST result; it can never be a critical
 /// - Same classification as standard FitD
 fn apply_forged_dark_zero_mechanics(result: &mut RollResult) -> Result<()> {
     if result.kept_rolls.len() != 2 {

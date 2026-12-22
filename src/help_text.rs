@@ -78,8 +78,8 @@ pub fn generate_basic_help() -> String {
 `/roll 4d6 k3` - Roll four six-sided dice and keep the highest 3
 
 **Modifiers:**
-• `e6` or `e` - Explode on 6s (or max value)
-• `ie6` - Explode indefinitely on 6s
+• `e6` or `e` - Explode on 6 or higher (or max value)
+• `ie6` - Explode indefinitely on 6 or higher
 • `i1` or `i` - Implode on 1s (or lower): subtract an extra die from the total
 • `d2` - Drop lowest 2 dice
 • `k3` - Keep highest 3 dice
@@ -93,9 +93,9 @@ pub fn generate_basic_help() -> String {
 • `r2` - Reroll dice ≤ 2 once
 • `ir2` - Reroll dice ≤ 2 indefinitely
 • `t7` - Count successes (≥ 7)
-• `t4ds6` - Count successes (≥ 4) and double success on 6 (defaults to target)
+• `t4ds6` - Count successes (≥ 4) and double success on 6 or higher (defaults to target)
 • `tl6` - Count successes (≤ 6)
-• `tl6ds4` - Count successes (≤ 6) and double success on 4 (defaults to target)
+• `tl6ds4` - Count successes (≤ 6) and double success on 4 or lower (defaults to target)
 • `f1` - Count failures (≤ 1)
 • `b1` - Count botches (≤ 1)
 
@@ -122,8 +122,8 @@ pub fn generate_alias_help() -> String {
 • If you experience a bug, please report the issue on GitHub!
 
 **Savage Worlds:**
-• `sw8` → 1d8 ie8 + 1d6 ie6 k1 (d8 trait + d6 wild, keep highest)
-• `sw10` → 1d10 ie10 + 1d6 ie6 k1 (d10 trait + wild die)
+• `sw8` → d8 trait die + d6 wild die, both explode, keep the higher
+• `sw10` → d10 trait die + d6 wild die (`sw4` to `sw12`)
 
 **World/Chronicles of Darkness:**
 • `4cod` → 4d10 t8 ie10 (Chronicles of Darkness standard)

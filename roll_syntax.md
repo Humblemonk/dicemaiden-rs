@@ -32,16 +32,16 @@ Systems without a dedicated alias are listed under [Other Popular Systems](#othe
 - Capitals work too: `/roll 1D20`, `/roll 4d6 K3` (labels and comments keep theirs)
 
 ### Core Modifiers
-- **Exploding**: `e6` (explode on 6), `e` (explode on max), `ie6` (explode indefinitely)
+- **Exploding**: `e6` (explode on 6 or higher), `e` (explode on max), `ie6` (explode indefinitely)
 - **Imploding**: `i` (implode on 1), `i3` (implode on 3 or lower) — subtracts an extra die instead of adding one
 - **Keep/Drop**: `k3` (keep 3 highest), `kl2` (keep 2 lowest), `km2` (keep 2 middle), `d1` (drop 1 lowest)
 - **Advantage/Disadvantage**: `adv1` (roll 1 extra die, drop 1 lowest, *then* explode), `dis1` (roll 1 extra die, drop 1 highest, *then* explode)
 - **Rerolls**: `r2` (reroll ≤2 once), `ir2` (reroll ≤2 indefinitely), `rg2` (reroll ≥ 2 once), `irg2` (reroll ≥ 2 indefinitely), `rx6` (reroll 6s once), `irx6` (reroll 6s until they stop coming up)
 - **Success Counting**: `t7` (count successes ≥7), `tl6` (count successes ≤6), `f1` (count failures ≤1)
-- **Double Success**: `t7ds10` (target 7+, double success on 10; defaults to target value), `tl6ds5` (target 6-, double success on 5)
+- **Double Success**: `t7ds10` (target 7+, double success on 10 or higher; defaults to target value), `tl6ds5` (target 6-, double success on 5 or lower)
 - **Botch Counting**: `b1` (count botches ≤1), `b` (count botches ≤1)
-- **Math Operations**: `+5`, `-3`, `*2`, `/2`, worked out left to right (`1d6 + 2 * 3` is
-  `(1d6 + 2) * 3`). Numbers can also come first: `10 + 2 + 2d6` rolls 2d6 + 12. A
+- **Math Operations**: `+5`, `-3`, `*2`, `/2`, worked out left to right: `1d6 + 2 * 3` adds
+  2, then multiplies by 3. Numbers can also come first: `10 + 2 + 2d6` rolls 2d6 + 12. A
   negative number works after `+` or `-`: `1d20 + -2` is `1d20 - 2`
 - **Number Divided by Dice**: `100/2d6` (100 divided by the dice total) — plain dice only,
   not with success counting or a game system
@@ -86,7 +86,8 @@ Modifiers apply in stages, not in the order you type them:
 - **Roll Sets**: `/roll 6 4d6` (roll 6 sets of 4d6, 2-20 sets allowed)
 - **Multi-Roll**: `/roll 2d6 ; 3d8 ; 1d20; 4d10` (separate rolls, max 4)
 - **Comments**: `/roll 2d6 ! Fire damage`
-- **Labels**: `/roll (Attack) 1d20 + 5`
+- **Labels**: `/roll (Attack) 1d20 + 5`. Parentheses only name the roll; they don't
+  group math, which already runs left to right (`2d6 + 3 * 2` doubles 2d6 + 3)
 
 ## Game System Aliases
 
@@ -200,6 +201,7 @@ Modifiers apply in stages, not in the order you type them:
 - `+a5e +5 ex1` → 2d20 k1+5 + 1d4 (advantage with expertise)
 - `-a5e +3 ex2` → 2d20 kl1+3 + 1d6 (disadvantage with expertise)
 - `a5e ex1` → 1d20 + 1d4 (expertise without modifier)
+- `a5e + 5 ex1` → the bonus can be written with a space after its sign
 - `a5e +5 ex1 + 1d4` → 1d20+5 + 1d4 + 1d4 (math and added dice go after the expertise die, like Bless's d4)
 - `a5e +2 ex6` → 1d20+2 + 1d6 (explicit d6 expertise die)
 - `a5e +1 ex8` → 1d20+1 + 1d8 (explicit d8 expertise die)
@@ -249,9 +251,9 @@ Modifiers apply in stages, not in the order you type them:
   location, while the total is what armor is subtracted from
 
 ### Cypher System
-- `cs 1` - Level 1 task (target 3+, routine)
-- `cs 3` - Level 3 task (target 9+, typical)
-- `cs 6` - Level 6 task (target 18+, demanding)
+- `cs 1` - Level 1 task (target 3+, simple)
+- `cs 3` - Level 3 task (target 9+, demanding)
+- `cs 6` - Level 6 task (target 18+, intimidating)
 - Special Results: 1=GM Intrusion; on a success, 19=Minor Effect, 20=Major Effect; 17-18=+1-2 damage on an attack
 
 ### Hero System 5th Edition
@@ -276,13 +278,13 @@ Modifiers apply in stages, not in the order you type them:
 ### Forged in the Dark
 - `fitd1` → 1d6 FitD (1 die action roll)
 - `fitd2` → 2d6 FitD (2 dice action roll)
-- `fitd0` → 2d6 FitD zero dice (desperate position - take lowest)
+- `fitd0` → zero dice: roll 2d6 and take the lowest
 - Result System: Roll pool of d6s, take highest single die
 - 1-3: Failure (bad outcome)
 - 4-5: Partial Success (consequences)
 - 6: Success (you do it well)
 - Multiple 6s: Critical Success (extra advantage)
-- Zero Dice: Roll 2d6, take lowest (desperate situation)
+- Zero Dice: Roll 2d6, take the lowest; a zero-dice roll can't be a critical
 
 ### Brave New World Pool System
 - `bnw3` → 3-die pool: roll 3d6, take highest die, 6s explode
@@ -292,6 +294,7 @@ Modifiers apply in stages, not in the order you type them:
 - `wng 4d6` → 4d6 with wrath die and success counting
 - `wng w2 4d6` → 4d6 with 2 wrath dice (unbound psyker powers)
 - `wng dn3 5d6` → 5d6 with difficulty 3 (shows SUCCESS/FAILURE)
+- `wng w2 dn3 6d6` → 6d6 with 2 wrath dice and difficulty 3 (wrath count first)
 - `wng w0 4d6` → 4d6 with no wrath die (Initiative)
 - `wng 4d6 !soak` → 4d6 Determination (soak) roll: counts Icons, no wrath die
 - `wng 2d6 !dmg` → 2d6 Extra Damage dice: counts Icons, no wrath die
@@ -376,7 +379,8 @@ Modifiers apply in stages, not in the order you type them:
 - `wit + 5` → 1d10 wit with +5 modifier
 - Critical Success (10): Roll another d10 and add to total
 - Critical Failure (1): Roll another d10 and subtract from total
-- Indefinite Explosions: If the additional die also shows 1 or 10, the explosion continues
+- Indefinite Explosions: After a 10, each further 10 rolls and adds another d10. After a 1,
+  each further 1 rolls and subtracts another d10
 
 ### Dark Heresy 2nd Edition
 - `dh 4d10` → 4d10 ie10 (righteous fury on natural 10s)

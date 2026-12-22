@@ -454,6 +454,32 @@ fn test_reply_escapes_markdown_in_the_display_name() {
 }
 
 #[test]
+fn test_roll_set_starts_below_the_request() {
+    // `p 6 4d6 k3` put Set 1 on the private request line, while the public
+    // reply starts the set on the next line. Single and `;` rolls stay inline.
+    let cases = vec![
+        ("2 1d1", "🎲 **Bob** Request: `2 1d1`"),
+        ("p 2 1d1", "🎲 **Private Roll** `p 2 1d1`"),
+        ("1d1", "🎲 **Bob** Request: `1d1` Roll: `[1]` = **1**"),
+        ("p 1d1", "🎲 **Private Roll** `p 1d1` Roll: `[1]` = **1**"),
+        (
+            "p 1d1; 1d1",
+            "🎲 **Private Roll** `p 1d1; 1d1` Request: `p 1d1` Roll: `[1]` = **1**",
+        ),
+    ];
+
+    for (expression, first_line) in cases {
+        let results = parse_and_roll(expression).unwrap();
+        let reply = roll_reply("Bob", expression, &results);
+        assert_eq!(
+            reply.lines().next(),
+            Some(first_line),
+            "{expression}: {reply}"
+        );
+    }
+}
+
+#[test]
 fn test_reply_strips_bidi_controls_from_everything_echoed() {
     // A right-to-left override in the request, label, comment or name reversed
     // the rest of the reply. The dice parse the same; only the echo drops them.
