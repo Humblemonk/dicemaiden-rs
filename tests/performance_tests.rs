@@ -199,6 +199,34 @@ fn test_parsing_stays_within_latency_budget() {
     }
 }
 
+/// A roll that fails is parsed again by each hint. When an alias refusal ran the
+/// hints too, one of these took 160ms in release (over 1s in debug).
+///
+/// Measured worst case in a debug build is ~0.3s, so 700ms catches the nesting.
+#[test]
+fn test_refused_rolls_stay_within_latency_budget() {
+    const BUDGET_MICROS: u128 = 700_000;
+
+    for words in [
+        "conan tn12 f3 19 sp 4 c t 6 ",
+        "conan tn 12 f 3 ",
+        "wng dn 3 w 2 ",
+        "wng w2 5 d6 dn3 ",
+        "mm e2 t 3 ",
+        "ess1d8 s ",
+        "sw 8 ",
+    ] {
+        let expression = words.repeat(1000 / words.len());
+        let start = Instant::now();
+        assert!(parse_and_roll(&expression).is_err(), "{words} should fail");
+        let elapsed = start.elapsed().as_micros();
+        assert!(
+            elapsed <= BUDGET_MICROS,
+            "refusing '{words}' repeated took {elapsed}us, budget is {BUDGET_MICROS}us"
+        );
+    }
+}
+
 /// The heaviest rolls the syntax allows, which parse quickly but roll, explode
 /// or format a lot. They answer the same Discord interaction, so they get a
 /// budget too, looser than parsing's because they really do the work.

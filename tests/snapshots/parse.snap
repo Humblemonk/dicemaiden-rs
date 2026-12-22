@@ -1451,17 +1451,17 @@ p 10 + 2 + 2d1	OK	[2d1 mods=[Add(12)] label=None comment=None flags=p---]
 4d6	OK	[4d6 mods=[] label=None comment=None flags=----]
 4d6 + 3	OK	[4d6 mods=[Add(3)] label=None comment=None flags=----]
 4d6 / 2	OK	[4d6 mods=[Divide(2)] label=None comment=None flags=----]
-4d6 adv	ERR	`adv` needs a number, like `adv1`
+4d6 adv	ERR	`adv` needs a number, like `1d20 adv1` (2d20, keep the higher)
 4d6 adv501	ERR	`adv501` is too many: the most is 500
-4d6 advx	ERR	Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `2d20 adv1`
+4d6 advx	ERR	Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `1d20 adv1` rolls 2d20 and keeps the higher
 4d6 alien	OK	[4d6 mods=[Alien] label=None comment=None flags=----]
 4d6 alien + 2d6 aliens2	OK	[4d6 mods=[Alien, AddDice(DiceRoll { count: 2, sides: 6, modifiers: [AlienStress { level: 2, pushed: false }], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
 4d6 combat	ERR	Unknown modifier: `combat`. Write comments after `!`, like `1d20 + 5 ! to hit`
 4d6 cpd + 2	OK	[4d6 mods=[CyberpunkRedDamage, Add(2)] label=None comment=None flags=----]
 4d6 cpd +2	OK	[4d6 mods=[CyberpunkRedDamage, Add(2)] label=None comment=None flags=----]
 4d6 d1	OK	[4d6 mods=[Drop(1)] label=None comment=None flags=----]
-4d6 dis	ERR	`dis` needs a number, like `dis1`
-4d6 dis-1	ERR	`dis` needs a number, like `dis1`
+4d6 dis	ERR	`dis` needs a number, like `1d20 dis1` (2d20, keep the lower)
+4d6 dis-1	ERR	`dis` needs a number, like `1d20 dis1` (2d20, keep the lower)
 4d6 dis2 * 2	OK	[4d6 mods=[Disadvantage(2), Multiply(2)] label=None comment=None flags=----]
 4d6 e	OK	[4d6 mods=[Explode(None)] label=None comment=None flags=----]
 4d6 e6	OK	[4d6 mods=[Explode(Some(6))] label=None comment=None flags=----]
@@ -2009,24 +2009,24 @@ conan3cd4	OK	[3d20 mods=[ConanSkill(3), AddDice(DiceRoll { count: 4, sides: 6, m
 conan3cd5	OK	[3d20 mods=[ConanSkill(3), AddDice(DiceRoll { count: 5, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), ConanCombat(5)] label=None comment=None flags=----]
 conan4	OK	[4d20 mods=[ConanSkill(4)] label=None comment=None flags=----]
 conan4cd6	OK	[4d20 mods=[ConanSkill(4), AddDice(DiceRoll { count: 6, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), ConanCombat(6)] label=None comment=None flags=----]
-conan tn0	ERR	Write `conantn0` in one word. A Target Number is 1 to 20, like `tn12`
+conan tn0	ERR	A Target Number is 1 to 20, like `tn12`
 conan tn1	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 1, focus: 0, complication: 20 }] label=None comment=None flags=----]
 conan tn12	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 0, complication: 20 }] label=None comment=None flags=----]
 conan tn12 + 2	ERR	Conan rolls (`conan tn12`) can't take this math; a Conan skill test counts successes
 conan tn12 ! Feat of strength	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 0, complication: 20 }] label=None comment=Some("Feat of strength") flags=----]
-conan tn12c1	ERR	Write `conantn12c1` in one word. Complications start on a number from 2 to 20, like `tn12c19`
+conan tn12c1	ERR	Complications start on a number from 2 to 20, like `tn12c19`
 conan tn12c2	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 0, complication: 2 }] label=None comment=None flags=----]
 conan tn12c19	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 0, complication: 19 }] label=None comment=None flags=----]
 conan tn12c20	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 0, complication: 20 }] label=None comment=None flags=----]
-conan tn12c21	ERR	Write `conantn12c21` in one word. Complications start on a number from 2 to 20, like `tn12c19`
+conan tn12c21	ERR	Complications start on a number from 2 to 20, like `tn12c19`
 conan tn12f0	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 0, complication: 20 }] label=None comment=None flags=----]
 conan tn12f3	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 3, complication: 20 }] label=None comment=None flags=----]
 conan tn12f3c19	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 3, complication: 19 }] label=None comment=None flags=----]
 conan tn12f5	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 5, complication: 20 }] label=None comment=None flags=----]
-conan tn12f6	ERR	Write `conantn12f6` in one word. Focus is 0 to 5, like `tn12f3`
+conan tn12f6	ERR	Focus is 0 to 5, like `tn12f3`
 conan tn20	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 20, focus: 0, complication: 20 }] label=None comment=None flags=----]
-conan tn21	ERR	Write `conantn21` in one word. A Target Number is 1 to 20, like `tn12`
-conan tn3f5	ERR	Write `conantn3f5` in one word. Focus (5) can't be higher than the Target Number (3)
+conan tn21	ERR	A Target Number is 1 to 20, like `tn12`
+conan tn3f5	ERR	Focus (5) can't be higher than the Target Number (3)
 conan1	OK	[1d20 mods=[ConanSkill(1)] label=None comment=None flags=----]
 conan10	ERR	A Conan roll uses 1 to 9 d20s, like `conan4`; a Target Number is written `tn10`
 conan2tn12f3	OK	[2d20 mods=[ConanSkill(2), TwoD20Test { target: 12, focus: 3, complication: 20 }] label=None comment=None flags=----]
@@ -2088,8 +2088,8 @@ d100	OK	[1d100 mods=[] label=None comment=None flags=----]
 d2 tens + d3 ones	ERR	Unknown modifier: `tens`. Write comments after `!`, like `1d20 + 5 ! to hit`
 d2 tens + d6 ones	ERR	Unknown modifier: `tens`. Write comments after `!`, like `1d20 + 5 ! to hit`
 d20	OK	[1d20 mods=[] label=None comment=None flags=----]
-d20 advantage alias unchanged	ERR	Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `2d20 adv1`
-d20 disadvantage alias unchanged	ERR	Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `2d20 adv1`
+d20 advantage alias unchanged	ERR	Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `1d20 adv1` rolls 2d20 and keeps the higher
+d20 disadvantage alias unchanged	ERR	Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `1d20 adv1` rolls 2d20 and keeps the higher
 d3	OK	[1d3 mods=[] label=None comment=None flags=----]
 d3 tens + d4 ones	ERR	Unknown modifier: `tens`. Write comments after `!`, like `1d20 + 5 ! to hit`
 d3 tens + d6 ones	ERR	Unknown modifier: `tens`. Write comments after `!`, like `1d20 + 5 ! to hit`
@@ -2785,7 +2785,7 @@ ms45 + 156	ERR	A Mothership stat is 1 to 200, like `ms45`
 3 dndstats - 1	ERR	`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own
 3 (Stats) dndstats + 2 ! hi	ERR	`dndstats` rolls six sets of `4d6 k3` and takes nothing after it; roll it on its own
 alien4s10	OK	[4d6 mods=[Alien, AddDice(DiceRoll { count: 10, sides: 6, modifiers: [AlienStress { level: 10, pushed: false }], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
-fitd0 + 1	ERR	Forged in the Dark reads the highest die, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)
+fitd0 + 1	ERR	Write `fitd1` for a pool of 1: `fitd0` reads the lower of two dice, so nothing can be added to it
 ww4 + 1	ERR	Wild Words reads the highest die, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)
 ww4c1 + 1	ERR	Wild Words reads the highest die, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)
 2lf4 + 1	ERR	Lasers & Feelings counts dice against your number, so `+ 1` doesn't apply; add dice instead (`+ 1d6`)
@@ -3483,7 +3483,7 @@ sw8 ie4	ERR	Savage Worlds rolls (`sw8`) can't take keep, drop, explode, reroll o
 6d10 sw8	ERR	Savage Worlds rolls its own dice: write `sw8` without dice in front
 bnw3 k1	ERR	Brave New World rolls (`bnw3`) can't take keep, drop, explode, reroll or success-counting modifiers
 3d10 bnw	ERR	Brave New World rolls its own dice: write `bnw3` without dice in front
-mm e6	ERR	Marvel Multiverse rolls (`mm 2e`) can't take keep, drop, explode, reroll or success-counting modifiers
+mm e6	ERR	The number of edges or troubles goes first: `mm 6e`
 4d6 mm	ERR	Marvel Multiverse rolls its own dice: write `mm 2e` without dice in front
 mnm t15	ERR	Mutants & Masterminds rolls (`mnm`) can't take keep, drop, explode, reroll or success-counting modifiers
 2d20 mnm	OK	[2d20 mods=[MutantsMasterminds] label=None comment=None flags=----]
@@ -3744,7 +3744,7 @@ sp4 t6	ERR	Write `sp4t6` in one word
 dheart k1	ERR	Daggerheart rolls (`dheart`) can't take keep, drop, advantage or exploding dice, or target, failure or botch counts
 dheart d1	ERR	Daggerheart rolls (`dheart`) can't take keep, drop, advantage or exploding dice, or target, failure or botch counts
 dheart kl1	ERR	Daggerheart rolls (`dheart`) can't take keep, drop, advantage or exploding dice, or target, failure or botch counts
-dheart adv1	ERR	Daggerheart rolls (`dheart`) can't take keep, drop, advantage or exploding dice, or target, failure or botch counts
+dheart adv1	ERR	Daggerheart advantage adds a d6 and disadvantage takes one away: `dheart + 1d6`
 dheart r1	OK	[2d12 mods=[Daggerheart, Reroll(1)] label=None comment=None flags=----]
 fitd0 k1	ERR	Forged in the Dark rolls (`fitd0`) can't take keep, drop, advantage or exploding dice, or target, failure or botch counts
 hsn 2147483648	ERR	Roll at most 500 dice at once
@@ -3797,7 +3797,7 @@ hsn 0.0	ERR	Roll at least half a die, like `0.5hsn`
 2d6 + 1d6 fire	ERR	Unknown modifier: `fire`. Write comments after `!`, like `1d20 + 5 ! to hit`
 1d20 + 5 kl	ERR	`kl` needs a number, like `kl2`
 1d20 + 5 ir	ERR	`ir` needs a number, like `ir1`
-1d20 + 5 advantage	ERR	Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `2d20 adv1`
+1d20 + 5 advantage	ERR	Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `1d20 adv1` rolls 2d20 and keeps the higher
 1d20 + 5 favor	ERR	`favor` needs a number, like `favor2`
 2hsk2	ERR	Write half a die as `2hsk1` or `2.5hsk`; no other number goes after `hsk`
 2hsn2 + 3	ERR	Write half a die as `2hsn1` or `2.5hsn`; no other number goes after `hsn`
@@ -3837,7 +3837,7 @@ ww3 + 1d1	OK	[3d6 mods=[WildWords(None), AddDice(DiceRoll { count: 1, sides: 1, 
 fitd2 + 1d10	ERR	Forged in the Dark rolls (`fitd2`) take only added d6s (`+ 1d6`)
 fitd2 * 1d10	ERR	Forged in the Dark reads the highest die, so math doesn't apply; add dice (`+ 1d6`) or roll fewer instead
 fitd2 + 1d1	OK	[2d6 mods=[ForgedDark, AddDice(DiceRoll { count: 1, sides: 1, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
-fitd0 + 1d10	OK	[2d6 mods=[ForgedDarkZero, AddDice(DiceRoll { count: 1, sides: 10, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+fitd0 + 1d10	ERR	`fitd0` reads the lower of two dice, so nothing can be added to it; write your pool after `fitd`, like `fitd1`
 2d10 fitd	ERR	Forged in the Dark rolls d6s: write `fitd2`
 2d1 fitd	OK	[2d1 mods=[ForgedDark] label=None comment=None flags=----]
 2d10 fitd0	ERR	Forged in the Dark rolls d6s: write `fitd0`
@@ -3956,7 +3956,7 @@ alien5 2	ERR	Alien counts sixes, so `+ 2` doesn't apply; add dice instead (`+ 2d
 tdh4 b	ERR	Write `tdh4b` in one word
 tdh4 c	ERR	Write `tdh4c` in one word
 tdh4 bc	ERR	Write `tdh4bc` in one word
-tdh4 b c	ERR	Write `tdh4b` in one word
+tdh4 b c	ERR	Write `tdh4bc` in one word
 tdh4 t5	ERR	The Darkest House rolls (`tdh4`) can't take target, failure or botch counts
 tdh4 f1	ERR	The Darkest House rolls (`tdh4`) can't take target, failure or botch counts
 tdh4 b1	ERR	The Darkest House rolls (`tdh4`) can't take target, failure or botch counts
@@ -4005,7 +4005,7 @@ gb3d8	ERR	Write `gb 3d8` with a space
 dh4d10	ERR	Write `dh 4d10` with a space
 mm2e	ERR	Write `mm 2e` with a space
 1d20 ! alien 4	OK	[1d20 mods=[] label=None comment=Some("alien 4") flags=----]
-2 lf4	ERR	`2` isn't dice; write dice like `2d6`
+2 lf4	ERR	Write `2lf4` in one word
 10wh3+ r1	ERR	A Warhammer roll (`10wh3+`) takes nothing after it; for re-rolls, write the dice out: `10d6 t3 r1` re-rolls 1s
 3wh4+ ir1	ERR	A Warhammer roll (`3wh4+`) takes nothing after it; for re-rolls, write the dice out: `3d6 t4 r1` re-rolls 1s
 3wh4+ e6	ERR	A Warhammer roll (`3wh4+`) takes nothing after it; for re-rolls, write the dice out: `3d6 t4 r1` re-rolls 1s
@@ -4061,7 +4061,7 @@ hsk 0	ERR	Roll at least half a die, like `0.5hsk`
 10d10 ex7	ERR	For Exalted, roll `ex7` on its own
 1d20 tbe60 alien	ERR	`tbe` and `alien` can't go in one roll; roll them separately, with `;` between
 0dp	ERR	Plot dice need a count, like `3dp`
-1d20 cs 3	ERR	Write the Cypher level right after `cs`, like `1d20 cs3`
+1d20 cs 3	ERR	Write `cs3` in one word
 1d20 cs	ERR	Write the Cypher level right after `cs`, like `1d20 cs3`
 1d20 cs0	ERR	A Cypher task level is 1 to 10, like `cs 3`
 ww4c	ERR	Cut 1 to 3 of the 4 dice, like `ww4c1`
@@ -4126,9 +4126,9 @@ alien20s9 + 1d6	OK	[20d6 mods=[Alien, AddDice(DiceRoll { count: 9, sides: 6, mod
 5cod8 r	ERR	`r` needs a number, like `r1`
 alien4 s2	ERR	Write `alien4s2` in one word
 ww4 c2	ERR	Write `ww4c2` in one word
-ess1d8 s	ERR	Flags go at the start of the roll: `s ess1d8`
+ess1d8 s	ERR	Flags go at the start of the roll: `s ess1d8`. For a specialization, write `ess1d8s`
 alien5 s1	ERR	Write `alien5s1` in one word
-2lf4 f p	ERR	Write `2lf4f` in one word. Flags go at the start of the roll, like `p 1d20`
+2lf4 f p	ERR	Write `2lf4f` in one word. Flags go at the start of the roll: `p 2lf4f`
 1d20p	ERR	Flags go at the start of the roll: `p 1d20`
 1d20s	ERR	Flags go at the start of the roll: `s 1d20`
 2d6+3s	ERR	Flags go at the start of the roll: `s 2d6+3`
@@ -4183,3 +4183,494 @@ cod8	ERR	Chronicles of Darkness is a pool and `cod`, like `4cod` or `4cod8`
 4cod9 r7	OK	[4d10 mods=[Target(8), ExplodeIndefinite(Some(9)), Reroll(7)] label=None comment=None flags=----]
 500cod9 r7	OK	[500d10 mods=[Target(8), ExplodeIndefinite(Some(9)), Reroll(7)] label=None comment=None flags=----]
 1cod8 r7	OK	[1d10 mods=[Target(8), ExplodeIndefinite(Some(8)), Reroll(7)] label=None comment=None flags=----]
+2d20 adv	ERR	`adv` needs a number, like `1d20 adv1` (2d20, keep the higher)
+1d20 dis	ERR	`dis` needs a number, like `1d20 dis1` (2d20, keep the lower)
+wng 4	ERR	Write the Wrath & Glory pool as dice: `wng 4d6`
+wng dn3 4	ERR	Write the Wrath & Glory pool as dice: `wng dn3 4d6`
+wng w2 dn3 4 !soak	ERR	Write the Wrath & Glory pool as dice: `wng w2 dn3 4d6 !soak`
+wng 4d6 dn3	ERR	Write `dn3` before the dice: `wng dn3 4d6`
+wng 4d6 w2 !soak	ERR	Write `w2` before the dice: `wng w2 4d6 !soak`
+wng w1 4d6 dn3	ERR	Write `dn3` before the dice: `wng w1 dn3 4d6`
+dheart adv	ERR	Daggerheart advantage adds a d6 and disadvantage takes one away: `dheart + 1d6`
+dheart + 3 advantage	ERR	Daggerheart advantage adds a d6 and disadvantage takes one away: `dheart + 3 + 1d6`
+dheart dis	ERR	Daggerheart advantage adds a d6 and disadvantage takes one away: `dheart - 1d6`
+dheart adv1; 1d20	ERR	Daggerheart advantage adds a d6 and disadvantage takes one away: `dheart + 1d6`
+conan tn 12	ERR	Write `tn12` in one word
+4d10 t 8	ERR	Write `t8` in one word
+6 yz	ERR	Write `6yz` in one word
+4 cod	ERR	Write `4cod` in one word
+p 2 1d1	OK	[1d1 mods=[] label=Some("Set 1") comment=None flags=p--- | 1d1 mods=[] label=Some("Set 2") comment=None flags=p---]
+wng 4d6 dn3 + 1d6	ERR	Write `dn3` before the dice: `wng dn3 4d6 + 1d6`
+wng 4d6 dn3 + 2	ERR	After `wng` write only dice, like `wng 4d6`
+dheart adv + 3	ERR	Daggerheart advantage adds a d6 and disadvantage takes one away: `dheart + 1d6 + 3`
+3 d 6 + 2	ERR	`d` needs a number of sides, like `d6`
+2 d 20	ERR	`d` needs a number of sides, like `d6`
+dheart adv 1	ERR	Daggerheart advantage adds a d6 and disadvantage takes one away: `dheart + 1d6`
+p dheart adv	ERR	Daggerheart advantage adds a d6 and disadvantage takes one away: `p dheart + 1d6`
+(Atk) dheart adv	ERR	Daggerheart advantage adds a d6 and disadvantage takes one away: `(Atk) dheart + 1d6`
+wng 4d6 dn3 !exempt	ERR	Write `dn3` before the dice: `wng dn3 4d6 !exempt`
+wng 4d6 dn3 !dmg	ERR	Write `dn3` before the dice: `wng dn3 4d6 !dmg`
+wng 4 + 1d6	ERR	Write the Wrath & Glory pool as dice: `wng 4d6 + 1d6`
+wng 4 + 2	ERR	Write the Wrath & Glory pool as dice: `wng 4d6 + 2d6`
+wng dn3 4 + 1d6 !soak	ERR	Write the Wrath & Glory pool as dice: `wng dn3 4d6 + 1d6 !soak`
+wng 4 - 1d6	ERR	Wrath & Glory counts Icons, so `+ 4` doesn't apply; add dice instead (`+ 4d6`)
+wng 4 + 1d6 + 2	ERR	Write the Wrath & Glory pool as dice: `wng 4d6 + 1d6 + 2d6`
+wng dn3 w2 5d6	ERR	Write `w2` before `dn3`: `wng w2 dn3 5d6`
+wng dn3 w2 5d6 !soak	ERR	Write `w2` before `dn3`: `wng w2 dn3 5d6 !soak`
+wng dn3 w2 5d6 !exempt	ERR	Write `w2` before `dn3`: `wng w2 dn3 5d6 !exempt`
+wng dn3 w2 2d6 !dmg	ERR	Write `w2` before `dn3`: `wng w2 dn3 2d6 !dmg`
+wng dn3 w2 4	ERR	Write the Wrath & Glory pool as dice: `wng w2 dn3 4d6`
+wng dn3 w0 4d6 + 1d6	ERR	Write `w0` before `dn3`: `wng w0 dn3 4d6 + 1d6`
+wng dn3 w2 5d6 + 2	ERR	Wrath & Glory counts Icons, so `+ 2` doesn't apply; add dice instead (`+ 2d6`)
+p wng dn3 w2 5d6	ERR	Write `w2` before `dn3`: `wng w2 dn3 5d6`
+wng dn3 w2 5d6 p	ERR	Flags go at the start of the roll: `p wng w2 dn3 5d6`
+(Smite) wng dn3 w2 5d6 ! bolt	ERR	Write `w2` before `dn3`: `wng w2 dn3 5d6`
+wng dn3 w2 5d6 ; 1d6	ERR	Write `w2` before `dn3`: `wng w2 dn3 5d6`
+2 wng dn3 w2 5d6	ERR	Write `w2` before `dn3`: `wng w2 dn3 5d6`
+WNG DN3 W2 5D6	ERR	Write `w2` before `dn3`: `wng w2 dn3 5d6`
+wng dn3 w2	ERR	Add your dice pool, like `wng w2 dn3 4d6`
+wng dn0 w1 4d1	ERR	Write `w1` before `dn0`: `wng w1 dn0 4d1`
+a5e + 3 ex2	OK	[1d20 mods=[Add(3), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+a5e - 1 ex1	OK	[1d20 mods=[Subtract(1), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+a5e + 0 ex1	OK	[1d20 mods=[Add(0), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+a5e +  5 ex1	OK	[1d20 mods=[Add(5), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
++a5e + 4 ex1	OK	[2d20 mods=[KeepHigh(1), Add(4), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+-a5e - 2 ex3	OK	[2d20 mods=[KeepLow(1), Subtract(2), AddDice(DiceRoll { count: 1, sides: 8, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+a5e + 5 ex1 + 1d4	OK	[1d20 mods=[Add(5), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+a5e + 3 ex2 ! stealth	OK	[1d20 mods=[Add(3), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=Some("stealth") flags=----]
+2 a5e + 3 ex2	OK	[1d20 mods=[Add(3), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=Some("Set 1") comment=None flags=---- | 1d20 mods=[Add(3), AddDice(DiceRoll { count: 1, sides: 6, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=Some("Set 2") comment=None flags=----]
+a5e + ex1	ERR	Write an A5E roll like `a5e +5 ex1`: a bonus, then expertise `ex1` to `ex3` (or a die size like `ex8`), then any math
+2d6 ro1	ERR	Unknown modifier: `ro1`. Reroll 1s once with `r1`
+2d6ro1	ERR	Unknown modifier: `ro1`. Reroll 1s once with `r1`
+2d6 ro2	ERR	Unknown modifier: `ro2`. Reroll 2s once with `rx2`
+2d6 ro<2	ERR	Unknown modifier: `ro<2`. Reroll once with `r1` (1 or lower) or `r2` (2 or lower)
+2d6ro<2	ERR	Unknown modifier: `ro<2`. Reroll once with `r1` (1 or lower) or `r2` (2 or lower)
+2d6 ro<=2	ERR	Unknown modifier: `ro<=2`. Reroll 2 or lower once with `r2`
+2d6 ro>5	ERR	Unknown modifier: `ro>5`. Reroll once with `rg6` (6 or higher) or `rg5` (5 or higher)
+2d6 ro0	ERR	Unknown modifier: `ro0`
+2d1 ro<1	ERR	Unknown modifier: `ro<1`. Reroll 1 or lower once with `r1`
+2d6 r<2	ERR	Unknown modifier: `r<2`. Reroll 2 or lower until none are left with `ir2`, or once with `r2`
+2d6 r>5	ERR	Unknown modifier: `r>5`. Reroll 5 or higher until none are left with `irg5`, or once with `rg5`
+2d6 rr1	ERR	Unknown modifier: `rr1`. Reroll 1s until none are left with `ir1`
+2d6 rr3	ERR	Unknown modifier: `rr3`. Reroll 3s until none are left with `irx3`
+2d6 rr<2	ERR	Unknown modifier: `rr<2`. Reroll 1 or lower until none are left with `ir1`
+cod 5	ERR	Write `5cod`: the number goes first
+p cod 5	ERR	Write `5cod`: the number goes first
+cod 5 + 2	ERR	Write `5cod`: the number goes first
+cod 0	ERR	Chronicles of Darkness is a pool and `cod`, like `4cod` or `4cod8`
+cod 501	ERR	Chronicles of Darkness is a pool and `cod`, like `4cod` or `4cod8`
+cod 5; alien 4	ERR	Write `alien4` in one word. Write `5cod`: the number goes first
+yz 6	ERR	Write `6yz`: the number goes first
+df 4	ERR	Write `4df`: the number goes first
+2d6ro<3	ERR	Unknown modifier: `ro<3`. Reroll once with `r2` (2 or lower) or `r3` (3 or lower)
+2d6 ro>=5	ERR	Unknown modifier: `ro>=5`. Reroll 5 or higher once with `rg5`
+2d6 rr<3	ERR	Unknown modifier: `rr<3`. Reroll 2 or lower until none are left with `ir2`
+2d6 rr<1	ERR	Unknown modifier: `rr<1`
+2d6 rr<=2	ERR	Unknown modifier: `rr<=2`. Reroll 2 or lower until none are left with `ir2`
+2d6 rr>5	ERR	Unknown modifier: `rr>5`. Reroll 6 or higher until none are left with `irg6`
+2d6 rr>=6	ERR	Unknown modifier: `rr>=6`. Reroll 6 or higher until none are left with `irg6`
+2d6 r<=2	ERR	Unknown modifier: `r<=2`. Reroll 2 or lower until none are left with `ir2`, or once with `r2`
+2d6 r>=5	ERR	Unknown modifier: `r>=5`. Reroll 5 or higher until none are left with `irg5`, or once with `rg5`
+(2d6+3)*2	ERR	Write `2d6+3 * 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(1d6 + 2) * 3	ERR	Write `1d6 + 2 * 3`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(1d20) + 5	ERR	Write `1d20 + 5`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(1d20 + 5) - 2	ERR	Write `1d20 + 5 - 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(1d20 + 5) / 2	ERR	Write `1d20 + 5 / 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(1d8+3)	ERR	Write `1d8+3`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(d%)	ERR	Write `d%`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(1d20+5) ! attack	ERR	Write `1d20+5`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+p (2d6+3)*2	ERR	Write `p 2d6+3 * 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+3 (1d8+3)*2	ERR	Write `3 1d8+3 * 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(1d8+3)*2; (1d20+5)	ERR	Write `1d8+3 * 2`, `1d20+5`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(1d8+3)*2; 1d20+5	ERR	Write `1d8+3 * 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(Atk) (1d8+3)*2	ERR	Write `(Atk) 1d8+3 * 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(4d10 t7) + 1	ERR	Write `4d10 t7 + 1`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+(2d1+3)*2	ERR	Write `2d1+3 * 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+2 * (1d6 + 1)	ERR	Write `1d6 + 1 * 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+5 + (1d6 + 1)	ERR	Write `1d6 + 1 + 5`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+2 * (1d6 + 1) + 3	ERR	Write `1d6 + 1 * 2 + 3`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+2 * (1d1 + 1)	ERR	Write `1d1 + 1 * 2`: parentheses mark a label, like `(Attack) 1d20`, and math runs left to right
+5 - (1d6 + 1)	ERR	Parentheses don't group math: they mark a label, like `(Attack) 1d20`. Math runs left to right, so start with what to work out first: `1d6 + 2 * 3` is (1d6 + 2) × 3
+1d20 + (1d4 + 2)	ERR	Parentheses don't group math: they mark a label, like `(Attack) 1d20`. Math runs left to right, so start with what to work out first: `1d6 + 2 * 3` is (1d6 + 2) × 3
+((1d6+2)*3)	ERR	Start the roll with dice, like `2d6`, not `*`
+(1d6+2)*3 + (1d4)	ERR	Parentheses don't group math: they mark a label, like `(Attack) 1d20`. Math runs left to right, so start with what to work out first: `1d6 + 2 * 3` is (1d6 + 2) × 3
+(2d6) 1d20	OK	[1d20 mods=[] label=Some("2d6") comment=None flags=----]
+(2d6) 1d20 + foo	ERR	`+` needs a number or dice after it, got `foo`
+(2d6+3) foo	ERR	`foo` isn't a roll. Put words after `!` as a comment, like `1d20 + 5 ! to hit`
+conan tn12 f3	ERR	Write `tn12f3` in one word: `conan tn12f3`
+conan4 tn14 f5	ERR	Write `tn14f5` in one word: `conan4 tn14f5`
+conan tn12 c19	ERR	Write `tn12c19` in one word: `conan tn12c19`
+conan tn12 f3 c19	ERR	Write `tn12f3c19` in one word: `conan tn12f3c19`
+conan tn12f3 c19	ERR	Write `tn12f3c19` in one word: `conan tn12f3c19`
+conan tn12 f3c19	ERR	Write `tn12f3c19` in one word: `conan tn12f3c19`
+conan tn12 f0	ERR	Write `tn12f0` in one word: `conan tn12f0`
+conan tn20 f5 c2	ERR	Write `tn20f5c2` in one word: `conan tn20f5c2`
+conan3cd5 tn12 f3	ERR	Write `tn12f3` in one word: `conan3cd5 tn12f3`
+conan2tn12 f3	ERR	Write `conan2tn12f3` in one word
+3 conan tn12 f3	ERR	Write `tn12f3` in one word: `conan tn12f3`
+p conan tn12 f3	ERR	Write `tn12f3` in one word: `conan tn12f3`
+(Sneak) conan tn12 f3 ! quietly	ERR	Write `tn12f3` in one word: `conan tn12f3`
+conan tn12 f3 + 2	ERR	Conan rolls (`conan tn12`) can't take this math; a Conan skill test counts successes
+conan tn12 f9	ERR	Focus is 0 to 5, like `tn12f3`
+conan tn12 c19 f3	ERR	Unknown modifier: `c19`
+conan tn12 c1	ERR	Complications start on a number from 2 to 20, like `tn12c19`
+conan tn12f9	ERR	Focus is 0 to 5, like `tn12f3`
+conan tn12f3c1	ERR	Complications start on a number from 2 to 20, like `tn12c19`
+conan tn0	ERR	A Target Number is 1 to 20, like `tn12`
+conan4 tn25	ERR	A Target Number is 1 to 20, like `tn12`
+wng w2	ERR	Add your dice pool, like `wng w2 4d6`
+wng dn3	ERR	Add your dice pool, like `wng dn3 4d6`
+wng w2 dn3	ERR	Add your dice pool, like `wng w2 dn3 4d6`
+wng w0	ERR	Add your dice pool, like `wng w0 4d6`
+wng w2 !soak	ERR	Add your dice pool, like `wng w2 4d6 !soak`
+wng dn3 !exempt	ERR	Add your dice pool, like `wng dn3 4d6 !exempt`
+wng w2 !dmg	ERR	Add your dice pool, like `wng w2 4d6 !dmg`
+wng w2 + 1d6	ERR	Add your dice pool, like `wng w2 4d6 + 1d6`
+wng w2 * 2	ERR	Add your dice pool, like `wng w2 4d6`
+p wng w2	ERR	Add your dice pool, like `wng w2 4d6`
+3 wng w2	ERR	Add your dice pool, like `wng w2 4d6`
+(Psychic) wng w2 ! careful	ERR	Add your dice pool, like `wng w2 4d6`
+wng 5 d6	ERR	Write `5d6` in one word: `wng 5d6`
+wng w2 5 d6	ERR	Write `5d6` in one word: `wng w2 5d6`
+wng dn3 5 d6	ERR	Write `5d6` in one word: `wng dn3 5d6`
+wng w2 dn3 5 d6	ERR	Write `5d6` in one word: `wng w2 dn3 5d6`
+wng 5 d6 !soak	ERR	Write `5d6` in one word: `wng 5d6 !soak`
+wng w2 5 d6 + 1d6	ERR	Write `5d6` in one word: `wng w2 5d6 + 1d6`
+wng w2 0 d6	ERR	Wrath & Glory is `wng` and its dice, like `wng 4d6`
+wng 1 d1	ERR	Write `1d1` in one word: `wng 1d1`
+wng dn3 w2 !soak	ERR	Add your dice pool, like `wng w2 dn3 4d6 !soak`
+wng w6	ERR	Use 0 to 5 Wrath dice, like `wng w2 4d6`
+wng w6 !soak	ERR	Add your dice pool, like `wng w6 4d6 !soak`
+wng w2 5 d6 dn3	ERR	Write `dn3` before the dice: `wng w2 dn3 5d6`
+wng w2 5 d6 - 1	ERR	Wrath & Glory counts Icons, so math doesn't apply; add dice (`+ 1d6`) or roll fewer instead
+wng w2 5 d6 + 1d4	ERR	Wrath & Glory rolls (`wng 4d6`) take only added d6s (`+ 1d6`)
+wng w2 3 d10	ERR	Wrath & Glory rolls d6s: write `wng 4d6`
+wng dn 3 5d6	ERR	Write `dn3` in one word
+wng w2 dn 3 5d6	ERR	Write `dn3` in one word
+wng w 2 4d6	ERR	Write `w2` in one word
+wng w 2 dn 3 6d6	ERR	Write `w2` in one word. Write `dn3` in one word
+wng dn 3 5d6 ! hit	ERR	Write `dn3` in one word
+p wng dn 3 5d6	ERR	Write `dn3` in one word
+wng dn 3 5d6 ; mm 2 e	ERR	Write `dn3` in one word. Write `2e` in one word
+mm 2 e	ERR	Write `2e` in one word
+mm 1 e	ERR	Write `1e` in one word
+mm 3 t	ERR	Write `3t` in one word
+mm 2 e 3 t	ERR	Write `2e` in one word. Write `3t` in one word
+mm 2e 3 t	ERR	Write `3t` in one word
+(Test) mm 2 e	ERR	Write `2e` in one word
+alien5 s 2	ERR	Write `alien5s2` in one word
+alien 5 s 2	ERR	Write `alien5s2` in one word
+alien 5 s2	ERR	Write `alien5s2` in one word
+ww4 c 2	ERR	Write `ww4c2` in one word
+ww 4 c 2	ERR	Write `ww4c2` in one word
+sp 4 t6	ERR	Write `sp4t6` in one word
+ol5 a 2	ERR	Write `a2` in one word
+conan tn 12 f3	ERR	Write `tn12f3` in one word: `conan tn12f3`
+conan tn 12f3	ERR	Write `tn12f3` in one word: `conan tn12f3`
+conan tn12 f 3	ERR	Write `tn12f3` in one word: `conan tn12f3`
+conan4 tn 14 f 5	ERR	Write `tn14f5` in one word: `conan4 tn14f5`
+conan tn 12 c 19	ERR	Write `tn12c19` in one word: `conan tn12c19`
+conan3cd5 tn 12 f3	ERR	Write `tn12f3` in one word: `conan3cd5 tn12f3`
+conan tn 0 f3	ERR	A Target Number is 1 to 20, like `tn12`
+conan tn 12 f9	ERR	Focus is 0 to 5, like `tn12f3`
+conan tn 1 f0	ERR	Write `tn1f0` in one word: `conan tn1f0`
+conan tn 20 f5 c 2	ERR	Write `tn20f5c2` in one word: `conan tn20f5c2`
+p 4 cod	ERR	Write `4cod` in one word
+s 3 d6s 4	ERR	Write `d6s4` in one word
+alien 4; alien4 s 2	ERR	Write `alien4` in one word. Write `alien4s2` in one word
+4d6 r 1; 4d6 ir 1	ERR	Write `r1` in one word. Write `ir1` in one word
+6 yz; 16 yz	ERR	Write `6yz` in one word. Write `16yz` in one word
+3 mm 2 e	ERR	Write `2e` in one word
+3 mm 2e 3 t	ERR	Write `3t` in one word
+3 wng dn 3 5d6	ERR	Write `dn3` in one word
+2 wng w 2 4d6	ERR	Write `w2` in one word
+mm e2	ERR	The number of edges or troubles goes first: `mm 2e`
+mm t2	ERR	The number of edges or troubles goes first: `mm 2t`
+mm 2e t2	ERR	The number of edges or troubles goes first: `mm 2e 2t`
+mm t2 2e	ERR	The number of edges or troubles goes first: `mm 2t 2e`
+mm e2 t	ERR	The number of edges or troubles goes first: `mm 2e t`
+mm t 3	ERR	The number of edges or troubles goes first: `mm 3t`
+mm e 2	ERR	The number of edges or troubles goes first: `mm 2e`
+mm e 2 t	ERR	The number of edges or troubles goes first: `mm e 2t`
+mm e2 + 4	ERR	The number of edges or troubles goes first: `mm 2e + 4`
+mm t3-1d4	ERR	The number of edges or troubles goes first: `mm 3t -1d4`
+mm e0	ERR	The number of edges or troubles goes first: `mm 0e`
+mm e500	ERR	The number of edges or troubles goes first: `mm 500e`
+mm e501	ERR	Marvel Multiverse rolls (`mm 2e`) can't take keep, drop, explode, reroll or success-counting modifiers
+3 mm e2	ERR	The number of edges or troubles goes first: `mm 2e`
+p mm 2e t2 ! dodge	ERR	The number of edges or troubles goes first: `mm 2e 2t`
+(Dodge) mm 2e t2	ERR	The number of edges or troubles goes first: `mm 2e 2t`
+mm e2; mm 2e t2	ERR	The number of edges or troubles goes first: `mm 2e`
+essd8 s	ERR	Flags go at the start of the roll: `s essd8`. For a specialization, write `essd8s`
++ess1d8 s	ERR	Flags go at the start of the roll: `s +ess1d8`. For a specialization, write `+ess1d8s`
+3 ess1d8 s	ERR	Flags go at the start of the roll: `s 3 ess1d8`. For a specialization, write `ess1d8s`
+ess1d8 S	ERR	Flags go at the start of the roll: `S ess1d8`. For a specialization, write `ess1d8S`
+ess1d8 s + 2	ERR	Write `ess1d8s` in one word
+ess1d8 s+2	ERR	Write `ess1d8s` in one word
+-ess3d6 s - 1	ERR	Write `-ess3d6s` in one word
+ess 1d8 s	ERR	Write `ess1d8` in one word. Flags go at the start of the roll: `s ess1d8`. For a specialization, write `ess1d8s`
+ess1d8 s; ess1d8s	ERR	Flags go at the start of the roll: `s ess1d8`. For a specialization, write `ess1d8s`
+alien4s2 p + 1d6	ERR	Write `alien4s2p` in one word
+conan tn12 f3 sp 4	ERR	Write `sp4` in one word. `sp4` rolls its own dice: write it alone, or split rolls with `;`
+mm e 2 t 3	ERR	The number of edges or troubles goes first: `mm 2e 3t`
+mm 2 e t 3	ERR	The number of edges or troubles goes first: `mm 2e 3t`
+mm t 1 e + 2	ERR	The number of edges or troubles goes first: `mm t 1e + 2`
+conan tn12 f3 p	ERR	Flags go at the start of the roll: `p conan tn12f3`
+conan tn 12 p	ERR	Flags go at the start of the roll: `p conan tn12`
+conan3 tn 12 p	ERR	Flags go at the start of the roll: `p conan3 tn12`
+conan tn12 c19 s	ERR	Flags go at the start of the roll: `s conan tn12c19`
+mm e 1 t 1	ERR	The number of edges or troubles goes first: `mm 1e 1t`
+mm t 3 e 2	ERR	The number of edges or troubles goes first: `mm 3t 2e`
+ess1d8 s; ess2d8 s	ERR	Flags go at the start of the roll: `s ess1d8`, `s ess2d8`. For a specialization, write `ess1d8s`. For a specialization, write `ess2d8s`
+ess1d8 s; ess1d8 s	ERR	Flags go at the start of the roll: `s ess1d8`, `s ess1d8`. For a specialization, write `ess1d8s`
+ess1d8 s; alien4s2 p	ERR	Flags go at the start of the roll: `s ess1d8`, `p alien4s2`. For a specialization, write `ess1d8s`. To push, write `alien4s2p`
+wod 4 8	ERR	World of Darkness is a pool, `wod` and a difficulty, like `4wod8`
+wod4 8	ERR	World of Darkness is a pool, `wod` and a difficulty, like `4wod8`
+p wod 4 8 + 1	ERR	World of Darkness is a pool, `wod` and a difficulty, like `4wod8`
+cod 5 8	ERR	Chronicles of Darkness is a pool and `cod`, like `4cod` or `4cod8`
+cod8 5	ERR	Chronicles of Darkness is a pool and `cod`, like `4cod` or `4cod8`
+lf 2 4	ERR	Write a Lasers & Feelings roll as dice and your number from 2 to 5, like `2lf4`
+lf2 4	ERR	Write a Lasers & Feelings roll as dice and your number from 2 to 5, like `2lf4`
+lf 2 4 f	ERR	Write a Lasers & Feelings roll as dice and your number from 2 to 5, like `2lf4`
+(Grog) (Attack) 1d20 + 5	ERR	Use one label, like `(Attack) 1d20`
+(Grog)(Two-Handed) 1d20 + 5	ERR	Use one label, like `(Attack) 1d20`
+3 (Grog) (Two-Handed) 1d20	ERR	Use one label, like `(Attack) 1d20`
+(Grog) 1d1; (Dmg) (Fire) 1d1	ERR	Use one label, like `(Attack) 1d20`
+(Grog) (Attack 1d20 + 5	ERR	Close the label with `)`, like `(Attack) 1d20`
+(Grog) (Attack 1d20 ! ouch :)	ERR	Close the label with `)`, like `(Attack) 1d20`
+d6l 4	ERR	Write `4d6l`: the number goes first
+(Grog) (Sneak Attack!) 1d20 + 5	ERR	Use one label, like `(Attack) 1d20`
++ess 1d8	ERR	Write `+ess1d8` in one word
+-ess 1d8	ERR	Write `-ess1d8` in one word
++ess 1d8s	ERR	Write `+ess1d8s` in one word
+-ess 1d8s + 2	ERR	Write `-ess1d8s` in one word
++ess 3d6s + 2	ERR	Write `+ess3d6s` in one word
++ess d12s	ERR	Write `+essd12s` in one word
+2 +ess 1d8s	ERR	Write `+ess1d8s` in one word
+(Lift) +ess 1d8s + 2	ERR	Write `+ess1d8s` in one word
++ess 1d8s; alien 4	ERR	Write `+ess1d8s` in one word. Write `alien4` in one word
++ess 1d20	ERR	Start the roll with dice, like `2d6`, not `+`
+1d20 +ess 1d8	ERR	Write `+ess1d8` in one word. `ess1d8` can't be added to another roll; roll it on its own or after `;`
++d 20	ERR	Write `+d20` in one word
+-d 20 + 5	ERR	Write `-d20` in one word
++d %	ERR	Write `+d%` in one word
+-d %	ERR	Write `-d%` in one word
+1d20 +d 20	ERR	Write `+d20` in one word
+5 +d 6	ERR	Advantage `+d` can't take `6`
+1d20 +d 4	ERR	`d` needs a number of sides, like `d6`
+6 +d 20	ERR	Write `+d20` in one word
+gb 3 d8	ERR	Write `3d8` in one word: `gb 3d8`
+gb 3d 8	ERR	Write `3d8` in one word: `gb 3d8`
+gb 3 d 8	ERR	Write `3d8` in one word: `gb 3d8`
+gbs 2 d10	ERR	Write `2d10` in one word: `gbs 2d10`
+gbs 2 d10 + 5	ERR	Write `2d10` in one word: `gbs 2d10 + 5`
+gb 3 d8 + 1d6	ERR	Write `3d8` in one word: `gb 3d8 + 1d6`
+gb 3 d8 k1	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb 0 d8	ERR	Godbound is `gb` and its dice, like `gb 3d8`
+gb 1 d1	ERR	Write `1d1` in one word: `gb 1d1`
+gbs 1 d1 + 2	ERR	Write `1d1` in one word: `gbs 1d1 + 2`
+3 gb 3 d8	ERR	Write `3d8` in one word: `gb 3d8`
+p (Sword) gb 3 d8 + 2 ! hit	ERR	Write `3d8` in one word: `gb 3d8 + 2`
+gb 3 d8; 1d6	ERR	Write `3d8` in one word: `gb 3d8`
+GB 3 D8	ERR	Write `3d8` in one word: `gb 3d8`
+gb 3 + d8	OK	[1d20 mods=[Godbound(false), Add(3), AddDice(DiceRoll { count: 1, sides: 8, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+gb 5	OK	[1d20 mods=[Godbound(false), Add(5)] label=None comment=None flags=----]
+gb d 8	ERR	Write `d8` in one word: `gb d8`
+wng 4d 6	ERR	Write `4d6` in one word: `wng 4d6`
+wng w2 4d 6	ERR	Write `4d6` in one word: `wng w2 4d6`
+wng dn3 5d 6	ERR	Write `5d6` in one word: `wng dn3 5d6`
+wng w2 dn3 6d 6	ERR	Write `6d6` in one word: `wng w2 dn3 6d6`
+wng w2 4 d 6	ERR	Write `4d6` in one word: `wng w2 4d6`
+wng dn3 5d 6 !soak	ERR	Write `5d6` in one word: `wng dn3 5d6 !soak`
+wng dn3 5d 6 + 1d6	ERR	Write `5d6` in one word: `wng dn3 5d6 + 1d6`
+wng w2 5d 6 - 1	ERR	Wrath & Glory counts Icons, so math doesn't apply; add dice (`+ 1d6`) or roll fewer instead
+wng w2 5d 6 dn3	ERR	Write `dn3` before the dice: `wng w2 dn3 5d6`
+wng dn3 w2 5d 6	ERR	Write `5d6` in one word: `wng w2 dn3 5d6`
+3 wng w2 4d 6	ERR	Write `4d6` in one word: `wng w2 4d6`
+wng w2 1d 1	ERR	Write `1d1` in one word: `wng w2 1d1`
+wng d 6	ERR	Write `d6` in one word: `wng d6`
+wng w2 d 6	ERR	Write `d6` in one word: `wng w2 d6`
+wng dn3 d 6 !soak	ERR	Write `d6` in one word: `wng dn3 d6 !soak`
+gbs d 10 + 5	ERR	Write `d10` in one word: `gbs d10 + 5`
+gb 3d8 + 2 d6	ERR	Write `2d6` in one word: `gb 3d8 + 2d6`
+gb 3d8 + 2d 6	ERR	Write `2d6` in one word: `gb 3d8 + 2d6`
+gb 3d8 + d 6	ERR	Write `d6` in one word: `gb 3d8 + d6`
+gb 3d8+2 d6	ERR	Write `2d6` in one word: `gb 3d8+2d6`
+gb 3 d8 + 2 d6	ERR	Write `2d6` in one word: `gb 3d8 + 2d6`
+gb 3d8 - 1 d4	ERR	Write `1d4` in one word: `gb 3d8 - 1d4`
+gb 3d8 + 2 + 1 d6	ERR	Write `1d6` in one word: `gb 3d8 + 2 + 1d6`
+gb 3d8 + 2 d6 + 1 d4	ERR	Write `2d6` in one word: `gb 3d8 + 2d6 + 1d4`
+gbs 2d10 + 1 d6	ERR	Write `1d6` in one word: `gbs 2d10 + 1d6`
+gb 1d1 + 1 d1	ERR	Write `1d1` in one word: `gb 1d1 + 1d1`
+gb 3d8 + 2 d6 k1	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb 3d8 + 0 d6	ERR	Roll at least 1 die, like `1d6`
+gb 3d8 2 d6	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb 3d8 + 2d6 d1	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+p (Axe) gb 3d8 + 2 d6 ! hit	ERR	Write `2d6` in one word: `gb 3d8 + 2d6`
+wng 4d6 + 1 d6	ERR	Write `1d6` in one word: `wng 4d6 + 1d6`
+wng 4d6 + 1d 6	ERR	Write `1d6` in one word: `wng 4d6 + 1d6`
+wng w2 4d6 + 1 d6	ERR	Write `1d6` in one word: `wng w2 4d6 + 1d6`
+wng w2 4 d6 + 1 d6	ERR	Write `1d6` in one word: `wng w2 4d6 + 1d6`
+wng dn3 4d6 + 1 d6 !soak	ERR	Write `1d6` in one word: `wng dn3 4d6 + 1d6 !soak`
+wng 4d6 - 1 d6	ERR	Wrath & Glory counts Icons, so math doesn't apply; add dice (`+ 1d6`) or roll fewer instead
+wng 4d6 + 1 d4	ERR	Wrath & Glory rolls (`wng 4d6`) take only added d6s (`+ 1d6`)
+dh 4d10 + 1 d10	ERR	After `dh` write only dice and math, like `dh 4d10 + 2`
+6 4 d6	ERR	Write `4d6` in one word: `6 4d6`
+6 4 d6 k3	ERR	Write `4d6` in one word: `6 4d6 k3`
+6 4 d6k3	ERR	Write `4d6` in one word: `6 4d6k3`
+6 4 d% k1	ERR	Write `4d%` in one word
+3 2 d20 k1 + 5	ERR	Write `2d20` in one word: `3 2d20 k1 + 5`
+6 4 d6 + 1d4	ERR	Write `4d6` in one word: `6 4d6 + 1d4`
+6 4 d6 t5	ERR	Write `4d6` in one word: `6 4d6 t5`
+(Stats) 6 4 d6 k3 ! hi	ERR	Write `4d6` in one word: `6 4d6 k3`
+s 6 4 d6 k3	ERR	Write `4d6` in one word: `6 4d6 k3`
+6 1 d1	ERR	Write `1d1` in one word: `6 1d1`
+6 0 d6	ERR	Roll at least 1 die, like `1d6`
+21 4 d6	ERR	Roll 2 to 20 sets, like `3 1d20`
+1 4 d6	ERR	Roll 2 to 20 sets, like `3 1d20`
+2 501 d6	ERR	Roll at most 500 dice at once
+3 2 d6s4	ERR	Use one roll set count, like `3 d6s4`
+3 4 dd34	ERR	Use one roll set count, like `3 dd34`
+6 4 d6 + 1 d4	ERR	Write `+ 1d4` with no space inside the dice: `1 d4` reads as 1 and then a drop
+10 + 2 d6	ERR	Write `2d6` in one word: `10 + 2d6`
+10 - 1 d4	ERR	Write `1d4` in one word: `10 - 1d4`
+10 * 2 d6	ERR	Write `2d6` in one word: `10 * 2d6`
+100/2 d6	ERR	Write `2d6` in one word: `100 / 2d6`
+100/2 d6+3	ERR	Write `2d6` in one word: `100 / 2d6 + 3`
+10+2 d6	ERR	Write `2d6` in one word: `10 + 2d6`
+10 + 2 + 2 d6	ERR	Write `2d6` in one word: `10 + 2 + 2d6`
+5 + 2 d20 k1	ERR	Write `2d20` in one word: `5 + 2d20 k1`
+4 + 4 d10 t7	ERR	Write `4d10` in one word: `4 + 4d10 t7`
+4 + 4 d10 + 1 t7	ERR	Write `4d10` in one word: `4 + 4d10 + 1 t7`
+10 + 1 d1	ERR	Write `1d1` in one word: `10 + 1d1`
+10 + 0 d6	ERR	Roll at least 1 die, like `1d6`
+10 + 501 d6	ERR	Roll at most 500 dice at once
+10 + 2 d6s4	ERR	Write math after the dice: `+ 2` can't go between `10` and the dice
+10 + 2 1d6	ERR	Write math after the dice: `+ 2` can't go between `10` and the dice
+3 10 + 2 d6	ERR	Write `2d6` in one word: `10 + 2d6`
+(Str) 5 + 1 d20 ! hi	ERR	Write `1d20` in one word: `5 + 1d20`
+10 + 2 d6 + 1 d4	ERR	Write `+ 1d4` with no space inside the dice: `1 d4` reads as 1 and then a drop
+a5e +5 ex1 + 1 d4	ERR	Write `1d4` in one word: `a5e +5 ex1 + 1d4`
+a5e +5 ex1 + 1d 4	ERR	Write `1d4` in one word: `a5e +5 ex1 + 1d4`
+a5e +5 ex1 + d 4	ERR	Write `d4` in one word: `a5e +5 ex1 + d4`
+a5e +5 ex1 * 2 d4	ERR	Write `2d4` in one word: `a5e +5 ex1 * 2d4`
+a5e + 5 ex1 - 1 d4	ERR	Write `1d4` in one word: `a5e + 5 ex1 - 1d4`
++a5e +5 ex1 + 1 d4 ! bless	ERR	Write `1d4` in one word: `+a5e +5 ex1 + 1d4`
+3 a5e +5 ex1 + 1 d4 + 2	ERR	Write `1d4` in one word: `a5e +5 ex1 + 1d4 + 2`
+a5e +5 ex1 + 1 d4 k1	ERR	Write an A5E roll like `a5e +5 ex1`: a bonus, then expertise `ex1` to `ex3` (or a die size like `ex8`), then any math
+a5e +5 ex5 + 1 d4	ERR	Write an A5E roll like `a5e +5 ex1`: a bonus, then expertise `ex1` to `ex3` (or a die size like `ex8`), then any math
+a5e ex1 + 1 d4	ERR	Write `1d4` in one word: `a5e ex1 + 1d4`
+6 4 d6+1d4	ERR	Write `4d6` in one word: `6 4d6+1d4`
+ol5 d1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+ol5 a1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Advantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+ol5 d1 + 2	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=None comment=None flags=----]
+ol5 a1 + 2	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Advantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=None comment=None flags=----]
+ol5 a10 + 2	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Advantage(10)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=None comment=None flags=----]
+ol5 d1 - 1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Subtract(1)] label=None comment=None flags=----]
+ol5 d1+2	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=None comment=None flags=----]
+ol5 d1 + 1d4	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), AddDice(DiceRoll { count: 1, sides: 4, modifiers: [], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=----]
+ol5 d1 5	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(5)] label=None comment=None flags=----]
+ol5 d0 + 2	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=None comment=None flags=----]
+ol0 d1 + 1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), Disadvantage(1), Add(1)] label=None comment=None flags=----]
+ol0 a3 + 1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), Advantage(1), Add(1)] label=None comment=None flags=----]
+ol10 d2 + 1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 4, sides: 8, modifiers: [ExplodeIndefinite(Some(8)), Disadvantage(2)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(1)] label=None comment=None flags=----]
+ol11 d1 + 2	ERR	Open Legend is `ol` and an attribute score from 0 to 10, like `ol5`
+OL5 D1 + 2	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=None comment=None flags=----]
+3 ol5 d1 + 2	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=Some("Set 1") comment=None flags=---- | 1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=Some("Set 2") comment=None flags=---- | 1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=Some("Set 3") comment=None flags=----]
+5 + ol5 d1 + 2	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), Add(5), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=None comment=None flags=----]
+(Bow) ol5 d1 + 2 ! aimed, ol5 d1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Add(2)] label=Some("Bow") comment=Some("aimed, ol5 d1") flags=----]
+ol5 adv2 + 1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Advantage(2), Add(1)] label=None comment=None flags=----]
+ol5 dis1 + 2	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6))], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), Disadvantage(1), Add(2)] label=None comment=None flags=----]
+ed4 e1	ERR	Write `ed4e1` in one word
+ed4 e22	ERR	Write `ed4e22` in one word
+ed4 e100	ERR	Write `ed4e100` in one word
+ed4 e0	ERR	Earthdawn 4e steps are 1 to 100, like `ed4e15`
+ed4 e101	ERR	Earthdawn 4e steps are 1 to 100, like `ed4e15`
+ed4 e22 + 3	ERR	Write `ed4e22` in one word
+ed4 e 22	ERR	Write `ed4e22` in one word
+ed4e 22	ERR	Write `ed4e22` in one word
+ed 4e22	ERR	Write `ed4e22` in one word
+ed 4 e22	ERR	Write `ed4e22` in one word
+2 ed4 e15	ERR	Write `ed4e15` in one word
+5 + ed4 e22	ERR	Write `ed4e22` in one word
+(Sword) ed4 e22 ! hit	ERR	Write `ed4e22` in one word
+1d6 ; ed4 e22	ERR	Write `ed4e22` in one word
+ed4 e	OK	[1d6 mods=[ExplodeIndefinite(None), Explode(None)] label=None comment=None flags=----]
+ed5 e22	OK	[1d8 mods=[ExplodeIndefinite(None), Explode(Some(22))] label=None comment=None flags=----]
+2d10gbs	OK	[2d10 mods=[Godbound(true)] label=None comment=None flags=----]
+2d1gbs	OK	[2d1 mods=[Godbound(true)] label=None comment=None flags=----]
+2d1gbs + 3	OK	[2d1 mods=[Godbound(true), Add(3)] label=None comment=None flags=----]
+2d1gbs+3	OK	[2d1 mods=[Godbound(true), Add(3)] label=None comment=None flags=----]
+2d1gb	OK	[2d1 mods=[Godbound(false)] label=None comment=None flags=----]
+2d1 k1gbs	OK	[2d1 mods=[KeepHigh(1), Godbound(true)] label=None comment=None flags=----]
+3 2d1gbs	OK	[2d1 mods=[Godbound(true)] label=Some("Set 1") comment=None flags=---- | 2d1 mods=[Godbound(true)] label=Some("Set 2") comment=None flags=---- | 2d1 mods=[Godbound(true)] label=Some("Set 3") comment=None flags=----]
+5 + 2d1gbs	OK	[2d1 mods=[Godbound(true), Add(5)] label=None comment=None flags=----]
+(Smite) 1d12gbs ! radiant	OK	[1d12 mods=[Godbound(true)] label=Some("Smite") comment=Some("radiant") flags=----]
+2d1gbs s	ERR	Flags go at the start of the roll: `s 2d1gbs`
+ol5 a2 d1	ERR	Advantage and disadvantage cancel out: write `ol5a1`
+ol5a2 d1	ERR	Advantage and disadvantage cancel out: write `ol5a1`
+ol5a2d1	ERR	Advantage and disadvantage cancel out: write `ol5a1`
+ol5 a2 d1 + 2	ERR	Advantage and disadvantage cancel out: write `ol5a1`
+3 ol5 a2 d1	ERR	Advantage and disadvantage cancel out: write `ol5a1`
+5 + ol5 a2 d1	ERR	Advantage and disadvantage cancel out: write `ol5a1`
+(Bow) ol5 d2 a1 ! hi	ERR	Advantage and disadvantage cancel out: write `ol5d1`
+1d6 ; ol5 a2 d1	ERR	Advantage and disadvantage cancel out: write `ol5a1`
+ol5 a1 d1	ERR	Advantage and disadvantage cancel out: write `ol5`
+ol5 a1 d3	ERR	Advantage and disadvantage cancel out: write `ol5d2`
+ol5 a2 dis1	ERR	Advantage and disadvantage cancel out: write `ol5a1`
+ol5a2 dis1	ERR	Advantage and disadvantage cancel out: write `ol5a1`
+ol5 d2 adv1	ERR	Advantage and disadvantage cancel out: write `ol5d1`
+ol5 a1 a1	ERR	Use one advantage or disadvantage on an Open Legend roll, like `ol5a1`
+ol5a1 adv1	ERR	Use one advantage or disadvantage on an Open Legend roll, like `ol5a1`
+ol5 d1 d1	ERR	Use one advantage or disadvantage on an Open Legend roll, like `ol5d1`
+ol11 a2 d1	ERR	Open Legend is `ol` and an attribute score from 0 to 10, like `ol5`
+ol0 a2 d1	ERR	Advantage and disadvantage cancel out: write `ol0a1`
+ol5 d1,	ERR	Unknown modifier: `,`
+ol5d1,	ERR	Open Legend is `ol` and an attribute score from 0 to 10, like `ol5`
+ol5 d1.	ERR	Unknown modifier: `.`
+ol5 d1!hi	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=Some("hi") flags=----]
+ol5 d1;1d6	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Disadvantage(1)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None })] label=None comment=None flags=---- | 1d6 mods=[] label=None comment=None flags=----]
+ol5 a2 k1	OK	[1d20 mods=[ExplodeIndefinite(Some(20)), AddDice(DiceRoll { count: 2, sides: 6, modifiers: [ExplodeIndefinite(Some(6)), Advantage(2)], comment: None, label: None, private: false, simple: false, no_results: false, unsorted: false, original_expression: None }), KeepHigh(1)] label=None comment=None flags=----]
+ol11 a1 a1	ERR	Open Legend is `ol` and an attribute score from 0 to 10, like `ol5`
+fitd0 + 2	ERR	Write `fitd2` for a pool of 2: `fitd0` reads the lower of two dice, so nothing can be added to it
+fitd0 + 1d6	ERR	Write `fitd1` for a pool of 1: `fitd0` reads the lower of two dice, so nothing can be added to it
+fitd0 +1d6	ERR	Write `fitd1` for a pool of 1: `fitd0` reads the lower of two dice, so nothing can be added to it
+fitd0 + 2d6	ERR	Write `fitd2` for a pool of 2: `fitd0` reads the lower of two dice, so nothing can be added to it
+fitd0 + 10	ERR	Write `fitd10` for a pool of 10: `fitd0` reads the lower of two dice, so nothing can be added to it
+fitd0 + 11	ERR	`fitd0` reads the lower of two dice, so nothing can be added to it; write your pool after `fitd`, like `fitd1`
+fitd0 - 1	ERR	`fitd0` reads the lower of two dice, so nothing can be added to it; write your pool after `fitd`, like `fitd1`
+fitd0 * 2	ERR	`fitd0` reads the lower of two dice, so nothing can be added to it; write your pool after `fitd`, like `fitd1`
+fitd0 + 1d8	ERR	`fitd0` reads the lower of two dice, so nothing can be added to it; write your pool after `fitd`, like `fitd1`
+fitd0 - 1d6	ERR	`fitd0` reads the lower of two dice, so nothing can be added to it; write your pool after `fitd`, like `fitd1`
+3 fitd0 + 1	ERR	Write `fitd1` for a pool of 1: `fitd0` reads the lower of two dice, so nothing can be added to it
+1 + fitd0	ERR	Write `fitd1` for a pool of 1: `fitd0` reads the lower of two dice, so nothing can be added to it
+1d6 + fitd0	ERR	`fitd0` can't be added to another roll; roll it on its own or after `;`
+fitd0 5	ERR	Write `fitd5` for a pool of 5: `fitd0` reads the lower of two dice, so nothing can be added to it
+fitd0 + 1 ! push	ERR	Write `fitd1` for a pool of 1: `fitd0` reads the lower of two dice, so nothing can be added to it
+wng e2 4d6	ERR	After `wng` write only dice, like `wng 4d6`
+wng e2 4d1	ERR	After `wng` write only dice, like `wng 4d6`
+wng w2 k1 5d6	ERR	After `wng w2` write only dice, like `wng w2 4d6`
+wng dn3 r1 5d6 !soak	ERR	After `wng dn3` write only dice, like `wng dn3 4d6`
+wng ed6	ERR	After `wng` write only dice, like `wng 4d6`
+3 wng e2 4d6	ERR	After `wng` write only dice, like `wng 4d6`
+gb k2 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gbs e8 1d8 + 2	ERR	After `gbs` write only dice and math, like `gbs 3d8 + 2`; put other modifiers before it (`3d8 k1 gbs`)
+gb ie8 3d1	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb ed8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb i 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb adv1 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb dis1 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb irg8 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb irx8 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb ir1 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb rg8 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb rx8 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb kl2 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb km1 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+gb d1 3d8	ERR	After `gb` write only dice and math, like `gb 3d8 + 2`; put other modifiers before it (`3d8 k1 gb`)
+wng tl2 4d6	ERR	After `wng` write only dice, like `wng 4d6`
+wng t4 4d6	ERR	After `wng` write only dice, like `wng 4d6`
+wng f1 4d6	ERR	After `wng` write only dice, like `wng 4d6`
+wng b1 4d6	ERR	After `wng` write only dice, like `wng 4d6`
+gb k1	OK	[1d20 mods=[Godbound(false), KeepHigh(1)] label=None comment=None flags=----]
+gb e20 + 2	OK	[1d20 mods=[Godbound(false), Explode(Some(20)), Add(2)] label=None comment=None flags=----]

@@ -327,6 +327,14 @@ fn try_parse_roll_set(input: &str, metadata: Option<&DiceRoll>) -> Result<Option
     if let Some(inner) = SET_REGEX.captures(bare)
         && is_valid_roll_set_expression(&inner[2])
     {
+        // `6 4 d6 k3` is `6 4d6 k3` with a slipped space: told to use one set
+        // count, the player got `6 d6 k3`, six sets of a single die
+        if let Some(sides) = split_dice_sides(&inner[2]) {
+            return Err(anyhow!(super::aliases::one_word_dice_advice(
+                &format!("{}{sides}", &inner[1]),
+                &format!("{} {}{}", &captures[1], &inner[1], &inner[2]),
+            )));
+        }
         return Err(anyhow!(
             "Use one roll set count, like `{} {}`",
             &captures[1],
@@ -370,10 +378,62 @@ fn try_parse_roll_set(input: &str, metadata: Option<&DiceRoll>) -> Result<Option
 
 pub fn parse_dice_string(input: &str) -> Result<Vec<DiceRoll>> {
     parse_and_validate(input).map_err(|err| {
-        slipped_space_hint(input)
+        parenthesis_hint(input)
+            .or_else(|| slipped_space_hint(input))
             .or_else(|| flag_typed_last_hint(input))
             .or_else(|| a5e_word_hint(input))
+            .or_else(|| daggerheart_advantage_hint(input))
             .map_or(err, |hint| anyhow!(hint))
+    })
+}
+
+/// One `;` part's dice, without its comment: the hints leave a comment out of
+/// their advice, since it may hold a backtick.
+fn dice_before_comment(part: &str) -> &str {
+    part.split_once('!').map_or(part, |(dice, _)| dice).trim()
+}
+
+/// Advantage or disadvantage written as a word on a Daggerheart roll
+/// (`dheart adv`, `p dheart + 3 advantage`, `dheart adv 1`): groups the roll
+/// before the word (with any flags, label or set count), the word's kind, and
+/// the roll after it. A level, glued or spaced, is part of the word.
+static DAGGERHEART_ADVANTAGE_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(
+        r"(?i)^(\s*(?:(?:p|s|nr|ul|[0-9]+)\s+|\([^)]*\)\s*)*dheart\b.*?)\s*\b(adv|dis)(?:antage|advantage)?[0-9]*(?:\s+[0-9]+)?\b(.*)$",
+    )
+        .expect("Failed to compile DAGGERHEART_ADVANTAGE_REGEX")
+});
+
+/// The player's own Daggerheart rolls with advantage as the d6 the rules add
+/// (`dheart + 1d6`, roll_syntax.md). The general advice named `adv1`, which a
+/// Daggerheart roll refuses. As with the A5E hint, each `;` part is fixed on
+/// its own, only rolls that parse are named, and a comment is left out.
+fn daggerheart_advantage_hint(input: &str) -> Option<String> {
+    let mut fixed: Vec<String> = Vec::new();
+    let parts: Vec<String> = input
+        .split(';')
+        .map(|part| {
+            let dice = dice_before_comment(part);
+            let Some(captures) = DAGGERHEART_ADVANTAGE_REGEX.captures(dice) else {
+                return part.trim().to_string();
+            };
+            let sign = if captures[2].eq_ignore_ascii_case("dis") {
+                "-"
+            } else {
+                "+"
+            };
+            // In the word's place, so math after it still comes after the d6
+            let roll = format!("{} {sign} 1d6 {}", &captures[1], &captures[3]);
+            let roll = roll.split_whitespace().collect::<Vec<_>>().join(" ");
+            fixed.push(format!("`{roll}`"));
+            roll
+        })
+        .collect();
+    (!fixed.is_empty() && parse_and_validate(&parts.join("; ")).is_ok()).then(|| {
+        format!(
+            "Daggerheart advantage adds a d6 and disadvantage takes one away: {}",
+            fixed.join(", ")
+        )
     })
 }
 
@@ -418,7 +478,7 @@ fn a5e_word_hint(input: &str) -> Option<String> {
 /// One `;` part as an A5E roll, with its expertise word, when it is a d20 roll
 /// with an expertise die and no `a5e` word.
 fn a5e_roll(part: &str) -> Option<(String, String)> {
-    let dice = part.split_once('!').map_or(part, |(dice, _)| dice).trim();
+    let dice = dice_before_comment(part);
     let captures = A5E_WITHOUT_WORD_REGEX.captures(dice)?;
     let d20 = captures[1].to_ascii_lowercase().replace(' ', "");
     let advantage = match d20.as_str() {
@@ -438,17 +498,151 @@ fn a5e_roll(part: &str) -> Option<(String, String)> {
     ))
 }
 
+/// Dice math inside parentheses (`2d6+3`, `1d8 + 3`, `4d10 t7`): what the Ruby
+/// bot grouped and this one reads as a label.
+static PAREN_DICE_MATH_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)^\s*(?:[0-9]+\s*[-+*/]\s*)*[0-9]*d(?:[0-9]+|%)[^()]*$")
+        .expect("Failed to compile PAREN_DICE_MATH_REGEX")
+});
+
+/// One item a roll may start with, kept in front of a fix: a flag, a set
+/// count or a label (`p `, `3 `, `(Attack) `).
+static PAREN_PREFIX_ITEM_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"(?i)^(?:(?:p|s|nr|ul)\s+|([0-9]+)\s+|\(([^()]*)\)\s*)")
+        .expect("Failed to compile PAREN_PREFIX_ITEM_REGEX")
+});
+
+/// `(X)` and anything after it, at the start of a roll (after the prefix).
+static PAREN_GROUP_FIRST_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^\(([^()]*)\)\s*(.*)$").expect("Failed to compile PAREN_GROUP_FIRST_REGEX")
+});
+
+/// `N + (X)` or `N * (X)` and anything after it, at the start of a roll.
+static PAREN_GROUP_AFTER_NUMBER_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^([0-9]+)\s*([+*])\s*\(([^()]*)\)\s*(.*)$")
+        .expect("Failed to compile PAREN_GROUP_AFTER_NUMBER_REGEX")
+});
+
+/// `(X)` written as math, after `+ - * /`.
+static PAREN_MATH_GROUP_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"[-+*/]\s*\(([^()]*)\)").expect("Failed to compile PAREN_MATH_GROUP_REGEX")
+});
+
+/// Dice math in parentheses, for a roll that failed. Parentheses mark a label
+/// here, so `(2d6+3)*2` said "Start the roll with dice, like `2d6`, not `*`",
+/// `(1d8+3)` said "Type some dice", and `2 * (1d6 + 1)` "Close the label".
+/// The Ruby bot grouped with them; this bot works math out left to right, so
+/// a group at the start needs only its parentheses taken away, and `N + (X)`
+/// or `N * (X)` becomes `X + N` or `X * N`. As with the other hints, each `;`
+/// part is fixed on its own, a comment is left out, and a fix is named only
+/// when the whole roll parses with it. A group anywhere else gets the rule
+/// without a fix.
+fn parenthesis_hint(input: &str) -> Option<String> {
+    if input.chars().count() > MAX_INPUT_LENGTH {
+        return None;
+    }
+    let is_dice_math = |text: &str| PAREN_DICE_MATH_REGEX.is_match(text);
+    // Math after a group, with its operator spaced: `*2` is ` * 2`
+    let then = |rest: &str| match rest.trim().split_at_checked(1) {
+        Some((operator, after)) if "+-*/".contains(operator) => {
+            Some(format!(" {operator} {}", after.trim()))
+        }
+        _ => rest.trim().is_empty().then(String::new),
+    };
+    let mut fixed: Vec<String> = Vec::new();
+    let mut grouped_elsewhere = false;
+    let parts: Vec<String> = input
+        .split(';')
+        .map(|part| {
+            let dice = dice_before_comment(part);
+            let (prefix, roll) = dice.split_at(paren_prefix_end(dice));
+            let fix = if let Some(captures) = PAREN_GROUP_FIRST_REGEX.captures(roll)
+                && is_dice_math(&captures[1])
+            {
+                then(&captures[2]).map(|math| format!("{}{math}", captures[1].trim()))
+            } else if let Some(captures) = PAREN_GROUP_AFTER_NUMBER_REGEX.captures(roll)
+                && is_dice_math(&captures[3])
+            {
+                then(&captures[4]).map(|math| {
+                    format!(
+                        "{} {} {}{math}",
+                        captures[3].trim(),
+                        &captures[2],
+                        &captures[1]
+                    )
+                })
+            } else {
+                None
+            };
+            match fix {
+                Some(fix) => {
+                    grouped_elsewhere |= has_dice_math_group(&fix);
+                    let roll = format!("{prefix}{fix}");
+                    let roll = roll.split_whitespace().collect::<Vec<_>>().join(" ");
+                    fixed.push(format!("`{roll}`"));
+                    roll
+                }
+                None => {
+                    // A group at the start may be a real label (`(2d6) 1d20`)
+                    grouped_elsewhere |= has_dice_math_group(roll);
+                    dice.to_string()
+                }
+            }
+        })
+        .collect();
+    const RULE: &str =
+        "parentheses mark a label, like `(Attack) 1d20`, and math runs left to right";
+    if !fixed.is_empty() && parse_and_validate(&parts.join("; ")).is_ok() {
+        return Some(format!("Write {}: {RULE}", fixed.join(", ")));
+    }
+    grouped_elsewhere.then(|| {
+        "Parentheses don't group math: they mark a label, like `(Attack) 1d20`. \
+         Math runs left to right, so start with what to work out first: \
+         `1d6 + 2 * 3` is (1d6 + 2) × 3"
+            .to_string()
+    })
+}
+
+/// Where a roll's leading flags, set count and label end. A number followed by
+/// math (`2 * (1d6 + 1)`) is not a set count, and a label of dice math is the
+/// group a fix takes the parentheses from.
+fn paren_prefix_end(dice: &str) -> usize {
+    let mut end = 0;
+    while let Some(captures) = PAREN_PREFIX_ITEM_REGEX.captures(&dice[end..]) {
+        let item_end = end + captures.get(0).map_or(0, |m| m.end());
+        let rest = dice[item_end..].trim_start();
+        let math_after_number = captures.get(1).is_some() && rest.starts_with(['+', '-', '*', '/']);
+        let dice_math_label = captures
+            .get(2)
+            .is_some_and(|label| PAREN_DICE_MATH_REGEX.is_match(label.as_str()));
+        if math_after_number || dice_math_label {
+            break;
+        }
+        end = item_end;
+    }
+    end
+}
+
+/// Whether `text` uses dice math in parentheses as math (`1d20 + (1d4 + 2)`):
+/// a group after `+ - * /` that rolls on its own. A note after a roll
+/// (`1d20 (d20 check)`) keeps its own advice.
+fn has_dice_math_group(text: &str) -> bool {
+    PAREN_MATH_GROUP_REGEX.captures_iter(text).any(|group| {
+        PAREN_DICE_MATH_REGEX.is_match(&group[1]) && parse_and_validate(&group[1]).is_ok()
+    })
+}
+
 /// A flag typed at the end of a roll that failed (`2d6 + 3 p`), as the
 /// player's own roll with the flag moved first. The error named only an example
 /// (`p 1d20`). This only rewords an error, and only with a roll that parses, so
 /// `2d6 p s` keeps the general advice. The advice names only the `;` parts it
 /// fixed, so a roll gets the same advice alone or in a list.
-fn flag_typed_last_hint(input: &str) -> Option<String> {
+pub(super) fn flag_typed_last_hint(input: &str) -> Option<String> {
     if input.chars().count() > MAX_INPUT_LENGTH {
         return None;
     }
     let mut moved: Vec<String> = Vec::new();
-    let mut push = None;
+    let mut suffixes = String::new();
     let parts: Vec<String> = input
         .split(';')
         .map(|part| {
@@ -466,14 +660,25 @@ fn flag_typed_last_hint(input: &str) -> Option<String> {
                 .unwrap_or_default();
             let fixed = format!("{flag} {rest}{mode}");
             moved.push(format!("`{fixed}`"));
-            // `alien4s2 p` may be a push with a slipped space
+            // `alien4s2 p` may be a push with a slipped space, and `ess1d8 s` a
+            // specialization: `s ess1d8` alone dropped it
             let last = rest.rsplit(char::is_whitespace).next().unwrap_or(rest);
             let glued = format!("{last}{flag}");
-            if flag_lower == "p"
-                && last.to_lowercase().starts_with("alien")
+            let word = last.to_lowercase();
+            let meaning = if flag_lower == "p" && word.starts_with("alien") {
+                Some("To push")
+            } else if flag_lower == "s" && word.trim_start_matches(['+', '-']).starts_with("ess") {
+                Some("For a specialization")
+            } else {
+                None
+            };
+            if let Some(meaning) = meaning
                 && super::aliases::expand_alias(&glued.to_lowercase()).is_some()
             {
-                push = Some(format!(". To push, write `{glued}`"));
+                let advice = format!(". {meaning}, write `{glued}`");
+                if !suffixes.contains(&advice) {
+                    suffixes.push_str(&advice);
+                }
             }
             fixed
         })
@@ -482,7 +687,7 @@ fn flag_typed_last_hint(input: &str) -> Option<String> {
         format!(
             "Flags go at the start of the roll: {}{}",
             moved.join(", "),
-            push.unwrap_or_default()
+            suffixes
         )
     })
 }
@@ -530,38 +735,80 @@ fn slipped_space_hint(input: &str) -> Option<String> {
     if input.chars().count() > MAX_INPUT_LENGTH {
         return None;
     }
-    let mut hints: Vec<String> = Vec::new();
+    let mut hints: Vec<SlippedSpace> = Vec::new();
     let mut text = input.to_string();
     // A roll has at most four `;` parts, so four fixes cover a slip in each
-    for _ in 0..4 {
+    for fixes_left in (0..4).rev() {
         let Some(fix) = slipped_space_fix(&text) else {
             break;
         };
         let parsed = parse_and_validate(&fix.text);
         // A word like `cs4` can be wrong for another reason (`1d20 cs4 cs4`
-        // repeats it); a space that doesn't fix the roll is no advice
-        if parsed.is_err() && !fix.always_wrong {
-            break;
-        }
-        // `alien 4; alien 4` needs the advice once
-        if !hints.contains(&fix.hint) {
-            hints.push(fix.hint);
-        }
-        match parsed {
-            Ok(_) => return Some(hints.join(". ")),
-            Err(next) if slipped_space_fix(&fix.text).is_none() => {
-                return Some(format!("{}. {next}", hints.join(". ")));
+        // repeats it); a space that doesn't fix the roll is no advice, unless
+        // the slips after it do: `mm 2 e 3 t` needs both `2e` and `3t`. The
+        // roll's own error follows any advice already given, as it does when
+        // no slip is left: `tbe65 e4; alien 4` said only "Write `alien4`"
+        if parsed.is_err() && !fix.always_wrong && !slips_fix_roll(&fix.text, fixes_left) {
+            if hints.is_empty() {
+                break;
             }
-            Err(_) => text = fix.text,
+            let rest = parse_and_validate(&text).err()?;
+            return Some(format!("{}. {rest}", join_hints(&hints)));
+        }
+        // `alien 4; alien 4` needs the advice once, and `alien5 s 2` only the
+        // whole word: "Write `s2`" then "Write `alien5s2`" said the same twice.
+        // Only a word the new fix rewrites goes: `alien 4; alien4 s 2` keeps
+        // `alien4` though `alien4s2` contains it
+        hints.retain(|hint| {
+            hint.hint != fix.hint
+                && !(hint.span.start < fix.old.end && fix.old.start < hint.span.end)
+        });
+        for hint in &mut hints {
+            if hint.span.start >= fix.old.end {
+                let len = hint.span.len();
+                hint.span.start = hint.span.start - fix.old.len() + fix.span.len();
+                hint.span.end = hint.span.start + len;
+            }
+        }
+        let fixed = fix.text.clone();
+        hints.push(fix);
+        match parsed {
+            Ok(_) => return Some(join_hints(&hints)),
+            Err(next) if slipped_space_fix(&fixed).is_none() => {
+                // `ess 1d8 s`: the flag typed last has its own advice too
+                let next = flag_typed_last_hint(&fixed).unwrap_or_else(|| next.to_string());
+                return Some(format!("{}. {next}", join_hints(&hints)));
+            }
+            Err(_) => text = fixed,
         }
     }
-    (!hints.is_empty()).then(|| hints.join(". "))
+    (!hints.is_empty()).then(|| join_hints(&hints))
+}
+
+fn join_hints(hints: &[SlippedSpace]) -> String {
+    let hints: Vec<&str> = hints.iter().map(|hint| hint.hint.as_str()).collect();
+    hints.join(". ")
+}
+
+/// Whether fixing the slipped spaces left in `text`, at most `fixes` more,
+/// makes it roll
+fn slips_fix_roll(text: &str, fixes: usize) -> bool {
+    if parse_and_validate(text).is_ok() {
+        return true;
+    }
+    fixes > 0 && slipped_space_fix(text).is_some_and(|fix| slips_fix_roll(&fix.text, fixes - 1))
 }
 
 /// A slipped space fixed: the roll as it should have been typed, and how.
 struct SlippedSpace {
     text: String,
     hint: String,
+    /// Where the fixed word was in the text before the fix (`alien 4`), and
+    /// where it is after it (`alien4`)
+    old: std::ops::Range<usize>,
+    span: std::ops::Range<usize>,
+    /// Only a count glued to its letters (`dn 3`), tried after every other slip
+    count_only: bool,
     /// A word that is no alias and no modifier on its own (`alien` in `alien 4`)
     /// is wrong wherever it stands, so the advice holds even when the fixed roll
     /// fails for another reason, whose error then follows it
@@ -585,32 +832,114 @@ fn slipped_space_fix(input: &str) -> Option<SlippedSpace> {
             // `a5e ex1` is written with its space: the alias takes it either way
             let spaced = format!("{first} {}", before_math(next));
             let bare_word = first.starts_with(|c: char| c.is_ascii_alphabetic()) && !expands(first);
+            // `+ess 1d8s`: the sign is part of the alias word. It was told to move
+            // the `s` as a flag, or to drop the `+`, which loses the Edge. Of the
+            // dice only `+d20` and `+d%`: `5 +d 6` is 5 plus a d6, and `5 +d6`
+            // rolls 5 sets with advantage
+            let signed_word = first.strip_prefix(['+', '-']).is_some_and(|word| {
+                word.starts_with(|c: char| c.is_ascii_alphabetic())
+                    && (word != "d" || matches!(before_math(next), "20" | "%"))
+            }) && !expands(first);
             // `2lf4 f`, `4cod r`: a whole alias, then the letters that end another
             // one. A flag is left out (`alien4s2 p` may be private or a push, and
             // its own advice offers both), and so is a number (`4cod 8` has its own)
+            // Conan takes its Target Number spaced or packed (`conan tn12`,
+            // `conantn12`), so the space is never the slip: `conan tn0` was told
+            // to write `conantn0`, refused for the same out-of-range number
+            // With math after it (`ess1d8 s + 2`) the letter ends the word: a flag
+            // typed late goes last
+            let math_follows = before_math(next).len() < next.len()
+                || input[next_range.end..]
+                    .trim_start()
+                    .starts_with(['+', '-', '*', '/']);
             let suffix = expands(first)
                 && next.starts_with(|c: char| c.is_ascii_alphabetic())
-                && !ROLL_FLAGS.contains(&before_math(next));
-            (run == next_run && (bare_word || suffix) && !expands(&spaced) && expands(&glued)).then(
-                || SlippedSpace {
+                && (math_follows || !ROLL_FLAGS.contains(&before_math(next)))
+                && !super::aliases::is_conan_skill_test(&glued);
+            // `6 yz`, `4 cod`: a pool split from its alias word
+            let pool = first.bytes().all(|b| b.is_ascii_digit())
+                && next.starts_with(|c: char| c.is_ascii_alphabetic());
+            let alias = (bare_word || signed_word || suffix || pool)
+                && !expands(&spaced)
+                && expands(&glued);
+            // `conan tn 12`, `4d10 t 8`: a modifier split from its number
+            let number = before_math(next);
+            // Not `3 d 6`: that is spaced dice, and `3 d6` would roll a set
+            let modifier = bare_word
+                && first != "d"
+                && !number.is_empty()
+                && number.bytes().all(|b| b.is_ascii_digit())
+                && parse_modifier_token(first).is_err()
+                && parse_modifier_token(&glued).is_ok();
+            // `cod 5`, `yz 6`: a pool typed after a word that takes it in front.
+            // The general hint said "like `4cod`", not the player's `5cod`. Not
+            // when the word has a number too: `wod 4 8` (pool 4, difficulty 8)
+            // was told to write `8wod4`, which swaps them. The 6 of `d6l` is its name
+            let number_first = format!("{number}{first}");
+            if run == next_run
+                && bare_word
+                && (first == "d6l" || first.bytes().all(|b| b.is_ascii_alphabetic()))
+                && !number.is_empty()
+                && number.bytes().all(|b| b.is_ascii_digit())
+                && !expands(&glued)
+                && !expands(&spaced)
+                && expands(&number_first)
+            {
+                let first_typed = &input[first_range.clone()];
+                let after_number = &input[next_range.start + number.len()..];
+                return Some(SlippedSpace {
                     text: format!(
-                        "{}{}",
-                        &input[..first_range.end],
-                        &input[next_range.start..]
+                        "{}{number}{first_typed}{after_number}",
+                        &input[..first_range.start]
                     ),
-                    hint: format!("Write `{glued}` in one word"),
-                    // A suffix that is no modifier on its own (`r` of `4cod r`) is
-                    // wrong wherever it stands, so the advice holds beside another
-                    // slip (`4cod r; alien 4`); `tbe65 e4` could be an explode, so it
-                    // is told to glue only when that fixes the roll
-                    always_wrong: bare_word || parse_modifier_token(before_math(next)).is_err(),
-                },
-            )
+                    hint: format!("Write `{number_first}`: the number goes first"),
+                    old: first_range.start..next_range.start + number.len(),
+                    span: first_range.start..first_range.start + number_first.len(),
+                    count_only: false,
+                    // Only when it rolls: `cod 0` isn't fixed by `0cod`
+                    always_wrong: false,
+                });
+            }
+            // `wng dn 3`, `mm 2 e`, `alien5 s 2`: a count split from the letters
+            // of a system's own token (no alias word, no modifier). Uncertain,
+            // so told only when gluing makes the roll roll; not `d` (`3 d 6`)
+            let letters =
+                |word: &str| !word.is_empty() && word.bytes().all(|b| b.is_ascii_alphabetic());
+            let digits = |word: &str| !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit());
+            // Not a set count before its alias either (`3 mm 2 e`)
+            let count = (bare_word && letters(first) && first != "d" && digits(number))
+                || (digits(first) && letters(next) && next != "d" && !expands(next));
+            (run == next_run && (alias || modifier || count)).then(|| SlippedSpace {
+                text: format!(
+                    "{}{}",
+                    &input[..first_range.end],
+                    &input[next_range.start..]
+                ),
+                hint: format!("Write `{glued}` in one word"),
+                old: first_range.start..next_range.start + number.len(),
+                span: first_range.start..first_range.start + glued.len(),
+                count_only: !(alias || modifier),
+                // A word that is no alias, or a suffix that is no modifier on its
+                // own (`r` of `4cod r`), is wrong wherever it stands, so the advice
+                // holds beside another slip (`4cod r; alien 4`). A pool number
+                // (`6 yz`), a modifier's number (`tn 12`) or `tbe65 e4` (could be
+                // an explode) is told to glue only when that fixes the roll.
+                always_wrong: alias
+                    && !pool
+                    && (bare_word
+                        || signed_word
+                        || parse_modifier_token(before_math(next)).is_err()),
+            })
         })
         .collect();
     // A certain slip first: an uncertain one that doesn't fix the roll ends the
-    // advice, and `tbe65 e4; alien 4` lost the `alien4` hint
-    let certain = joined.iter().position(|fix| fix.always_wrong).unwrap_or(0);
+    // advice, and `tbe65 e4; alien 4` lost the `alien4` hint. A count glued to
+    // its letters comes last: `p 10 - cod 5` was told nothing for `p10`
+    let certain = joined
+        .iter()
+        .position(|fix| fix.always_wrong)
+        .or_else(|| joined.iter().position(|fix| !fix.count_only))
+        .unwrap_or(0);
     let joined = joined.into_iter().nth(certain);
     // `cs3`: the alias writes a space after its word
     let split = || {
@@ -626,6 +955,9 @@ fn slipped_space_fix(input: &str) -> Option<SlippedSpace> {
                 SlippedSpace {
                     text: format!("{} {}", &input[..at], &input[at..]),
                     hint: format!("Write `{spaced}` with a space"),
+                    old: range.start..range.start + word.len(),
+                    span: range.start..range.start + spaced.len(),
+                    count_only: false,
                     always_wrong: false,
                 }
             })
@@ -671,7 +1003,8 @@ fn before_math(word: &str) -> &str {
     word.split(['+', '-', '*', '/']).next().unwrap_or(word)
 }
 
-fn parse_and_validate(input: &str) -> Result<Vec<DiceRoll>> {
+/// `input` parsed with its own errors, without the hints `parse_dice_string` adds
+pub(super) fn parse_and_validate(input: &str) -> Result<Vec<DiceRoll>> {
     let mut rolls = parse_rolls(input)?;
     for roll in &mut rolls {
         place_cancel_after_counts(roll);
@@ -680,6 +1013,7 @@ fn parse_and_validate(input: &str) -> Result<Vec<DiceRoll>> {
         validate_number_divided_by_roll(roll)?;
         validate_dice_math_on_success_pool(roll)?;
         validate_single_use_modifiers(roll)?;
+        validate_zero_dice_forged_dark(roll)?;
         validate_no_math_on_dice_count(roll)?;
         validate_plot_operands(roll)?;
         validate_system_rolls(roll)?;
@@ -1394,6 +1728,42 @@ fn validate_math_after_failure_count(roll: &DiceRoll) -> Result<()> {
     Ok(())
 }
 
+/// `fitd0` reads the lower of two dice, so nothing can join it: a bonus die
+/// makes the pool one die (`fitd1`), not three. Advice to add dice, right for
+/// `fitd2 + 1`, led here to a second refusal.
+fn validate_zero_dice_forged_dark(roll: &DiceRoll) -> Result<()> {
+    if !has_modifier(roll, |m| matches!(m, Modifier::ForgedDarkZero)) {
+        return Ok(());
+    }
+    let mut bonus_dice = Some(0u32);
+    let mut added = false;
+    for modifier in &roll.modifiers {
+        let dice = match modifier {
+            Modifier::Add(bonus) => u32::try_from(*bonus).ok(),
+            Modifier::AddDice(dice) if dice.sides == 6 && dice.modifiers.is_empty() => {
+                Some(dice.count)
+            }
+            other if is_number(other) || is_dice_operand(other) => None,
+            _ => continue,
+        };
+        added = true;
+        bonus_dice = bonus_dice.zip(dice).and_then(|(sum, n)| sum.checked_add(n));
+    }
+    if !added {
+        return Ok(());
+    }
+    Err(match bonus_dice {
+        Some(pool @ 1..=10) => anyhow!(
+            "Write `fitd{pool}` for a pool of {pool}: `fitd0` reads the lower of two dice, so \
+             nothing can be added to it"
+        ),
+        _ => anyhow!(
+            "`fitd0` reads the lower of two dice, so nothing can be added to it; write your pool \
+             after `fitd`, like `fitd1`"
+        ),
+    })
+}
+
 /// Math the roller would drop on a dice-counting system (see
 /// Modifier::counts_dice_without_math) is refused, not silently ignored:
 /// `wng dn2 4d6 + 2`, `alien4 + 2`, `fitd3 + 1`. Adding dice is allowed, since
@@ -2045,6 +2415,14 @@ fn parse_single_dice_expression(input: &str) -> Result<DiceRoll> {
     remaining = parse_flags(&mut dice, remaining);
     remaining = parse_label(&mut dice, remaining);
     remaining = parse_flags(&mut dice, remaining);
+    // A second label: `(Grog) (Two-Handed) 1d20` was told to close the label,
+    // and both are closed. Checked before math or a `!` in it splits the text.
+    // `(Grog) (Attack 1d20 ! ouch :)` closes only in its comment
+    if let Some(label) = LABEL_REGEX.find(remaining)
+        && (label.end() < remaining.len() || !label.as_str().contains('!'))
+    {
+        return Err(anyhow!("Use one label, like `(Attack) 1d20`"));
+    }
     remaining = parse_comment(&mut dice, remaining);
     let folded = fold_negative_operands(remaining.trim());
     let expanded = expand_leading_advantage(&folded);
@@ -2062,7 +2440,13 @@ fn parse_single_dice_expression(input: &str) -> Result<DiceRoll> {
         return Ok(expanded_dice);
     }
 
-    if let Some(refusal) = super::aliases::alias_refusal(remaining) {
+    // A Wrath & Glory mode goes back on the roll the refusal reads, so its
+    // advice keeps it: without `!soak`, `wng 4d6` rolls another roll
+    let refused = match wrath_glory_mode(remaining, dice.comment.as_deref()) {
+        Some(mode) => format!("{remaining} !{mode}"),
+        None => remaining.to_string(),
+    };
+    if let Some(refusal) = super::aliases::alias_refusal(&refused) {
         return Err(anyhow!(refusal));
     }
 
@@ -2153,6 +2537,10 @@ fn parse_single_dice_expression(input: &str) -> Result<DiceRoll> {
         }
 
         if let Some(dice_idx) = dice_index {
+            if let Some(advice) = split_dice_after_numbers(&parts, dice_idx) {
+                return Err(anyhow!(advice));
+            }
+
             // A roll-set alias (`dndstats`) after numbers took its set count
             // as math: `9 + dndstats` rolled 4d6 k3 + 15
             if let Some(expanded) = super::aliases::expand_alias(&parts[dice_idx])
@@ -2955,6 +3343,35 @@ fn advantage_before_modifiers(advantage: &str, modifiers: &str) -> anyhow::Error
     }
 }
 
+/// The `d6` that `text` starts with, as the second half of dice split by a
+/// space (`2 d6`). `d6s4` is the D6 System word, whole as it is.
+fn split_dice_sides(text: &str) -> Option<&str> {
+    let sides = text.strip_prefix('d')?;
+    let digits = sides
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(sides.len());
+    let end = if sides.starts_with('%') { 1 } else { digits };
+    (end > 0 && !text.starts_with("d6s")).then(|| &text[..=end])
+}
+
+/// `10 + 2 d6`: the dice at `dice_idx` split by a space after a number and an
+/// operator. The roll was told to write its math after the dice, but numbers
+/// may come first (`10 + 2 + 2d6`), and `2 d6 + 10` rolls two sets.
+fn split_dice_after_numbers(parts: &[String], dice_idx: usize) -> Option<String> {
+    let [numbers @ .., operator, count] = &parts[..dice_idx] else {
+        return None;
+    };
+    let is_count = count.bytes().all(|b| b.is_ascii_digit());
+    if numbers.is_empty() || !is_operator(operator) || !is_count {
+        return None;
+    }
+    let dice = format!("{count}{}", split_dice_sides(&parts[dice_idx])?);
+    let mut roll = numbers.to_vec();
+    roll.extend([operator.clone(), format!("{count}{}", parts[dice_idx])]);
+    roll.extend_from_slice(&parts[dice_idx + 1..]);
+    Some(super::aliases::one_word_dice_advice(&dice, &roll.join(" ")))
+}
+
 fn unexpected_before_dice(before_dice: &[String]) -> anyhow::Error {
     anyhow!(
         "Write math after the dice: `{}` can't go between `{}` and the dice",
@@ -3174,7 +3591,7 @@ static SPLIT_MODIFIER_PATTERNS: Lazy<Vec<Regex>> = Lazy::new(|| {
         r"^(wfrp[0-9]+)",            // warhammer fantasy — wfrp67 (BEFORE wng/wit/ww)
         r"^(tbe[0-9]+(?:e[0-9]+)?)", // The Broken Empires — tbe65e4 (keeps e# as Expertise)
         r"^(wng[0-9]*t?)",           // wrath & glory — wng patterns
-        r"^(gb|gbs)",                // godbound — gb, gbs
+        r"^(gbs|gb)",                // godbound — gbs (BEFORE gb), gb
         r"^(hs[nkh])",               // hero system — hsn, hsk, hsh
         r"^(dh)",                    // dark heresy — dh
         r"^(fudge|df)",              // fudge — fudge, df
@@ -3262,8 +3679,8 @@ fn split_combined_modifiers(input: &str) -> Result<Vec<String>> {
         if !found_match {
             // Glued `4d6dh1` splits off `dh`, the Dark Heresy word, first
             let after_last = format!("{}{remaining}", modifiers.last().map_or("", String::as_str));
-            if let Some(refusal) = keep_drop_spelling_refusal(remaining)
-                .or_else(|| keep_drop_spelling_refusal(&after_last))
+            if let Some(refusal) = other_bot_spelling_refusal(remaining)
+                .or_else(|| other_bot_spelling_refusal(&after_last))
             {
                 return Err(refusal);
             }
@@ -4207,16 +4624,25 @@ fn parse_marvel_count(digits: &str, what: &str) -> Result<i32> {
 // Shared level parsing for the advantage/disadvantage modifiers. The upper
 // bound mirrors the 500 dice cap, since each level rolls one extra die.
 fn parse_advantage_level(digits: &str, part: &str) -> Result<u32> {
+    // The example is a d20 roll: `2d20 adv1` rolled 3d20 and added the top two,
+    // which a player asking for advantage (`1d20 advantage`) would copy
     if digits.bytes().any(|b| b.is_ascii_alphabetic()) {
         return Err(anyhow!(
-            "Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `2d20 adv1`"
+            "Write advantage as `adv1` and disadvantage as `dis1`, after the dice: `1d20 adv1` \
+             rolls 2d20 and keeps the higher"
         ));
     }
-    let example = if part.starts_with("dis") {
-        "dis1"
+    let (example, keeps) = if part.starts_with("dis") {
+        ("dis1", "lower")
     } else {
-        "adv1"
+        ("adv1", "higher")
     };
+    // `2d20 adv` told to use `adv1` rolled 3d20 and kept two
+    if digits.is_empty() {
+        return Err(anyhow!(
+            "`{part}` needs a number, like `1d20 {example}` (2d20, keep the {keeps})"
+        ));
+    }
     let level: u32 = digits
         .parse()
         .map_err(|_| unreadable_number(part, example))?;
@@ -4292,7 +4718,7 @@ fn parse_two_d20_test(captures: &regex::Captures<'_>) -> Result<Modifier> {
 /// Parse one modifier token, then refuse a threshold too big for the roller.
 fn parse_single_modifier(part: &str) -> Result<Modifier> {
     let modifier = parse_modifier_token(part).map_err(|error| {
-        keep_drop_spelling_refusal(part)
+        other_bot_spelling_refusal(part)
             .or_else(|| comment_word_refusal(part))
             .unwrap_or(error)
     })?;
@@ -4310,9 +4736,21 @@ static KEEP_DROP_SPELLING_REGEX: Lazy<Regex> = Lazy::new(|| {
         .expect("Failed to compile KEEP_DROP_SPELLING_REGEX")
 });
 
+/// Other dice bots' rerolls: Roll20's and Avrae's reroll once (`ro1`,
+/// `ro<2`), Avrae's reroll until it stops (`rr1`), and Roll20's `r` with a
+/// comparison (`r<2`), at the start of the text, with what follows it
+static REROLL_SPELLING_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^(ro|rr|r)([<>]=?)?([0-9]+)(?:$|[^a-z0-9])")
+        .expect("Failed to compile REROLL_SPELLING_REGEX")
+});
+
 /// `4d6 kh3` said "Invalid keep value in 'kh3'" and glued `4d6kh3` "Unable to
 /// parse combined modifier": neither named the spelling this bot takes.
-fn keep_drop_spelling_refusal(text: &str) -> Option<anyhow::Error> {
+/// `2d6 ro1` (Great Weapon Fighting) said only "Unknown modifier: `ro1`".
+fn other_bot_spelling_refusal(text: &str) -> Option<anyhow::Error> {
+    if let Some((typed, advice)) = reroll_spelling_advice(text) {
+        return Some(anyhow!("Unknown modifier: `{typed}`. {advice}"));
+    }
     let captures = KEEP_DROP_SPELLING_REGEX.captures(text)?;
     let (word, count) = (&captures[1], &captures[2]);
     let typed = format!("{word}{count}");
@@ -4338,6 +4776,79 @@ fn keep_drop_spelling_refusal(text: &str) -> Option<anyhow::Error> {
         },
     };
     Some(anyhow!("Unknown modifier: `{typed}`. {advice}"))
+}
+
+/// Another bot's reroll as typed, and this bot's spelling of it. The bots
+/// compare differently: Avrae's `<3` is below 3 (its Great Weapon Fighting is
+/// `2d6ro<3`), Roll20's `<2` is 2 or lower. `rr` is Avrae's and bare `r` with a
+/// comparison Roll20's, so each is read its own way; `ro` is both bots', so
+/// both readings are offered rather than one that rolls the wrong faces.
+/// `<=` and `>=` mean the same in both.
+fn reroll_spelling_advice(text: &str) -> Option<(String, String)> {
+    let captures = REROLL_SPELLING_REGEX.captures(text)?;
+    let (word, comparison, number) = (
+        &captures[1],
+        captures.get(2).map_or("", |m| m.as_str()),
+        &captures[3],
+    );
+    let faces = number.parse::<u32>().ok().filter(|n| *n >= 1)?;
+    // This bot's rule and number for a set of faces, and the faces in words
+    let at_most = |n: u32| (n >= 1).then(|| ("r", n, format!("{n} or lower")));
+    let at_least = |n: u32| Some(("rg", n, format!("{n} or higher")));
+    let below = || at_most(faces - 1);
+    let above = || faces.checked_add(1).and_then(at_least);
+    let inclusive = comparison.ends_with('=');
+    let readings: Vec<(&str, u32, String)> = match (comparison.chars().next(), word) {
+        // The bot's own `r2` takes no comparison
+        (None, "r") => return None,
+        // An exact face: `rx` rerolls only that face, and `r1` reads as well
+        (None, _) if faces == 1 => vec![("r", 1, "1s".to_string())],
+        (None, _) => vec![("rx", faces, format!("{faces}s"))],
+        (Some('<'), _) if inclusive => vec![at_most(faces)?],
+        (Some('>'), _) if inclusive => vec![at_least(faces)?],
+        (Some('<'), "rr") => vec![below()?],
+        (Some('>'), "rr") => vec![above()?],
+        (Some('<'), "r") => vec![at_most(faces)?],
+        (Some('>'), "r") => vec![at_least(faces)?],
+        (Some('<'), _) => below().into_iter().chain(at_most(faces)).collect(),
+        (Some('>'), _) => above().into_iter().chain(at_least(faces)).collect(),
+        _ => return None,
+    };
+    let spell = |prefix: &str, (rule, n, _): &(&str, u32, String)| format!("{prefix}{rule}{n}");
+    // A suggestion the parser would refuse as too big is no advice
+    let rolls = |token: String| {
+        parse_modifier_token(&token).is_ok_and(|modifier| oversized_threshold(&modifier).is_none())
+    };
+    let valid = readings
+        .iter()
+        .all(|reading| rolls(spell("", reading)) && rolls(spell("i", reading)));
+    let [first, rest @ ..] = readings.as_slice() else {
+        return None;
+    };
+    if !valid {
+        return None;
+    }
+    let which = &first.2;
+    let advice = match (word, rest) {
+        ("ro", []) => format!("Reroll {which} once with `{}`", spell("", first)),
+        ("ro", [second, ..]) => format!(
+            "Reroll once with `{}` ({which}) or `{}` ({})",
+            spell("", first),
+            spell("", second),
+            second.2
+        ),
+        ("rr", _) => format!(
+            "Reroll {which} until none are left with `{}`",
+            spell("i", first)
+        ),
+        // Roll20's `r` rerolls until the face stops coming up
+        _ => format!(
+            "Reroll {which} until none are left with `{}`, or once with `{}`",
+            spell("i", first),
+            spell("", first)
+        ),
+    };
+    Some((format!("{word}{comparison}{number}"), advice))
 }
 
 /// Words whose own error says more than a comment hint would: a modifier

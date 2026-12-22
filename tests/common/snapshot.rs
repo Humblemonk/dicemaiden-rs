@@ -34,7 +34,7 @@ pub fn assert_snapshot(name: &str, actual: &str) {
     let expected = std::fs::read_to_string(&path).unwrap_or_else(|e| {
         panic!(
             "cannot read snapshot {}: {e}\n\
-             Create it with: UPDATE_SNAPSHOTS=1 cargo test --test snapshot_tests",
+             Create it with: UPDATE_SNAPSHOTS=1 cargo test",
             path.display()
         )
     });
@@ -67,6 +67,6 @@ pub fn assert_snapshot(name: &str, actual: &str) {
     panic!(
         "Snapshot `{name}` no longer matches — behavior visible to users changed.\n\
          If the change is intentional, regenerate and review the diff:\n\
-         \x20   UPDATE_SNAPSHOTS=1 cargo test --test snapshot_tests\n{report}"
+         \x20   UPDATE_SNAPSHOTS=1 cargo test\n{report}"
     );
 }

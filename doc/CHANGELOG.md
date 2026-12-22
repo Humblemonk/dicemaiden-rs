@@ -1,5 +1,80 @@
 # Changelog
 
+## [2.3.2] - 2026-12-22
+
+## Fixed
+
+- Bonus dice on a zero-dice Forged in the Dark roll (`fitd0 + 1`) show the roll to write
+  (`fitd1`). Before, the error said to add `+ 1d6`, which was refused too.
+- A modifier in front of a Wrath & Glory or Godbound pool (`wng e2 4d6`, `gb k2 3d8`) is
+  refused with how to write it. Before, the roll added an extra die without a warning.
+
+## [2.3.1] - 2026-12-20
+
+## Fixed
+
+- `1d20 advantage` no longer suggests `2d20 adv1`, which rolls three d20s and adds the top
+  two. It now shows `1d20 adv1` (2d20, keep the higher), and a bare `adv` or `dis` says the
+  same.
+- `wng 4` says to write the pool as dice (`wng 4d6`). It suggested adding `+ 4d6`, which
+  rolled 5 dice. A wrath count or difficulty written after the dice (`wng 4d6 dn3`) shows
+  the roll with it moved in front (`wng dn3 4d6`). A difficulty written before the wrath
+  count (`wng dn3 w2 4d6`) says to put the wrath count first (`wng w2 dn3 4d6`), instead of
+  "Unknown modifier: `dn3`".
+- A Wrath & Glory roll with no dice pool (`wng w2`, `wng dn3 !soak`) asks for one, like
+  `wng w2 4d6`, instead of "Unknown modifier: `w2`". A pool split by a space (`wng w2 5 d6`
+  or `wng w2 5d 6`) says to write `5d6`.
+- Godbound damage dice split by a space (`gb 3 d8`) say to write `gb 3d8`. Before, the roll
+  used a d20, dropped it, and showed the wrong damage without a warning. A space inside added
+  dice (`gb 3d8 + 2 d6`, `wng 4d6 + 1 d6`) gets the same advice.
+- Dice split by a space in a roll set (`6 4 d6 k3`) say to write `6 4d6 k3`. Before, the error
+  suggested `6 d6 k3`, six sets of a single die. After a number in front (`10 + 2 d6`) they say
+  to write `10 + 2d6`, instead of telling you to put the math after the dice. Dice added to an
+  A5E roll (`a5e +5 ex1 + 1 d4`) get the same advice.
+- Open Legend advantage or disadvantage written with a space (`ol5 d1 + 2`, `ol5 a1 + 2`) rolls
+  the same as `ol5d1 + 2`. Before, `ol5 d1 + 2` dropped the d20 without a warning, and `ol5 a1 + 2`
+  was refused. `ol5 d1` alone was right.
+- Advantage and disadvantage on one Open Legend roll (`ol5a2 d1`) say to write what is left
+  after they cancel out (`ol5a1`). Before, the roll dropped the d20 without a warning.
+- An Earthdawn 4e step written with a space (`ed4 e22`) says to write `ed4e22`. Before, it
+  rolled step 4 instead of step 22, without a warning.
+- `2d10gbs` rolls straight Godbound damage, the same as `2d10 gbs`. Before, the error told you
+  to move a flag you hadn't typed.
+- Conan Focus or Complications written with a space (`conan tn12 f3`, `conan tn12 c19`) say
+  to write them in one word (`tn12f3`). Before, Focus was refused as if Conan didn't take it.
+- A Conan Target Number, Focus or Complication range out of bounds (`conan tn25`) says only
+  what the bounds are. It also said to write `conantn25` in one word, which didn't roll either.
+- Advantage on a Daggerheart roll (`dheart adv`) shows the d6 the rules add (`dheart + 1d6`)
+  instead of suggesting `adv1`, which a Daggerheart roll doesn't take.
+- A private roll set starts on the line below the request, as a public one does.
+- A space slipped inside a pool or a modifier says to close it up: `6 yz` is `6yz`,
+  `conan tn 12` is `tn12`, and `4d10 t 8` is `t8`. This now covers a game system's own
+  numbers too: `wng dn 3 5d6` is `dn3`, `mm 2 e` is `2e`, `alien5 s 2` is `alien5s2`,
+  `ww4 c 2` is `ww4c2` and `conan tn 12 f3` is `conan tn12f3`. Before, some of these
+  blamed a part you wrote correctly (`wng w2 dn 3 5d6` said "Unknown modifier: `w2`") or
+  gave advice that didn't fit, like writing a comment or moving a flag.
+- The same slip after a word with a sign in front is caught: `+ess 1d8s` is `+ess1d8s` and
+  `+d 20` is `+d20`. Before, the errors for `+ess` said to move the `s` or drop the `+`,
+  which loses the specialization or the Edge.
+- Marvel edges and troubles written with their number last (`mm e2`, `mm 2e t2`) show your
+  roll with it first (`mm 2e 2t`). `mm 2e t2` blamed the `2e`, which was right.
+- `ess1d8 s` also offers the specialization (`ess1d8s`). It only suggested `s ess1d8`, which
+  rolls without it.
+- An A5E bonus written with a space after its sign (`a5e + 3 ex2`) rolls. It was refused
+  with an example bonus that wasn't yours.
+- Other bots' rerolls show how to write them here: `2d6 ro1` is `r1`, Avrae's
+  `2d6 rr<3` is `ir2` (rerolls 1s and 2s until none are left), and Roll20's `2d6 r<2` is
+  `ir2` too. `2d6 ro<3` names both readings, since the bots differ: `r2` (2 or lower) or
+  `r3` (3 or lower).
+- A pool typed after its word says to put it first: `cod 5` is `5cod`, `yz 6` is `6yz`.
+- Dice math in parentheses shows how to write it: `(2d6+3)*2` is `2d6+3 * 2`, since math
+  runs left to right and parentheses mark a label. Before, it said "Type some dice" or "not
+  `*`". `2 * (1d6 + 1)` is `1d6 + 1 * 2`.
+- Two labels on one roll (`(Grog) (Attack) 1d20 + 5`) say to use one. Before, the error said to
+  close a label that was already closed.
+- `/help alias` showed `sw8` as `1d8 ie8 + 1d6 ie6 k1`, which adds both dice if typed. It
+  now describes the roll: a d8 trait die and a d6 wild die, both exploding, keep the higher.
+
 ## [2.3.0] - 2026-12-18
 
 ## Added

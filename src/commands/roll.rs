@@ -175,9 +175,13 @@ pub fn roll_reply(display_name: &str, clean_expr: &str, results: &[dice::RollRes
     let display_name = escape_markdown(display_name);
 
     // A private roll's request is shown without the user's name; semicolon
-    // rolls carry a request per part, so they get only the name.
+    // rolls carry a request per part, so they get only the name. A roll set
+    // starts on the next line, private or not: `p 6 4d6 k3` put Set 1 on the
+    // request line.
+    let is_roll_set = results.len() > 1 && !dice::is_semicolon_separated(results);
     let prefix = if is_private {
-        format!("🎲 **Private Roll** `{clean_expr}` ")
+        let end = if is_roll_set { "\n" } else { " " };
+        format!("🎲 **Private Roll** `{clean_expr}`{end}")
     } else if results.len() <= 1 {
         format!("🎲 **{display_name}** Request: `{clean_expr}` ")
     } else if dice::is_semicolon_separated(results) {

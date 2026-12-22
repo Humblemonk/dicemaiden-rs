@@ -11,13 +11,16 @@
 // `ignored_numbers.snap`, the file should only shrink: a new line is a roll
 // your change broke, never a snapshot to regenerate. A removed line is a fixed
 // gap *or* a probe that no longer rolls at all, so check which.
+//
+// A second test does the same for one slip players really make: a space typed
+// or left out inside a documented roll. Its list is `space_slips.snap`.
 
 use dicemaiden_rs::{
     RollResult, commands::roll::roll_reply, dice::rng::create_seeded_rng, parse_and_roll_with_rng,
 };
 
 mod common;
-use common::snapshot::{assert_snapshot, corpus};
+use common::snapshot::{assert_snapshot, corpus, repo_path};
 use common::with_leading;
 
 const SEED: u64 = 1;
@@ -26,7 +29,11 @@ const COMMENT: &str = "Hit The Orc";
 type Roll = Result<Vec<RollResult>, String>;
 
 fn roll(expression: &str) -> Roll {
-    parse_and_roll_with_rng(expression, &mut create_seeded_rng(SEED)).map_err(|e| e.to_string())
+    roll_at(expression, SEED)
+}
+
+fn roll_at(expression: &str, seed: u64) -> Roll {
+    parse_and_roll_with_rng(expression, &mut create_seeded_rng(seed)).map_err(|e| e.to_string())
 }
 
 /// What a user sees of a roll, minus the expression echo, which the rewrites
@@ -223,4 +230,106 @@ fn property_gaps_snapshot_is_unchanged() {
     }
     lines.sort();
     assert_snapshot("property_gaps.snap", &format!("{}\n", lines.join("\n")));
+}
+
+/// Seeds a slip is compared at. A slip can match the documented roll by luck
+/// (`2d6 i e6` until a die shows a 1), so one seed would miss some.
+const SLIP_SEEDS: std::ops::Range<u64> = 1..25;
+
+/// Every roll shown in `roll_syntax.md` and `/help`, as typed and with `+ 2`
+/// after it: `ol5 d1` once rolled right alone and dropped the d20 before math.
+/// Comments, labels and `;` parts are left out, since a space there is text.
+fn documented_rolls() -> std::collections::BTreeSet<String> {
+    let mut rolls = std::collections::BTreeSet::new();
+    for file in ["roll_syntax.md", "src/help_text.rs"] {
+        let path = repo_path(file);
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+        for line in text.lines() {
+            let command = line.trim_start().strip_prefix("/roll ");
+            let command = command.map(|roll| roll.split('#').next().unwrap_or_default());
+            for snippet in line.split('`').skip(1).step_by(2).chain(command) {
+                let snippet = snippet.trim().trim_start_matches("/roll ");
+                if has_free_text(snippet) || roll(snippet).is_err() {
+                    continue;
+                }
+                rolls.insert(snippet.to_string());
+                let with_math = format!("{snippet} + 2");
+                if roll(&with_math).is_ok() {
+                    rolls.insert(with_math);
+                }
+            }
+        }
+    }
+    rolls
+}
+
+/// `roll` with one space added or left out, and where. Leaving out the space
+/// between two numbers (`6 4d6`) just types another number, so that is skipped.
+fn space_slips(roll: &str) -> Vec<(usize, String)> {
+    let chars: Vec<char> = roll.chars().collect();
+    let text = |part: &[char]| part.iter().collect::<String>();
+    let mut slips = Vec::new();
+    for i in 1..chars.len() {
+        let (before, here) = (chars[i - 1], chars[i]);
+        if before != ' ' && here != ' ' {
+            slips.push((i, format!("{} {}", text(&chars[..i]), text(&chars[i..]))));
+        } else if here == ' '
+            && !(before.is_ascii_digit() && chars.get(i + 1).is_some_and(char::is_ascii_digit))
+        {
+            slips.push((i, text(&chars[..i]) + &text(&chars[i + 1..])));
+        }
+    }
+    slips
+}
+
+/// Whether a slip rolls what its words say, by the two documented rules for a
+/// number on its own: after a roll it is `+ N` (`4d6 e 6`), and in front of one
+/// it is a roll set (`2 d6`, `p 2 d6`).
+fn reads_as_typed(slip: &str, at: usize, rolled: &Roll, seed: u64) -> bool {
+    let (head, tail) = slip.split_at(at);
+    let tail = tail.trim_start();
+    let added = format!("{head} + {tail}");
+    if tail.starts_with(|c: char| c.is_ascii_digit())
+        && same_roll(&roll_at(&added, seed), rolled, false).is_none()
+    {
+        return true;
+    }
+    let (flags, count) = head.rsplit_once(' ').unwrap_or(("", head));
+    let only_flags = flags
+        .split(' ')
+        .all(|word| ["", "p", "s", "nr", "ul"].contains(&word));
+    let (Ok(set), Ok(count), true) = (rolled, count.parse::<usize>(), only_flags) else {
+        return false;
+    };
+    roll_at(&format!("{flags} {tail}"), seed).is_ok_and(|alone| {
+        set.len() == count && observed(&set[..1], false) == observed(&alone, false)
+    })
+}
+
+/// A documented roll with one space too many or too few is refused, rolls the
+/// same, or rolls what it now says. Anything else is a wrong result nobody is
+/// told about: `gb 3 d8` added a d20 and `ed4 e22` rolled step 4.
+#[test]
+fn space_slips_snapshot_is_unchanged() {
+    let documented = documented_rolls();
+    assert!(documented.len() > 300, "found {}", documented.len());
+    let mut lines = Vec::new();
+    for shown in &documented {
+        let meant: Vec<Roll> = SLIP_SEEDS.map(|seed| roll_at(shown, seed)).collect();
+        for (at, slip) in space_slips(shown) {
+            if roll(&slip).is_err() {
+                continue;
+            }
+            let misread = SLIP_SEEDS.zip(&meant).any(|(seed, meant)| {
+                let rolled = roll_at(&slip, seed);
+                same_roll(meant, &rolled, false).is_some()
+                    && !reads_as_typed(&slip, at, &rolled, seed)
+            });
+            if misread {
+                lines.push(format!("{shown}\t{slip}"));
+            }
+        }
+    }
+    assert_snapshot("space_slips.snap", &format!("{}\n", lines.join("\n")));
 }

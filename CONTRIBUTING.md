@@ -199,7 +199,7 @@ Tests live in `tests/`:
 | `integration_tests.rs` | End-to-end functionality |
 | `performance_tests.rs` | Performance and limit testing, and the regex-hoisting lint |
 | `snapshot_tests.rs` | Golden snapshots pinning observable behavior |
-| `property_tests.rs` | Rules every roll must follow, checked on the whole corpus |
+| `property_tests.rs` | Rules every roll must follow, checked on the whole corpus, and one-space slips in documented rolls |
 | `database_tests.rs` | Statistics persistence |
 | `fuzz_tests.rs` | Mutation fuzzer, run on demand (`--ignored`) and in CI |
 | `release_diff.rs` | Roll dump used by `tools/diff-vs-release.sh` (`--ignored`) |
@@ -232,6 +232,8 @@ Never regenerate a snapshot just to turn a red test green.
 Snapshots pin what each corpus line does; they cannot say what it should do. `property_tests.rs` rewrites every corpus line in ways that must not change the roll and compares both from the same seed: a `! comment` added (the roll is unchanged and the comment shows as typed), capitals, extra spaces, glued math (`1d20+5`) and spaced math (`1d20 + 5`), a `; 1d1` part after it, a roll set of 3 (the first set rolls as the line alone), and `+ 7` (adds exactly 7 to the total or the success count, except in systems whose total is not the dice plus the math).
 
 `snapshots/property_gaps.snap` lists every line that breaks a rule, with the rule and why. Like `ignored_numbers.snap` it is empty and must stay so: a new line is a roll your change broke, not a snapshot to regenerate. When you add a rule, fix each line it lists before checking it in.
+
+The same file also takes every roll shown in `roll_syntax.md` and `/help`, alone and with `+ 2` after it, and adds or leaves out one space at each position. The slip must be refused, roll the same, or roll what it now says: a number on its own after a roll is `+ N`, and in front of one it is a roll set. `snapshots/space_slips.snap` lists the rest, which players would get as a wrong result without a warning (`gb 3 d8` once added a d20). A new line means your change, or a roll you documented, misreads a slip: refuse it or roll what was meant. A line may stay only when both words are documented on their own (`2d6 i e6` implodes and explodes) or the user accepts it.
 
 Snapshots only see the corpus. To see everything a parser or roller change does, compare it against the last commit:
 

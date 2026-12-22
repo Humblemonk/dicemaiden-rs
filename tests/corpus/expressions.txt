@@ -4183,3 +4183,494 @@ cod8
 4cod9 r7
 500cod9 r7
 1cod8 r7
+2d20 adv
+1d20 dis
+wng 4
+wng dn3 4
+wng w2 dn3 4 !soak
+wng 4d6 dn3
+wng 4d6 w2 !soak
+wng w1 4d6 dn3
+dheart adv
+dheart + 3 advantage
+dheart dis
+dheart adv1; 1d20
+conan tn 12
+4d10 t 8
+6 yz
+4 cod
+p 2 1d1
+wng 4d6 dn3 + 1d6
+wng 4d6 dn3 + 2
+dheart adv + 3
+3 d 6 + 2
+2 d 20
+dheart adv 1
+p dheart adv
+(Atk) dheart adv
+wng 4d6 dn3 !exempt
+wng 4d6 dn3 !dmg
+wng 4 + 1d6
+wng 4 + 2
+wng dn3 4 + 1d6 !soak
+wng 4 - 1d6
+wng 4 + 1d6 + 2
+wng dn3 w2 5d6
+wng dn3 w2 5d6 !soak
+wng dn3 w2 5d6 !exempt
+wng dn3 w2 2d6 !dmg
+wng dn3 w2 4
+wng dn3 w0 4d6 + 1d6
+wng dn3 w2 5d6 + 2
+p wng dn3 w2 5d6
+wng dn3 w2 5d6 p
+(Smite) wng dn3 w2 5d6 ! bolt
+wng dn3 w2 5d6 ; 1d6
+2 wng dn3 w2 5d6
+WNG DN3 W2 5D6
+wng dn3 w2
+wng dn0 w1 4d1
+a5e + 3 ex2
+a5e - 1 ex1
+a5e + 0 ex1
+a5e +  5 ex1
++a5e + 4 ex1
+-a5e - 2 ex3
+a5e + 5 ex1 + 1d4
+a5e + 3 ex2 ! stealth
+2 a5e + 3 ex2
+a5e + ex1
+2d6 ro1
+2d6ro1
+2d6 ro2
+2d6 ro<2
+2d6ro<2
+2d6 ro<=2
+2d6 ro>5
+2d6 ro0
+2d1 ro<1
+2d6 r<2
+2d6 r>5
+2d6 rr1
+2d6 rr3
+2d6 rr<2
+cod 5
+p cod 5
+cod 5 + 2
+cod 0
+cod 501
+cod 5; alien 4
+yz 6
+df 4
+2d6ro<3
+2d6 ro>=5
+2d6 rr<3
+2d6 rr<1
+2d6 rr<=2
+2d6 rr>5
+2d6 rr>=6
+2d6 r<=2
+2d6 r>=5
+(2d6+3)*2
+(1d6 + 2) * 3
+(1d20) + 5
+(1d20 + 5) - 2
+(1d20 + 5) / 2
+(1d8+3)
+(d%)
+(1d20+5) ! attack
+p (2d6+3)*2
+3 (1d8+3)*2
+(1d8+3)*2; (1d20+5)
+(1d8+3)*2; 1d20+5
+(Atk) (1d8+3)*2
+(4d10 t7) + 1
+(2d1+3)*2
+2 * (1d6 + 1)
+5 + (1d6 + 1)
+2 * (1d6 + 1) + 3
+2 * (1d1 + 1)
+5 - (1d6 + 1)
+1d20 + (1d4 + 2)
+((1d6+2)*3)
+(1d6+2)*3 + (1d4)
+(2d6) 1d20
+(2d6) 1d20 + foo
+(2d6+3) foo
+conan tn12 f3
+conan4 tn14 f5
+conan tn12 c19
+conan tn12 f3 c19
+conan tn12f3 c19
+conan tn12 f3c19
+conan tn12 f0
+conan tn20 f5 c2
+conan3cd5 tn12 f3
+conan2tn12 f3
+3 conan tn12 f3
+p conan tn12 f3
+(Sneak) conan tn12 f3 ! quietly
+conan tn12 f3 + 2
+conan tn12 f9
+conan tn12 c19 f3
+conan tn12 c1
+conan tn12f9
+conan tn12f3c1
+conan tn0
+conan4 tn25
+wng w2
+wng dn3
+wng w2 dn3
+wng w0
+wng w2 !soak
+wng dn3 !exempt
+wng w2 !dmg
+wng w2 + 1d6
+wng w2 * 2
+p wng w2
+3 wng w2
+(Psychic) wng w2 ! careful
+wng 5 d6
+wng w2 5 d6
+wng dn3 5 d6
+wng w2 dn3 5 d6
+wng 5 d6 !soak
+wng w2 5 d6 + 1d6
+wng w2 0 d6
+wng 1 d1
+wng dn3 w2 !soak
+wng w6
+wng w6 !soak
+wng w2 5 d6 dn3
+wng w2 5 d6 - 1
+wng w2 5 d6 + 1d4
+wng w2 3 d10
+wng dn 3 5d6
+wng w2 dn 3 5d6
+wng w 2 4d6
+wng w 2 dn 3 6d6
+wng dn 3 5d6 ! hit
+p wng dn 3 5d6
+wng dn 3 5d6 ; mm 2 e
+mm 2 e
+mm 1 e
+mm 3 t
+mm 2 e 3 t
+mm 2e 3 t
+(Test) mm 2 e
+alien5 s 2
+alien 5 s 2
+alien 5 s2
+ww4 c 2
+ww 4 c 2
+sp 4 t6
+ol5 a 2
+conan tn 12 f3
+conan tn 12f3
+conan tn12 f 3
+conan4 tn 14 f 5
+conan tn 12 c 19
+conan3cd5 tn 12 f3
+conan tn 0 f3
+conan tn 12 f9
+conan tn 1 f0
+conan tn 20 f5 c 2
+p 4 cod
+s 3 d6s 4
+alien 4; alien4 s 2
+4d6 r 1; 4d6 ir 1
+6 yz; 16 yz
+3 mm 2 e
+3 mm 2e 3 t
+3 wng dn 3 5d6
+2 wng w 2 4d6
+mm e2
+mm t2
+mm 2e t2
+mm t2 2e
+mm e2 t
+mm t 3
+mm e 2
+mm e 2 t
+mm e2 + 4
+mm t3-1d4
+mm e0
+mm e500
+mm e501
+3 mm e2
+p mm 2e t2 ! dodge
+(Dodge) mm 2e t2
+mm e2; mm 2e t2
+essd8 s
++ess1d8 s
+3 ess1d8 s
+ess1d8 S
+ess1d8 s + 2
+ess1d8 s+2
+-ess3d6 s - 1
+ess 1d8 s
+ess1d8 s; ess1d8s
+alien4s2 p + 1d6
+conan tn12 f3 sp 4
+mm e 2 t 3
+mm 2 e t 3
+mm t 1 e + 2
+conan tn12 f3 p
+conan tn 12 p
+conan3 tn 12 p
+conan tn12 c19 s
+mm e 1 t 1
+mm t 3 e 2
+ess1d8 s; ess2d8 s
+ess1d8 s; ess1d8 s
+ess1d8 s; alien4s2 p
+wod 4 8
+wod4 8
+p wod 4 8 + 1
+cod 5 8
+cod8 5
+lf 2 4
+lf2 4
+lf 2 4 f
+(Grog) (Attack) 1d20 + 5
+(Grog)(Two-Handed) 1d20 + 5
+3 (Grog) (Two-Handed) 1d20
+(Grog) 1d1; (Dmg) (Fire) 1d1
+(Grog) (Attack 1d20 + 5
+(Grog) (Attack 1d20 ! ouch :)
+d6l 4
+(Grog) (Sneak Attack!) 1d20 + 5
++ess 1d8
+-ess 1d8
++ess 1d8s
+-ess 1d8s + 2
++ess 3d6s + 2
++ess d12s
+2 +ess 1d8s
+(Lift) +ess 1d8s + 2
++ess 1d8s; alien 4
++ess 1d20
+1d20 +ess 1d8
++d 20
+-d 20 + 5
++d %
+-d %
+1d20 +d 20
+5 +d 6
+1d20 +d 4
+6 +d 20
+gb 3 d8
+gb 3d 8
+gb 3 d 8
+gbs 2 d10
+gbs 2 d10 + 5
+gb 3 d8 + 1d6
+gb 3 d8 k1
+gb 0 d8
+gb 1 d1
+gbs 1 d1 + 2
+3 gb 3 d8
+p (Sword) gb 3 d8 + 2 ! hit
+gb 3 d8; 1d6
+GB 3 D8
+gb 3 + d8
+gb 5
+gb d 8
+wng 4d 6
+wng w2 4d 6
+wng dn3 5d 6
+wng w2 dn3 6d 6
+wng w2 4 d 6
+wng dn3 5d 6 !soak
+wng dn3 5d 6 + 1d6
+wng w2 5d 6 - 1
+wng w2 5d 6 dn3
+wng dn3 w2 5d 6
+3 wng w2 4d 6
+wng w2 1d 1
+wng d 6
+wng w2 d 6
+wng dn3 d 6 !soak
+gbs d 10 + 5
+gb 3d8 + 2 d6
+gb 3d8 + 2d 6
+gb 3d8 + d 6
+gb 3d8+2 d6
+gb 3 d8 + 2 d6
+gb 3d8 - 1 d4
+gb 3d8 + 2 + 1 d6
+gb 3d8 + 2 d6 + 1 d4
+gbs 2d10 + 1 d6
+gb 1d1 + 1 d1
+gb 3d8 + 2 d6 k1
+gb 3d8 + 0 d6
+gb 3d8 2 d6
+gb 3d8 + 2d6 d1
+p (Axe) gb 3d8 + 2 d6 ! hit
+wng 4d6 + 1 d6
+wng 4d6 + 1d 6
+wng w2 4d6 + 1 d6
+wng w2 4 d6 + 1 d6
+wng dn3 4d6 + 1 d6 !soak
+wng 4d6 - 1 d6
+wng 4d6 + 1 d4
+dh 4d10 + 1 d10
+6 4 d6
+6 4 d6 k3
+6 4 d6k3
+6 4 d% k1
+3 2 d20 k1 + 5
+6 4 d6 + 1d4
+6 4 d6 t5
+(Stats) 6 4 d6 k3 ! hi
+s 6 4 d6 k3
+6 1 d1
+6 0 d6
+21 4 d6
+1 4 d6
+2 501 d6
+3 2 d6s4
+3 4 dd34
+6 4 d6 + 1 d4
+10 + 2 d6
+10 - 1 d4
+10 * 2 d6
+100/2 d6
+100/2 d6+3
+10+2 d6
+10 + 2 + 2 d6
+5 + 2 d20 k1
+4 + 4 d10 t7
+4 + 4 d10 + 1 t7
+10 + 1 d1
+10 + 0 d6
+10 + 501 d6
+10 + 2 d6s4
+10 + 2 1d6
+3 10 + 2 d6
+(Str) 5 + 1 d20 ! hi
+10 + 2 d6 + 1 d4
+a5e +5 ex1 + 1 d4
+a5e +5 ex1 + 1d 4
+a5e +5 ex1 + d 4
+a5e +5 ex1 * 2 d4
+a5e + 5 ex1 - 1 d4
++a5e +5 ex1 + 1 d4 ! bless
+3 a5e +5 ex1 + 1 d4 + 2
+a5e +5 ex1 + 1 d4 k1
+a5e +5 ex5 + 1 d4
+a5e ex1 + 1 d4
+6 4 d6+1d4
+ol5 d1
+ol5 a1
+ol5 d1 + 2
+ol5 a1 + 2
+ol5 a10 + 2
+ol5 d1 - 1
+ol5 d1+2
+ol5 d1 + 1d4
+ol5 d1 5
+ol5 d0 + 2
+ol0 d1 + 1
+ol0 a3 + 1
+ol10 d2 + 1
+ol11 d1 + 2
+OL5 D1 + 2
+3 ol5 d1 + 2
+5 + ol5 d1 + 2
+(Bow) ol5 d1 + 2 ! aimed, ol5 d1
+ol5 adv2 + 1
+ol5 dis1 + 2
+ed4 e1
+ed4 e22
+ed4 e100
+ed4 e0
+ed4 e101
+ed4 e22 + 3
+ed4 e 22
+ed4e 22
+ed 4e22
+ed 4 e22
+2 ed4 e15
+5 + ed4 e22
+(Sword) ed4 e22 ! hit
+1d6 ; ed4 e22
+ed4 e
+ed5 e22
+2d10gbs
+2d1gbs
+2d1gbs + 3
+2d1gbs+3
+2d1gb
+2d1 k1gbs
+3 2d1gbs
+5 + 2d1gbs
+(Smite) 1d12gbs ! radiant
+2d1gbs s
+ol5 a2 d1
+ol5a2 d1
+ol5a2d1
+ol5 a2 d1 + 2
+3 ol5 a2 d1
+5 + ol5 a2 d1
+(Bow) ol5 d2 a1 ! hi
+1d6 ; ol5 a2 d1
+ol5 a1 d1
+ol5 a1 d3
+ol5 a2 dis1
+ol5a2 dis1
+ol5 d2 adv1
+ol5 a1 a1
+ol5a1 adv1
+ol5 d1 d1
+ol11 a2 d1
+ol0 a2 d1
+ol5 d1,
+ol5d1,
+ol5 d1.
+ol5 d1!hi
+ol5 d1;1d6
+ol5 a2 k1
+ol11 a1 a1
+fitd0 + 2
+fitd0 + 1d6
+fitd0 +1d6
+fitd0 + 2d6
+fitd0 + 10
+fitd0 + 11
+fitd0 - 1
+fitd0 * 2
+fitd0 + 1d8
+fitd0 - 1d6
+3 fitd0 + 1
+1 + fitd0
+1d6 + fitd0
+fitd0 5
+fitd0 + 1 ! push
+wng e2 4d6
+wng e2 4d1
+wng w2 k1 5d6
+wng dn3 r1 5d6 !soak
+wng ed6
+3 wng e2 4d6
+gb k2 3d8
+gbs e8 1d8 + 2
+gb ie8 3d1
+gb ed8
+gb i 3d8
+gb adv1 3d8
+gb dis1 3d8
+gb irg8 3d8
+gb irx8 3d8
+gb ir1 3d8
+gb rg8 3d8
+gb rx8 3d8
+gb kl2 3d8
+gb km1 3d8
+gb d1 3d8
+wng tl2 4d6
+wng t4 4d6
+wng f1 4d6
+wng b1 4d6
+gb k1
+gb e20 + 2
