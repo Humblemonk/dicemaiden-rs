@@ -1,5 +1,6 @@
 #!/bin/sh
 # Submit (or preview, with --dry-run) the current server count to top.gg.
+# Works only with multi-process sharding.
 #
 # Intended to be run by hand against a live deployment:
 #   kubectl exec deploy/dicemaiden-rs -- topgg.sh --dry-run
@@ -10,8 +11,8 @@ set -eu
 . "$(dirname "$0")/dicemaiden-env.sh"
 load_env /app/.env
 
-# Your bot's Application ID from the Discord developer portal — the same number
-# that appears in your bot's top.gg URL.
+# The number in your bot's top.gg URL: usually its Application ID from the Discord
+# developer portal, but an older listing can have a different one.
 : "${TOPGG_BOT_ID:?TOPGG_BOT_ID not set}"
 
 # DATABASE_URL is a sqlx URL (sqlite:data/main.db, sqlite:/app/data/main.db,
@@ -51,7 +52,7 @@ echo
 echo "total: ${servers} servers across ${shards} shards"
 
 if [ "$servers" -eq 0 ]; then
-	echo "refusing to submit a count of zero — has any process reported in?" >&2
+	echo "refusing to submit a count of zero: this script needs multi-process sharding (SHARD_COUNT, SHARD_START and TOTAL_SHARDS), and a bot that has already saved its first statistics" >&2
 	exit 1
 fi
 

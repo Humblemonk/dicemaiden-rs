@@ -96,8 +96,8 @@ pub fn generate_basic_help() -> String {
 • `t4ds6` - Count successes (≥ 4) and double success on 6 or higher (defaults to target)
 • `tl6` - Count successes (≤ 6)
 • `tl6ds4` - Count successes (≤ 6) and double success on 4 or lower (defaults to target)
-• `f1` - Count failures (≤ 1)
-• `b1` - Count botches (≤ 1)
+• `f1` - Count failures (≤ 1): each takes away a success
+• `b1` - Count botches (≤ 1), without changing the result
 
 **Special Flags:**
 • `p` - Private roll (only you see results)
@@ -564,7 +564,7 @@ pub fn generate_mothership_help() -> String {
 - Additional support can be found on GitHub `https://github.com/Humblemonk/dicemaiden-rs`
 - If you experience a bug, please report the issue on GitHub!
 
-Mothership uses a percentile (d100) roll-under system where rolling doubles (11, 22, 33, etc.) results in critical successes or critical failures. The advantage/disadvantage system uses sophisticated selection logic.
+Roll d100 against a stat or save and succeed on equal or lower. Doubles (11, 22, 33, etc.) are critical successes or critical failures.
 
 **Basic Rolls:**
 - `ms` → 1d100 roll-under (default target 50)
@@ -573,8 +573,8 @@ Mothership uses a percentile (d100) roll-under system where rolling doubles (11,
 - `ms45 + 10` → Strength 45 with a Trained Skill (+10): roll under 55
 
 **Advantage/Disadvantage:**
-- `+ms45` → Roll 2d100, select better result using Mothership logic
-- `-ms45` → Roll 2d100, select worse result using Mothership logic
+- `+ms45` → Advantage: roll 2d100, keep the better result
+- `-ms45` → Disadvantage: roll 2d100, keep the worse result
 - `+ms` → Advantage with default target 50
 - `-ms` → Disadvantage with default target 50
 
@@ -584,21 +584,19 @@ Doubles (11, 22, 33, ..., 99, 00) are critical rolls:
 - If you fail (roll > stat), doubles = **Critical Failure**
 - 00 is always a **Critical Success** and 99 always a **Critical Failure**
 
-**Selection Logic for Advantage:**
-When rolling with advantage, the better roll is selected by priority:
+**Which Roll Advantage Keeps (best first):**
 1. **Critical Success** (doubles ≤ stat) - BEST
 2. **Success** (non-doubles ≤ stat)
 3. **Failure** (non-doubles > stat)
 4. **Critical Failure** (doubles > stat) - WORST
-- Within same category: prefer lower roll
+- Two of the same kind: keeps the lower roll
 
-**Selection Logic for Disadvantage:**
-When rolling with disadvantage, the worse roll is selected by priority:
+**Which Roll Disadvantage Keeps (worst first):**
 1. **Critical Failure** (doubles > stat) - WORST
 2. **Failure** (non-doubles > stat)
 3. **Success** (non-doubles ≤ stat)
 4. **Critical Success** (doubles ≤ stat) - BEST
-- Within same category: prefer higher roll
+- Two of the same kind: keeps the higher roll
 
 Use `/help` for basic syntax and `/help alias` for more game systems!"#
         .to_string()

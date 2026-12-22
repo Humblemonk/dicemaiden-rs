@@ -16,8 +16,7 @@ Ruby bot in Rust.
 
 [**Click here to add Dice Maiden**](https://discord.com/api/oauth2/authorize?client_id=572301609305112596&permissions=274878000128&scope=bot%20applications.commands)
 
-The bot appears in your default public channel with permission to read, send, and manage
-messages.
+The bot joins with permission to read, send, and manage messages.
 
 > **Users need the "Use Application Commands" permission to use slash commands.**
 
@@ -42,7 +41,7 @@ To restrict the bot to specific channels, go to **Server Settings → Integratio
 /roll 2d6 + 3           # Basic roll with modifier
 /roll 4d6 k3            # Keep the 3 highest
 /roll 10d6 e6 k8 +4     # Explode 6s, keep 8 highest, add 4
-/roll 4d10 t8 ie10 f1   # Success counting with botches
+/roll 4d10 t8 ie10 f1   # Count 8+, explode 10s, each 1 takes away a success
 /roll 6 4d6             # Six sets of 4d6
 /roll (Fireball) 8d6 ! AOE   # Labeled roll with a comment
 ```
@@ -62,8 +61,8 @@ cargo run --release
 ```
 
 Create your bot at the [Discord Developer Portal](https://discord.com/developers/applications)
-and invite it with Send Messages, Use Slash Commands, Manage Messages, and Read Message
-History.
+and invite it with View Channels, Send Messages, Use Slash Commands, Manage Messages, and
+Read Message History.
 
 ### Environment Variables
 
@@ -78,7 +77,7 @@ See [`env.example`](env.example) for the full annotated list.
 | `USE_AUTOSHARDING` | | `true` lets Discord pick the shard count |
 | `SHARD_START` | | First shard ID (multi-process sharding) |
 | `TOTAL_SHARDS` | | Total shards across all processes (multi-process sharding) |
-| `MAX_CONCURRENCY` | | Hint only — Discord overrides with your bot's real limit |
+| `MAX_CONCURRENCY` | | Only changes startup log messages; does not make shards start faster |
 | `RUST_LOG` | | Log level — defaults to `info` |
 
 A `SHARD_COUNT`, `SHARD_START` or `TOTAL_SHARDS` that is set but isn't a whole number stops

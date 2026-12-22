@@ -23,7 +23,7 @@
 //! 3. `parser.rs`             — add parsing in `split_combined_modifiers` and
 //!    `parse_modifiers_from_part`
 //! 4. `roller.rs`             — add roll execution logic
-//! 5. `commands/roll.rs`      — add display / formatting logic
+//! 5. **this file**           — add display logic to [`RollResult`], if notes aren't enough
 //! 6. `game_systems_tests.rs` — add table-driven tests
 //! 7. `roll_syntax.md`        — document the new syntax
 //!

@@ -7,21 +7,18 @@ assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**The command you typed**
+Copy it exactly, for example `/roll 4d6 k3 + 2`.
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+**What the bot replied**
+Paste the whole reply, including any notes or error, or add a screenshot.
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+**What you expected instead**
+For a game system roll, name the game and edition, and the rule or page if you know it.
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+**Does it happen every time?**
+Every time, or only on some rolls?
 
-**Additional context**
-Add any other context about the problem here.
+**Anything else**
+If you host the bot yourself, add its version (`/roll bot-info`) and any log messages. Leave
+out your bot token.

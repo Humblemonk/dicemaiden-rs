@@ -64,7 +64,7 @@ pub fn checked_count(command: &CommandInteraction) -> std::result::Result<u8, St
 
     if !bot_can_purge(command.app_permissions) {
         return Err(
-            "❌ I need the 'Manage Messages' and 'Read Message History' permissions in this channel to purge it."
+            "❌ I need the 'View Channel', 'Read Message History' and 'Manage Messages' permissions in this channel to purge it."
                 .to_string(),
         );
     }
@@ -159,13 +159,15 @@ pub fn purge_count(option: Option<&CommandDataOptionValue>) -> Option<u8> {
     }
 }
 
-/// Whether the bot itself can purge this channel: it must read the history to
-/// find the messages and manage messages to delete them. Without either,
-/// purge used to send a bulk delete plus up to 100 single deletes that all
-/// failed, then report "Successfully deleted 0". Discord sends the bot's
+/// Whether the bot itself can purge this channel: it must see the channel and
+/// read its history to find the messages, and manage messages to delete them.
+/// Without the last two, purge used to send a bulk delete plus up to 100 single
+/// deletes that all failed, then report "Successfully deleted 0"; in a private
+/// channel the bot can't see, it posted a generic error. Discord sends the bot's
 /// channel permissions with every interaction; if they are absent, try anyway.
 pub fn bot_can_purge(app_permissions: Option<Permissions>) -> bool {
     app_permissions.is_none_or(|perms| {
-        perms.administrator() || (perms.manage_messages() && perms.read_message_history())
+        perms.administrator()
+            || (perms.view_channel() && perms.read_message_history() && perms.manage_messages())
     })
 }

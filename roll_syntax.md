@@ -29,6 +29,7 @@ Systems without a dedicated alias are listed under [Other Popular Systems](#othe
 - `/roll 3d6 + 5` - Roll 3d6 and add 5
 - `/roll 4d6 k3` - Roll 4d6, keep highest 3
 - `/roll d%` or `/roll d100` - Roll percentile dice
+- `/r` is short for `/roll`
 - Capitals work too: `/roll 1D20`, `/roll 4d6 K3` (labels and comments keep theirs)
 
 ### Core Modifiers
@@ -37,9 +38,9 @@ Systems without a dedicated alias are listed under [Other Popular Systems](#othe
 - **Keep/Drop**: `k3` (keep 3 highest), `kl2` (keep 2 lowest), `km2` (keep 2 middle), `d1` (drop 1 lowest)
 - **Advantage/Disadvantage**: `adv1` (roll 1 extra die, drop 1 lowest, *then* explode), `dis1` (roll 1 extra die, drop 1 highest, *then* explode)
 - **Rerolls**: `r2` (reroll ≤2 once), `ir2` (reroll ≤2 indefinitely), `rg2` (reroll ≥ 2 once), `irg2` (reroll ≥ 2 indefinitely), `rx6` (reroll 6s once), `irx6` (reroll 6s until they stop coming up)
-- **Success Counting**: `t7` (count successes ≥7), `tl6` (count successes ≤6), `f1` (count failures ≤1)
+- **Success Counting**: `t7` (count successes ≥7), `tl6` (count successes ≤6), `f1` (count failures ≤1; each one takes away a success)
 - **Double Success**: `t7ds10` (target 7+, double success on 10 or higher; defaults to target value), `tl6ds5` (target 6-, double success on 5 or lower)
-- **Botch Counting**: `b1` (count botches ≤1), `b` (count botches ≤1)
+- **Botch Counting**: `b1` or `b` (count botches ≤1, shown beside the result without changing it)
 - **Math Operations**: `+5`, `-3`, `*2`, `/2`, worked out left to right: `1d6 + 2 * 3` adds
   2, then multiplies by 3. Numbers can also come first: `10 + 2 + 2d6` rolls 2d6 + 12. A
   negative number works after `+` or `-`: `1d20 + -2` is `1d20 - 2`
@@ -524,11 +525,11 @@ plain dice syntax — `1d6 + 4 - 2` — and `adv1` / `dis1` for a Boon or Bane o
 - `ms45`  → 1d100 roll-under Strength 45
 - `ms30`  → 1d100 roll-under Speed 30
 - `ms45 + 10` → Strength 45 with a Trained Skill (+10): roll under 55
-- `+ms45` → Roll twice, select better result using Mothership logic
-- `-ms45` → Roll twice, select worse result using Mothership logic
+- `+ms45` → Advantage: roll twice, keep the better result
+- `-ms45` → Disadvantage: roll twice, keep the worse result
 - `3 ms45` → three checks; each shows the number rolled, and the Total counts the successes
 - **Crit System**: Doubles (11, 22, 33, ..., 99, 00) are critical rolls; 00 is always a Critical Success and 99 always a Critical Failure
-- **Selection Logic**: Advantage prioritizes Crit Success > Success > Failure > Crit Failure — a Critical Failure is an ordinary failure plus a Panic Check, so it is the worst outcome. Disadvantage reverses the order
+- **Better and worse**: from best to worst, Critical Success, Success, Failure, Critical Failure (a failure plus a Panic Check). Between two results of the same kind, advantage keeps the lower roll and disadvantage the higher
 
 ### Exalted (White Wolf)
 - `ex5` → 5d10 t7 t10 (5 dice, target 7+, 10s count double)
@@ -573,7 +574,7 @@ plain dice syntax — `1d6 + 4 - 2` — and `adv1` / `dis1` for a Boon or Bane o
 - **Storypath**: `sp4` → 4d10 t8 ie10, `sp4t6` → 4d10 t6 ie10 (custom target)
 - **Sunsails**: `snm5` → 5d6 ie6 t4
 - **D6 System**: `d6s4` → 4d6 + 1d6 ie6 (wild die)
-- **Plotweaver/Cosmere RPG**: `dp` → 1d6 plot die; `3dp` → 3d6 plot dice (faces: 1=COMPLICATION +2, 2=COMPLICATION +4, 3–4=_, 5–6=OPPORTUNITY)
+- **Plotweaver/Cosmere RPG**: `dp` → 1d6 plot die; `3dp` → 3d6 plot dice (faces: 1 shows C+2, a Complication worth +2; 2 shows C+4, a Complication worth +4; 3-4 show _, a blank; 5-6 show Opp, an Opportunity)
 
 ## System-Specific Examples
 
@@ -631,7 +632,7 @@ plain dice syntax — `1d6 + 4 - 2` — and `adv1` / `dis1` for a Boon or Bane o
 /roll (Fireball) 8d6 ! AOE                         # Labeled roll with comment
 /roll 6 4d6                                        # 6 sets of 4d6
 /roll 4d100 ; 10d6 e6 k8 +4; 3d10 k2; ul 3d100     # Four separate rolls
-/roll 4d10 t8 ie10 f1                              # Chronicles of Darkness with botches
+/roll 4d10 t8 ie10 f1                              # Count 8+, explode 10s, each 1 takes away a success
 /roll 4d6 i1 e6 + 2                                # 4d6, 1s subtract a die, 6s add one, +2
 ```
 

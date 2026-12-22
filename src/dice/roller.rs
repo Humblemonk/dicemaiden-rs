@@ -18,8 +18,8 @@
 //! 8. sort rolls (unless `ul` flag set)
 //! ```
 //!
-//! **Drop before explode** is intentional: dice that are dropped are never
-//! reconsidered for explosion.  Do not change this ordering.
+//! **`adv#`/`dis#` drop before exploding**, intentionally: dice they drop are
+//! never reconsidered for explosion.  Do not change this ordering.
 //!
 //! Step 2 and step 4 are deliberately distinct.  `d#`/`k#` (step 4) run after
 //! explosions and can therefore drop exploded dice; `adv#`/`dis#` (step 2) run
@@ -611,23 +611,37 @@ fn validate_operand_modifiers(dice: &DiceRoll) -> Result<()> {
     for (operand, operator) in dice.modifiers.iter().filter_map(dice_operand) {
         let operand_text = format!("{}d{}", operand.count, operand.sides);
         let roll_text = format!("{}d{}", dice.count, dice.sides);
-        let adds_to_count = roll_counts && matches!(operator, DiceOperator::Add);
         let counts_failures = operand.modifiers.iter().any(Modifier::is_target);
-        if !adds_to_count && counts_failures && !counts_own_dice(operand) {
-            // Advice uses `+` for every operator: a success count only takes
-            // added dice, so `1d20 f1 - 1d4` would be refused too.
+        // A count only takes added dice, so moving the target can't save `- 2d10`,
+        // and advising `+ 2d10` would turn the player's penalty into a bonus.
+        if counts_failures && !matches!(operator, DiceOperator::Add) {
+            return Err(if counts_own_dice(operand) {
+                anyhow!(
+                    "A roll that counts successes can't use `{} {operand_text}`. Roll fewer dice, or \
+                     take successes off after the target, like `{roll_text} {} - 1`",
+                    operator.symbol(),
+                    counting_text(operand, true),
+                )
+            } else {
+                anyhow!(
+                    "A roll that counts failures or botches can't use `{} {operand_text}`. Roll fewer \
+                     dice, like `4d10 {}`",
+                    operator.symbol(),
+                    counting_text(operand, false),
+                )
+            });
+        }
+        if !roll_counts && counts_failures && !counts_own_dice(operand) {
             return Err(anyhow!(
-                "A failure or botch count after `{} {operand_text}` counts only those dice; to count \
+                "A failure or botch count after `+ {operand_text}` counts only those dice; to count \
                  every die, put it on the roll: `{roll_text} {} + {operand_text}`",
-                operator.symbol(),
                 counting_text(operand, false),
             ));
         }
-        if counts_own_dice(operand) && !adds_to_count {
+        if !roll_counts && counts_own_dice(operand) {
             return Err(anyhow!(
-                "A target after `{} {operand_text}` counts only those dice; to count every die, \
+                "A target after `+ {operand_text}` counts only those dice; to count every die, \
                  put it on the roll: `{roll_text} {} + {operand_text}`",
-                operator.symbol(),
                 counting_text(operand, true),
             ));
         }

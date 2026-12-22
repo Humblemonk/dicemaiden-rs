@@ -988,12 +988,14 @@ fn test_purge_count_and_bot_permissions() {
 
     // (bot's channel permissions, can purge)
     let manage_and_read = Permissions::MANAGE_MESSAGES | Permissions::READ_MESSAGE_HISTORY;
+    let view = Permissions::VIEW_CHANNEL;
     let permissions = vec![
-        (Some(manage_and_read), true),
+        (Some(view | manage_and_read), true),
+        (Some(manage_and_read), false), // a private channel it can't see
         (Some(Permissions::ADMINISTRATOR), true),
-        (Some(Permissions::MANAGE_MESSAGES), false),
-        (Some(Permissions::READ_MESSAGE_HISTORY), false),
-        (Some(Permissions::SEND_MESSAGES), false),
+        (Some(view | Permissions::MANAGE_MESSAGES), false),
+        (Some(view | Permissions::READ_MESSAGE_HISTORY), false),
+        (Some(view | Permissions::SEND_MESSAGES), false),
         (None, true), // not sent: try, and report what Discord refused
     ];
     for (perms, expected) in permissions {

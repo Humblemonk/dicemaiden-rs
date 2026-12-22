@@ -27,9 +27,10 @@ cargo test --test fuzz_tests -- --ignored --nocapture             # mutation fuz
 ## Architecture
 
 Data flow: `dice/aliases.rs` (expands shorthand to a standard expression) → `dice/parser.rs`
-(→ `Vec<DiceRoll>`) → `dice/roller.rs` (→ `Vec<RollResult>`) → `commands/roll.rs` (Discord
-formatting). Core types live in `dice/mod.rs`; all randomness in `dice/rng.rs`; the per-request
-dice cap in `dice/budget.rs`. `shard_env.rs` reads and checks the sharding variables for `main.rs`.
+(→ `Vec<DiceRoll>`) → `dice/roller.rs` (→ `Vec<RollResult>`) → `commands/roll.rs` (the
+reply). Core types and result formatting live in `dice/mod.rs`; all randomness in `dice/rng.rs`;
+the per-request dice cap in `dice/budget.rs`. `shard_env.rs` reads and checks the sharding
+variables for `main.rs`.
 
 ## Parser Invariants (critical)
 
@@ -41,8 +42,9 @@ dice cap in `dice/budget.rs`. `shard_env.rs` reads and checks the sharding varia
   match **before** their single-character counterparts (`e`, `r`, `k`, `t`). The
   `COMBINED_MODIFIER_PATTERNS`, `SPLIT_MODIFIER_PATTERNS`, and `MODIFIER_START_PATTERNS`
   statics are ordered `Vec<Regex>` for this reason. Never sort or dedupe them.
-- **Drop before explode**: dropped dice are never reconsidered for explosion. Intentional and
-  tested; do not change modifier ordering semantics.
+- **`adv#`/`dis#` drop before exploding; `d#`, `k#`, `kl#` and `km#` run after it.** Dice
+  dropped by `adv#`/`dis#` never explode. Both orders are intentional and tested; do not
+  change them.
 - **Where math applies depends on the modifier, and only the roller knows.** Before the parser
   moves or groups math around a modifier, read that modifier's arm in `roller.rs`. Never infer
   from a name (`ModifierKind::System`, `find_target_modifier_positions`): both 1.8.2
@@ -120,7 +122,7 @@ redesigns. After two whole-codebase hunts in a row find nothing new, stop huntin
 on only a user report, a failing gate or a property gap starts bug work.
 
 **Independent review.** Review a change to `parser.rs`, `roller.rs`, `aliases.rs`, roll output
-in `commands/roll.rs`, `main.rs` or `shard_env.rs` startup, `/purge`, or a release in a session
+in `dice/mod.rs` or `commands/roll.rs`, `main.rs` or `shard_env.rs` startup, `/purge`, or a release in a session
 that didn't write it: give it the diff, the intent, and the evidence
 (`tools/diff-vs-release.sh` output, the snapshot diff, fuzz results), not the author's
 conclusions about whether the code is right. Docs- or test-only changes can skip this.
@@ -141,8 +143,8 @@ intent doesn't explain. Never go below `medium` on the files above.
 ## Adding a Game System
 
 In order, no skipped steps: `aliases.rs` → `Modifier` variant in `dice/mod.rs` → `parser.rs`
-(`split_combined_modifiers` and `parse_modifiers_from_part`) → `roller.rs` → `commands/roll.rs` →
-`tests/game_systems_tests.rs` → `roll_syntax.md`.
+(`split_combined_modifiers` and `parse_modifiers_from_part`) → `roller.rs` → result formatting in
+`dice/mod.rs`, if notes aren't enough → `tests/game_systems_tests.rs` → `roll_syntax.md`.
 
 **Do not start by copying the nearest handler** — that is how this codebase accumulated 60
 JSCPD clones. Build from the shared helpers and write only what is specific to the new system:
@@ -243,8 +245,8 @@ Behavioral variants belong in a parameter, never a twin function (see `RerollDir
 - `main.rs` and `shard_env.rs` startup must keep all three sharding modes working: single process
   (`SHARD_COUNT`), autosharding (`USE_AUTOSHARDING`), and multi-process
   (`SHARD_START` + `TOTAL_SHARDS`).
-- Output from `commands/roll.rs` must fit Discord's message limit even for large roll sets;
-  truncate with a notice rather than fail the send.
+- Roll output (`dice/mod.rs`, `commands/roll.rs`) must fit Discord's message limit even for
+  large roll sets; truncate with a notice rather than fail the send.
 - `/purge` checks permissions before acting — never weaken or bypass this.
 - Never vendor or `[patch]` a crate to close a security advisory. Report the exposure and the
   upstream fix; an accepted risk goes in `.cargo/audit.toml` with its reason.

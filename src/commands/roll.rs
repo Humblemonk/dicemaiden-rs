@@ -275,7 +275,7 @@ fn is_guild_administrator(command: &CommandInteraction) -> bool {
 }
 
 fn generate_donate_text() -> String {
-    "Care to support the bot? You can donate via Patreon https://www.patreon.com/dicemaiden \n Another option is join the Dice Maiden Discord server and subscribe! https://discord.gg/4T3R5Cb".to_string()
+    "Care to support the bot? You can donate via Patreon https://www.patreon.com/dicemaiden\nAnother option is to join the Dice Maiden Discord server and subscribe! https://discord.gg/4T3R5Cb".to_string()
 }
 
 async fn generate_bot_info(ctx: &Context) -> Result<String> {
