@@ -31,7 +31,7 @@
 //! | `SHARD_START`       |          | First shard ID in multi-process deployments      |
 //! | `TOTAL_SHARDS`      |          | Total shards across all processes                |
 //! | `USE_AUTOSHARDING`  |          | Let Discord decide the shard count (`true`)      |
-//! | `MAX_CONCURRENCY`   |          | Hint; overridden by Discord's reported value     |
+//! | `MAX_CONCURRENCY`   |          | Only changes startup log messages                |
 //! | `RUST_LOG`          |          | `tracing` filter; defaults to `info`             |
 //!
 //! # Event handler
@@ -358,14 +358,8 @@ async fn main() -> Result<()> {
             }
 
             if discord_max_concurrency == 1 {
-                warn!(
-                    "Discord reports max_concurrency=1. Your bot may not have large bot sharding approved."
-                );
-                warn!("Even verified bots need separate approval for higher concurrency limits.");
-            } else {
                 info!(
-                    "Discord approved max_concurrency: {}",
-                    discord_max_concurrency
+                    "  Discord raises this limit when it moves a bot to large bot sharding (about 150,000 servers)"
                 );
             }
 
@@ -403,11 +397,16 @@ async fn main() -> Result<()> {
                 autoshard_count
             );
             warn!(
-                "PERFORMANCE WARNING: {} shards = ~{} minute startup time due to Serenity limitation",
-                autoshard_count,
-                startup_seconds(autoshard_count) / 60
+                "Estimated startup time: ~{} seconds (shards: {}, started one at a time, 5 seconds apart)",
+                startup_seconds(autoshard_count),
+                autoshard_count
             );
-            warn!("Consider using manual shard count with multi-process for faster startup");
+            // Discord's start limit is per bot, so at 1 more processes gain nothing
+            if actual_max_concurrency > 1 {
+                warn!(
+                    "For faster startup, turn off USE_AUTOSHARDING and use multi-process sharding"
+                );
+            }
             ("autoshard", autoshard_count, 0, autoshard_count)
         }
         ShardStrategy::MultiProcess {
@@ -425,7 +424,7 @@ async fn main() -> Result<()> {
             );
             info!("  Total shards across all processes: {}", total);
             info!(
-                "  Estimated startup time: ~{} seconds",
+                "  Estimated startup time: at least ~{} seconds",
                 startup_seconds(process_shard_count)
             );
             ("multi_process", process_shard_count, start, total)
@@ -433,14 +432,14 @@ async fn main() -> Result<()> {
         ShardStrategy::Manual(manual_count) => {
             // Single process mode
             if manual_count != recommended_shards {
-                let startup_time_minutes = startup_seconds(manual_count) / 60;
                 info!(
                     "Manual shard count ({}) differs from Discord's recommendation ({})",
                     manual_count, recommended_shards
                 );
-                info!("Estimated startup time: ~{} minutes", startup_time_minutes);
-                warn!("For faster startup, consider multi-process sharding:");
-                warn!("  Set SHARD_START and TOTAL_SHARDS environment variables");
+                info!(
+                    "Estimated startup time: ~{} seconds",
+                    startup_seconds(manual_count)
+                );
 
                 if manual_count < recommended_shards {
                     // Estimate based on typical large bot ratios; zero if manual_count is 0
@@ -478,34 +477,31 @@ async fn main() -> Result<()> {
     // Use Discord's actual max_concurrency instead of environment variable
     let max_concurrency = actual_max_concurrency;
 
-    // Validate shard configuration for verified bots
     if max_concurrency > 1 {
         info!(
-            "Verified bot detected with max_concurrency: {}",
+            "Shard start limit: {} at a time (max_concurrency)",
             max_concurrency
         );
     } else {
-        info!("Unverified bot mode: 1 shard per 5 seconds");
+        info!("Shard start limit: 1 shard per 5 seconds");
     }
 
     // The shards this process runs. In multi-process mode SHARD_COUNT is one
     // less (see the multi_process arm of start_client_with_shard_strategy), so
     // the "all shards ready" log fired one shard early and named the wrong
-    // count, and 16 shards (SHARD_COUNT=15) were checked as 15 below.
+    // count.
     let shards_in_process = if shard_strategy == "multi_process" {
         shard_count.saturating_add(1)
     } else {
         shard_count
     };
 
-    // Validate that shard count is a multiple of 16 for large bot sharding
-    if shards_in_process >= 16 && shards_in_process % 16 != 0 {
+    // Discord's rule is about the bot's total, not one process's share of it, and
+    // the count it recommends (autosharding) always meets it
+    if shard_strategy != "autoshard" && total_shards >= 16 && total_shards % 16 != 0 {
         warn!(
-            "{} shards is not a multiple of 16. This is required for Discord's large bot sharding.",
-            shards_in_process
-        );
-        warn!(
-            "Consider using 16, 32, 48, 64, etc. shards if you need large bot sharding approval."
+            "A total of {} shards is not a multiple of 16. If Discord has moved your bot to large bot sharding (about 150,000 servers), the total must be a multiple of the shard number Discord gave you.",
+            total_shards
         );
     }
 
@@ -600,10 +596,6 @@ async fn main() -> Result<()> {
             "Dice Maiden using autosharding with {} recommended shards",
             shard_count
         );
-        info!(
-            "Discord will automatically manage shard concurrency (max_concurrency: {})",
-            max_concurrency
-        );
     } else if shard_strategy == "multi_process" {
         info!("Dice Maiden starting in multi-process mode");
         info!(
@@ -616,13 +608,7 @@ async fn main() -> Result<()> {
         info!("Use 'pkill dicemaiden-rs' to stop all processes");
     } else if shard_count > 1 {
         info!("Dice Maiden starting {} shards manually", shard_count);
-        info!(
-            "Serenity will handle concurrency internally (max_concurrency: {})",
-            max_concurrency
-        );
-
         if max_concurrency > 1 {
-            info!("Note: If shards still start sequentially, this may be a Serenity limitation");
             info!("Consider using multi-process sharding for faster startup:");
             info!("  Set SHARD_START and TOTAL_SHARDS environment variables");
         }
@@ -723,10 +709,9 @@ async fn start_client_with_shard_strategy(
         }
         "autoshard" => {
             warn!(
-                "Shards will start sequentially (~{} minutes total)",
-                startup_seconds(shard_count) / 60
+                "Shards will start sequentially (~{} seconds total)",
+                startup_seconds(shard_count)
             );
-            warn!("For faster startup, consider reducing SHARD_COUNT to 64-128 shards");
             info!("Starting with autosharding - {} shards", shard_count);
             // start_autosharded is start_shards with Discord's count, asked for again
             client.start_shards(shard_count).await
@@ -737,10 +722,9 @@ async fn start_client_with_shard_strategy(
                 client.start().await
             } else {
                 warn!(
-                    "Shards will start sequentially (~{} minutes total)",
-                    startup_seconds(shard_count) / 60
+                    "Shards will start sequentially (~{} seconds total)",
+                    startup_seconds(shard_count)
                 );
-                warn!("For faster startup, consider using multi-process sharding");
                 info!(
                     "Starting {} shards manually (0 to {})",
                     shard_count,
@@ -767,7 +751,7 @@ async fn start_client_with_shard_strategy(
                 total_shards
             );
             info!(
-                "This process will take ~{} seconds to start",
+                "This process will take at least ~{} seconds to start",
                 startup_seconds(shard_count)
             );
 

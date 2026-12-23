@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.3.3] - 2026-12-22
+
+## Fixed
+
+- `/purge` in a channel the bot can't see tells only you which permissions it needs. Before,
+  it posted "An error occurred while executing the command." in the channel.
+- `/help` says that each failure `f1` counts takes away a success, and that `b1` counts
+  botches without changing the result.
+- `/help mothership` says in plain words which roll advantage and disadvantage keep.
+- Taking dice away from a roll that counts successes (`6d10 - 2d10 t7`) is refused with
+  advice that fits. Before, the error suggested a roll that added the dice instead.
+
+## Self-hosting
+
+- The multiple-of-16 shard warning checks the bot's total shards, and is skipped with
+  autosharding. Before, it checked each process, so a correct multi-process setup could
+  trigger it.
+- The startup log suggests multi-process sharding only when it can speed up the start, and no
+  longer calls a bot verified or unverified.
+- `env.example` says where top.gg now shows the API token.
+- `env.example` and `topgg.sh` say that the script works only with multi-process sharding.
+
 ## [2.3.2] - 2026-12-22
 
 ## Fixed

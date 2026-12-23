@@ -73,7 +73,7 @@ src/
 ├── shard_env.rs        # Sharding environment variables, checked before startup
 ├── lib.rs              # Exposes internals to the test suite
 ├── dice/
-│   ├── mod.rs          # Core types: DiceRoll, RollResult, Modifier enum
+│   ├── mod.rs          # Core types (DiceRoll, RollResult, Modifier) and result formatting
 │   ├── parser.rs       # Expression string → Vec<DiceRoll>; syntax validation
 │   ├── roller.rs       # Roll execution and modifier application → Vec<RollResult>
 │   ├── budget.rs       # Per-request dice cap (50,000)
@@ -81,7 +81,7 @@ src/
 │   └── aliases.rs      # Game system shorthand → standard expression expansion
 └── commands/
     ├── mod.rs          # Command exports, CommandResponse type
-    ├── roll.rs         # Roll command + result formatting for Discord
+    ├── roll.rs         # Roll command and its reply
     ├── help.rs         # Topic-based help
     └── purge.rs        # Message purge with permission checking
 tools/                  # Release diff and operator spot-check scripts
@@ -112,7 +112,7 @@ If your PR changes how rolls are parsed, rolled or displayed, or touches startup
 ### Data flow
 
 ```text
-src/dice/aliases.rs → src/dice/parser.rs → src/dice/roller.rs → src/commands/roll.rs → Discord message
+src/dice/aliases.rs → src/dice/parser.rs → src/dice/roller.rs → src/dice/mod.rs (formatting) → src/commands/roll.rs → Discord message
 ```
 
 Alias expansion happens **before** parsing — `aliases.rs` output is an ordinary expression
@@ -120,7 +120,7 @@ string that the parser treats no differently from one a user typed by hand.
 
 ### Display formatting constraints
 
-Discord enforces a hard message length cap (2000 characters). If you touch formatting in `src/commands/roll.rs`, output must stay within the cap even for large roll sets — prefer truncation with a notice over a failed send. Existing formatting code shows the established fallback pattern.
+Discord enforces a hard message length cap (2000 characters). If you touch formatting in `src/dice/mod.rs` or `src/commands/roll.rs`, output must stay within the cap even for large roll sets — prefer truncation with a notice over a failed send. Existing formatting code shows the established fallback pattern.
 
 ### Mandatory quality check
 
@@ -152,7 +152,7 @@ Follow this sequence exactly — do not skip or reorder steps:
 2. **`src/dice/mod.rs`** — add the `Modifier` enum variant
 3. **`src/dice/parser.rs`** — add parsing logic in `split_combined_modifiers` and `parse_modifiers_from_part`
 4. **`src/dice/roller.rs`** — add roll execution logic
-5. **`src/commands/roll.rs`** — add display/formatting logic
+5. **`src/dice/mod.rs`** — add display logic to `RollResult`'s formatting, if the dice, total and notes the roller sets aren't enough
 6. **`tests/game_systems_tests.rs`** — add tests following existing patterns
 7. **`roll_syntax.md`** — document the new syntax
 
@@ -181,7 +181,7 @@ If a new system needs *almost* the same behavior as an existing helper, add a pa
 
 ### Modifier ordering rules
 
-- **Drop before explode** — dropped dice are never reconsidered for explosion. This is intentional and tested. Do not change the ordering.
+- **`adv#`/`dis#` drop before exploding; `d#`, `k#`, `kl#` and `km#` run after it.** Dice dropped by `adv#`/`dis#` never explode. Both orders are intentional and tested. Do not change them.
 - Multi-character prefixes (`ie`, `irg`, `irx`, `ir`, `km`, `kl`, `tl`, `rg`, `rx`) must be matched **before** their single-character counterparts (`e`, `r`, `k`, `t`).
 - The ordered pattern lists are the `COMBINED_MODIFIER_PATTERNS`, `SPLIT_MODIFIER_PATTERNS`, and `MODIFIER_START_PATTERNS` statics in `parser.rs`. They are ordered lists rather than sets because the order is load-bearing — never sort or dedupe them.
 - **Math does not mean the same thing next to every modifier.** Next to `k`, `e`, `r` and friends it changes the total. Written before a success target (`t`, `tl`, `t#ds#`, the 2d20 test) it is added to each die; written after one it changes the success count. With `f#` alone, math after it and a number in front of the dice are refused, and with `b#` alone math after it is refused once math also comes before. Math between two counts is refused. Other game systems each decide for themselves, and `system_roll` refuses what they ignore. So before the parser moves math around a modifier, read how `roller.rs` handles that modifier — the names of enums and helpers are not a reliable guide, and two regressions in 1.8.2 came from trusting them. `AGENTS.md` has this as a table.

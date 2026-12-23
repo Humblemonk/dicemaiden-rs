@@ -10582,14 +10582,14 @@ alien3s9p	seed=99991	total=43 successes=Some(3) failures=None botches=None kept=
 2d1 t1 / 1d1	seed=42	ERR	A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number
 2d1 t1 / 1d1	seed=1337	ERR	A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number
 2d1 t1 / 1d1	seed=99991	ERR	A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number
-2d1 - 1d1 t1	seed=1	ERR	A target after `- 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`
-2d1 - 1d1 t1	seed=42	ERR	A target after `- 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`
-2d1 - 1d1 t1	seed=1337	ERR	A target after `- 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`
-2d1 - 1d1 t1	seed=99991	ERR	A target after `- 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`
-2d1 * 1d1 t1	seed=1	ERR	A target after `* 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`
-2d1 * 1d1 t1	seed=42	ERR	A target after `* 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`
-2d1 * 1d1 t1	seed=1337	ERR	A target after `* 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`
-2d1 * 1d1 t1	seed=99991	ERR	A target after `* 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`
+2d1 - 1d1 t1	seed=1	ERR	A roll that counts successes can't use `- 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`
+2d1 - 1d1 t1	seed=42	ERR	A roll that counts successes can't use `- 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`
+2d1 - 1d1 t1	seed=1337	ERR	A roll that counts successes can't use `- 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`
+2d1 - 1d1 t1	seed=99991	ERR	A roll that counts successes can't use `- 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`
+2d1 * 1d1 t1	seed=1	ERR	A roll that counts successes can't use `* 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`
+2d1 * 1d1 t1	seed=42	ERR	A roll that counts successes can't use `* 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`
+2d1 * 1d1 t1	seed=1337	ERR	A roll that counts successes can't use `* 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`
+2d1 * 1d1 t1	seed=99991	ERR	A roll that counts successes can't use `* 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`
 2d1 tl1 - 1d1	seed=1	ERR	A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number
 2d1 tl1 - 1d1	seed=42	ERR	A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number
 2d1 tl1 - 1d1	seed=1337	ERR	A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number
@@ -12406,10 +12406,10 @@ WNG 4D1 ! SOAK hits	seed=99991	total=4 successes=Some(0) failures=None botches=N
 1d20 + 1d4 f1	seed=42	ERR	A failure or botch count after `+ 1d4` counts only those dice; to count every die, put it on the roll: `1d20 f1 + 1d4`
 1d20 + 1d4 f1	seed=1337	ERR	A failure or botch count after `+ 1d4` counts only those dice; to count every die, put it on the roll: `1d20 f1 + 1d4`
 1d20 + 1d4 f1	seed=99991	ERR	A failure or botch count after `+ 1d4` counts only those dice; to count every die, put it on the roll: `1d20 f1 + 1d4`
-1d20 - 1d4 f1	seed=1	ERR	A failure or botch count after `- 1d4` counts only those dice; to count every die, put it on the roll: `1d20 f1 + 1d4`
-1d20 - 1d4 f1	seed=42	ERR	A failure or botch count after `- 1d4` counts only those dice; to count every die, put it on the roll: `1d20 f1 + 1d4`
-1d20 - 1d4 f1	seed=1337	ERR	A failure or botch count after `- 1d4` counts only those dice; to count every die, put it on the roll: `1d20 f1 + 1d4`
-1d20 - 1d4 f1	seed=99991	ERR	A failure or botch count after `- 1d4` counts only those dice; to count every die, put it on the roll: `1d20 f1 + 1d4`
+1d20 - 1d4 f1	seed=1	ERR	A roll that counts failures or botches can't use `- 1d4`. Roll fewer dice, like `4d10 f1`
+1d20 - 1d4 f1	seed=42	ERR	A roll that counts failures or botches can't use `- 1d4`. Roll fewer dice, like `4d10 f1`
+1d20 - 1d4 f1	seed=1337	ERR	A roll that counts failures or botches can't use `- 1d4`. Roll fewer dice, like `4d10 f1`
+1d20 - 1d4 f1	seed=99991	ERR	A roll that counts failures or botches can't use `- 1d4`. Roll fewer dice, like `4d10 f1`
 sr6 + 1	seed=1	total=27 successes=Some(5) failures=None botches=None kept=[6, 5, 5, 5, 3, 2] dropped=[] individual=[5, 6, 5, 5, 2, 3] implosions=[] groups=[("base", [6, 5, 5, 5, 3, 2], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[6, 5, 5, 5, 3, 2]` = **5** successes
 sr6 + 1	seed=42	total=22 successes=Some(2) failures=None botches=None kept=[6, 4, 4, 4, 2, 1] dropped=[] individual=[1, 4, 2, 4, 6, 4] implosions=[] groups=[("base", [6, 4, 4, 4, 2, 1], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[6, 4, 4, 4, 2, 1]` = **2** successes
 sr6 + 1	seed=1337	total=25 successes=Some(3) failures=None botches=None kept=[6, 6, 4, 4, 3, 1] dropped=[] individual=[6, 4, 1, 4, 6, 3] implosions=[] groups=[("base", [6, 6, 4, 4, 3, 1], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[6, 6, 4, 4, 3, 1]` = **3** successes
@@ -14214,10 +14214,10 @@ conan10cd2	seed=99991	ERR	A Conan roll uses 1 to 9 d20s, like `conan4`; a Target
 6d10 + 2d10 t8	seed=42	ERR	A target after `+ 2d10` counts only those dice; to count every die, put it on the roll: `6d10 t8 + 2d10`
 6d10 + 2d10 t8	seed=1337	ERR	A target after `+ 2d10` counts only those dice; to count every die, put it on the roll: `6d10 t8 + 2d10`
 6d10 + 2d10 t8	seed=99991	ERR	A target after `+ 2d10` counts only those dice; to count every die, put it on the roll: `6d10 t8 + 2d10`
-1d20 - 2d6 tl3	seed=1	ERR	A target after `- 2d6` counts only those dice; to count every die, put it on the roll: `1d20 tl3 + 2d6`
-1d20 - 2d6 tl3	seed=42	ERR	A target after `- 2d6` counts only those dice; to count every die, put it on the roll: `1d20 tl3 + 2d6`
-1d20 - 2d6 tl3	seed=1337	ERR	A target after `- 2d6` counts only those dice; to count every die, put it on the roll: `1d20 tl3 + 2d6`
-1d20 - 2d6 tl3	seed=99991	ERR	A target after `- 2d6` counts only those dice; to count every die, put it on the roll: `1d20 tl3 + 2d6`
+1d20 - 2d6 tl3	seed=1	ERR	A roll that counts successes can't use `- 2d6`. Roll fewer dice, or take successes off after the target, like `1d20 tl3 - 1`
+1d20 - 2d6 tl3	seed=42	ERR	A roll that counts successes can't use `- 2d6`. Roll fewer dice, or take successes off after the target, like `1d20 tl3 - 1`
+1d20 - 2d6 tl3	seed=1337	ERR	A roll that counts successes can't use `- 2d6`. Roll fewer dice, or take successes off after the target, like `1d20 tl3 - 1`
+1d20 - 2d6 tl3	seed=99991	ERR	A roll that counts successes can't use `- 2d6`. Roll fewer dice, or take successes off after the target, like `1d20 tl3 - 1`
 2d6 + 1d6 e	seed=1	total=16 successes=None failures=None botches=None kept=[6, 5, 5] dropped=[] individual=[5, 6, 5] implosions=[] groups=[("base", [6, 5], []), ("add", [5], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[6, 5]` + `[5]` = **16**
 2d6 + 1d6 e	seed=42	total=7 successes=None failures=None botches=None kept=[4, 2, 1] dropped=[] individual=[1, 4, 2] implosions=[] groups=[("base", [4, 1], []), ("add", [2], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[4, 1]` + `[2]` = **7**
 2d6 + 1d6 e	seed=1337	total=11 successes=None failures=None botches=None kept=[6, 4, 1] dropped=[] individual=[6, 4, 1] implosions=[] groups=[("base", [6, 4], []), ("add", [1], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[6, 4]` + `[1]` = **11**
@@ -18702,3 +18702,55 @@ gb e20 + 2	seed=1	total=19 successes=None failures=None botches=None kept=[17] d
 gb e20 + 2	seed=42	total=5 successes=None failures=None botches=None kept=[3] dropped=[] individual=[3] implosions=[] groups=[("base", [3], [])] notes=["Damage chart: 5 → 1", "Damage chart: 1 or less = 0, 2-5 = 1, 6-9 = 2, 10+ = 4"] label=None comment=None godbound=Some(1) fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[3]` = **1** damage\n*Note: Damage chart: 5 → 1*\n*Note: Damage chart: 1 or less = 0, 2-5 = 1, 6-9 = 2, 10+ = 4*
 gb e20 + 2	seed=1337	total=20 successes=None failures=None botches=None kept=[18] dropped=[] individual=[18] implosions=[] groups=[("base", [18], [])] notes=["Damage chart: 20 → 4", "Damage chart: 1 or less = 0, 2-5 = 1, 6-9 = 2, 10+ = 4"] label=None comment=None godbound=Some(4) fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[18]` = **4** damage\n*Note: Damage chart: 20 → 4*\n*Note: Damage chart: 1 or less = 0, 2-5 = 1, 6-9 = 2, 10+ = 4*
 gb e20 + 2	seed=99991	total=21 successes=None failures=None botches=None kept=[19] dropped=[] individual=[19] implosions=[] groups=[("base", [19], [])] notes=["Damage chart: 21 → 4", "Damage chart: 1 or less = 0, 2-5 = 1, 6-9 = 2, 10+ = 4"] label=None comment=None godbound=Some(4) fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[19]` = **4** damage\n*Note: Damage chart: 21 → 4*\n*Note: Damage chart: 1 or less = 0, 2-5 = 1, 6-9 = 2, 10+ = 4*
+6d10 - 2d10 t7	seed=1	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 - 2d10 t7	seed=42	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 - 2d10 t7	seed=1337	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 - 2d10 t7	seed=99991	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 * 2d10 t7	seed=1	ERR	A roll that counts successes can't use `* 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 * 2d10 t7	seed=42	ERR	A roll that counts successes can't use `* 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 * 2d10 t7	seed=1337	ERR	A roll that counts successes can't use `* 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 * 2d10 t7	seed=99991	ERR	A roll that counts successes can't use `* 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 / 2d10 t7	seed=1	ERR	A roll that counts successes can't use `/ 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 / 2d10 t7	seed=42	ERR	A roll that counts successes can't use `/ 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 / 2d10 t7	seed=1337	ERR	A roll that counts successes can't use `/ 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 / 2d10 t7	seed=99991	ERR	A roll that counts successes can't use `/ 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 - 2d10 tl3	seed=1	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 tl3 - 1`
+6d10 - 2d10 tl3	seed=42	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 tl3 - 1`
+6d10 - 2d10 tl3	seed=1337	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 tl3 - 1`
+6d10 - 2d10 tl3	seed=99991	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 tl3 - 1`
+6d10 - 2d10 t7ds10	seed=1	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7ds10 - 1`
+6d10 - 2d10 t7ds10	seed=42	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7ds10 - 1`
+6d10 - 2d10 t7ds10	seed=1337	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7ds10 - 1`
+6d10 - 2d10 t7ds10	seed=99991	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7ds10 - 1`
+6d10 - 2d10 f1	seed=1	ERR	A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 f1`
+6d10 - 2d10 f1	seed=42	ERR	A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 f1`
+6d10 - 2d10 f1	seed=1337	ERR	A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 f1`
+6d10 - 2d10 f1	seed=99991	ERR	A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 f1`
+6d10 * 2d10 f1	seed=1	ERR	A roll that counts failures or botches can't use `* 2d10`. Roll fewer dice, like `4d10 f1`
+6d10 * 2d10 f1	seed=42	ERR	A roll that counts failures or botches can't use `* 2d10`. Roll fewer dice, like `4d10 f1`
+6d10 * 2d10 f1	seed=1337	ERR	A roll that counts failures or botches can't use `* 2d10`. Roll fewer dice, like `4d10 f1`
+6d10 * 2d10 f1	seed=99991	ERR	A roll that counts failures or botches can't use `* 2d10`. Roll fewer dice, like `4d10 f1`
+6d10 - 2d10 b1	seed=1	ERR	A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 b1`
+6d10 - 2d10 b1	seed=42	ERR	A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 b1`
+6d10 - 2d10 b1	seed=1337	ERR	A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 b1`
+6d10 - 2d10 b1	seed=99991	ERR	A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 b1`
+6d10 - 2d10 t7 f1	seed=1	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 - 2d10 t7 f1	seed=42	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 - 2d10 t7 f1	seed=1337	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d10 - 2d10 t7 f1	seed=99991	ERR	A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`
+6d1 - 2d1 t1	seed=1	ERR	A roll that counts successes can't use `- 2d1`. Roll fewer dice, or take successes off after the target, like `6d1 t1 - 1`
+6d1 - 2d1 t1	seed=42	ERR	A roll that counts successes can't use `- 2d1`. Roll fewer dice, or take successes off after the target, like `6d1 t1 - 1`
+6d1 - 2d1 t1	seed=1337	ERR	A roll that counts successes can't use `- 2d1`. Roll fewer dice, or take successes off after the target, like `6d1 t1 - 1`
+6d1 - 2d1 t1	seed=99991	ERR	A roll that counts successes can't use `- 2d1`. Roll fewer dice, or take successes off after the target, like `6d1 t1 - 1`
+6d10 t7 - 1	seed=1	total=40 successes=Some(3) failures=None botches=None kept=[10, 9, 8, 7, 5, 2] dropped=[] individual=[9, 10, 8, 7, 2, 5] implosions=[] groups=[("base", [10, 9, 8, 7, 5, 2], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[10, 9, 8, 7, 5, 2]` = **3** successes
+6d10 t7 - 1	seed=42	total=32 successes=Some(1) failures=None botches=None kept=[9, 7, 6, 6, 3, 2] dropped=[] individual=[2, 6, 3, 6, 9, 7] implosions=[] groups=[("base", [9, 7, 6, 6, 3, 2], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[9, 7, 6, 6, 3, 2]` = **1** success
+6d10 t7 - 1	seed=1337	total=39 successes=Some(3) failures=None botches=None kept=[10, 9, 7, 7, 5, 2] dropped=[] individual=[9, 7, 2, 7, 10, 5] implosions=[] groups=[("base", [10, 9, 7, 7, 5, 2], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[10, 9, 7, 7, 5, 2]` = **3** successes
+6d10 t7 - 1	seed=99991	total=39 successes=Some(2) failures=None botches=None kept=[10, 10, 8, 5, 4, 3] dropped=[] individual=[10, 10, 4, 8, 5, 3] implosions=[] groups=[("base", [10, 10, 8, 5, 4, 3], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[10, 10, 8, 5, 4, 3]` = **2** successes
+4d10 f1	seed=1	total=34 successes=Some(0) failures=Some(0) botches=None kept=[10, 9, 8, 7] dropped=[] individual=[9, 10, 8, 7] implosions=[] groups=[("base", [10, 9, 8, 7], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[10, 9, 8, 7]` = **0** successes
+4d10 f1	seed=42	total=17 successes=Some(0) failures=Some(0) botches=None kept=[6, 6, 3, 2] dropped=[] individual=[2, 6, 3, 6] implosions=[] groups=[("base", [6, 6, 3, 2], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[6, 6, 3, 2]` = **0** successes
+4d10 f1	seed=1337	total=25 successes=Some(0) failures=Some(0) botches=None kept=[9, 7, 7, 2] dropped=[] individual=[9, 7, 2, 7] implosions=[] groups=[("base", [9, 7, 7, 2], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[9, 7, 7, 2]` = **0** successes
+4d10 f1	seed=99991	total=32 successes=Some(0) failures=Some(0) botches=None kept=[10, 10, 8, 4] dropped=[] individual=[10, 10, 4, 8] implosions=[] groups=[("base", [10, 10, 8, 4], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[10, 10, 8, 4]` = **0** successes
+4d10 b1	seed=1	total=34 successes=None failures=None botches=Some(0) kept=[10, 9, 8, 7] dropped=[] individual=[9, 10, 8, 7] implosions=[] groups=[("base", [10, 9, 8, 7], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[10, 9, 8, 7]` = **34** total, **0** botches
+4d10 b1	seed=42	total=17 successes=None failures=None botches=Some(0) kept=[6, 6, 3, 2] dropped=[] individual=[2, 6, 3, 6] implosions=[] groups=[("base", [6, 6, 3, 2], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[6, 6, 3, 2]` = **17** total, **0** botches
+4d10 b1	seed=1337	total=25 successes=None failures=None botches=Some(0) kept=[9, 7, 7, 2] dropped=[] individual=[9, 7, 2, 7] implosions=[] groups=[("base", [9, 7, 7, 2], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[9, 7, 7, 2]` = **25** total, **0** botches
+4d10 b1	seed=99991	total=32 successes=None failures=None botches=Some(0) kept=[10, 10, 8, 4] dropped=[] individual=[10, 10, 4, 8] implosions=[] groups=[("base", [10, 10, 8, 4], [])] notes=[] label=None comment=None godbound=None fudge=None plot=None fitd=None/None/None wng=None/None/None alien=None/None/None	FMT	Roll: `[10, 10, 8, 4]` = **32** total, **0** botches

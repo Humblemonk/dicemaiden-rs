@@ -2644,8 +2644,8 @@ alien3s9p	always-ok n=Some(1)
 2d1 t1 - 1d1	always-err {"A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number"}
 2d1 t1 * 1d1	always-err {"A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number"}
 2d1 t1 / 1d1	always-err {"A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number"}
-2d1 - 1d1 t1	always-err {"A target after `- 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`"}
-2d1 * 1d1 t1	always-err {"A target after `* 1d1` counts only those dice; to count every die, put it on the roll: `2d1 t1 + 1d1`"}
+2d1 - 1d1 t1	always-err {"A roll that counts successes can't use `- 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`"}
+2d1 * 1d1 t1	always-err {"A roll that counts successes can't use `* 1d1`. Roll fewer dice, or take successes off after the target, like `2d1 t1 - 1`"}
 2d1 tl1 - 1d1	always-err {"A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number"}
 2d1 t1ds1 * 1d1	always-err {"A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number"}
 2d1 tl1ds1 / 1d1	always-err {"A counting roll can only add dice (`+ 1d1` adds a die to the pool); after `-`, `*` or `/`, use a number"}
@@ -3100,7 +3100,7 @@ WNG 4D1 ! SOAK hits	always-ok n=Some(1)
 3d10 t8 + 2d10 f1 c	always-ok n=Some(1)
 1d20 + 1d4 b1	always-err {"A failure or botch count after `+ 1d4` counts only those dice; to count every die, put it on the roll: `1d20 b1 + 1d4`"}
 1d20 + 1d4 f1	always-err {"A failure or botch count after `+ 1d4` counts only those dice; to count every die, put it on the roll: `1d20 f1 + 1d4`"}
-1d20 - 1d4 f1	always-err {"A failure or botch count after `- 1d4` counts only those dice; to count every die, put it on the roll: `1d20 f1 + 1d4`"}
+1d20 - 1d4 f1	always-err {"A roll that counts failures or botches can't use `- 1d4`. Roll fewer dice, like `4d10 f1`"}
 sr6 + 1	always-ok n=Some(1)
 sr6 - 1	always-ok n=Some(1)
 20d6 k19 k18 d1 kl10 km5	always-ok n=Some(1)
@@ -3552,7 +3552,7 @@ conan10cd2	always-err {"A Conan roll uses 1 to 9 d20s, like `conan4`; a Target N
 5 + +d20 + 1	always-ok n=Some(1)
 10/0+1d1+2	always-err {"Can't divide by 0"}
 6d10 + 2d10 t8	always-err {"A target after `+ 2d10` counts only those dice; to count every die, put it on the roll: `6d10 t8 + 2d10`"}
-1d20 - 2d6 tl3	always-err {"A target after `- 2d6` counts only those dice; to count every die, put it on the roll: `1d20 tl3 + 2d6`"}
+1d20 - 2d6 tl3	always-err {"A roll that counts successes can't use `- 2d6`. Roll fewer dice, or take successes off after the target, like `1d20 tl3 - 1`"}
 2d6 + 1d6 e	always-ok n=Some(1)
 2d6 + 1d6 b	always-err {"A failure or botch count after `+ 1d6` counts only those dice; to count every die, put it on the roll: `2d6 b + 1d6`"}
 2d6 e + 1d6	always-ok n=Some(1)
@@ -4674,3 +4674,16 @@ wng f1 4d6	always-err {"After `wng` write only dice, like `wng 4d6`"}
 wng b1 4d6	always-err {"After `wng` write only dice, like `wng 4d6`"}
 gb k1	always-ok n=Some(1)
 gb e20 + 2	always-ok n=Some(1)
+6d10 - 2d10 t7	always-err {"A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`"}
+6d10 * 2d10 t7	always-err {"A roll that counts successes can't use `* 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`"}
+6d10 / 2d10 t7	always-err {"A roll that counts successes can't use `/ 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`"}
+6d10 - 2d10 tl3	always-err {"A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 tl3 - 1`"}
+6d10 - 2d10 t7ds10	always-err {"A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7ds10 - 1`"}
+6d10 - 2d10 f1	always-err {"A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 f1`"}
+6d10 * 2d10 f1	always-err {"A roll that counts failures or botches can't use `* 2d10`. Roll fewer dice, like `4d10 f1`"}
+6d10 - 2d10 b1	always-err {"A roll that counts failures or botches can't use `- 2d10`. Roll fewer dice, like `4d10 b1`"}
+6d10 - 2d10 t7 f1	always-err {"A roll that counts successes can't use `- 2d10`. Roll fewer dice, or take successes off after the target, like `6d10 t7 - 1`"}
+6d1 - 2d1 t1	always-err {"A roll that counts successes can't use `- 2d1`. Roll fewer dice, or take successes off after the target, like `6d1 t1 - 1`"}
+6d10 t7 - 1	always-ok n=Some(1)
+4d10 f1	always-ok n=Some(1)
+4d10 b1	always-ok n=Some(1)
